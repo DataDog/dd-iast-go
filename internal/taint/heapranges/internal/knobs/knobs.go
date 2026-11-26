@@ -10,6 +10,17 @@ import "unsafe"
 
 var (
 	CheckEpoch     func() bool
+	ReclaimRound   func()
+	PauseReclaimer func(bool)
+	PauseBatch     func(uint32)
+	BatchPaused    func() bool
+	HoldEpoch      func()
+	HoldStarted    func() bool
+	ReleaseHold    func()
+	PopRecord      func() uint32
+	PausePop       func(uint32)
+	PopPaused      func() bool
+	SnapshotEntry  func(uint32) uint32
 	Gate           func() uint32
 	SetGate        func(uint32)
 	SetProbe       func(unsafe.Pointer, uintptr)
