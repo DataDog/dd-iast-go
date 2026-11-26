@@ -27,6 +27,41 @@ func initEpoch()
 //go:linkname testEpoch
 func testEpoch() bool
 
+//go:linkname takeReclaimBatch
+//go:noescape
+func takeReclaimBatch(*[1024]uint32)
+
+//go:linkname reclaimBatch
+//go:noescape
+func reclaimBatch(*[1024]uint32)
+
+//go:linkname testPopRecord
+func testPopRecord() uint32
+
+//go:linkname testPausePop
+func testPausePop(uint32)
+
+//go:linkname testPopPaused
+func testPopPaused() bool
+
+//go:linkname testSnapshotEntry
+func testSnapshotEntry(uint32) uint32
+
+//go:linkname testPauseBatch
+func testPauseBatch(uint32)
+
+//go:linkname testBatchPaused
+func testBatchPaused() bool
+
+//go:linkname testHoldEpoch
+func testHoldEpoch()
+
+//go:linkname testHoldStarted
+func testHoldStarted() bool
+
+//go:linkname testReleaseHold
+func testReleaseHold()
+
 //go:linkname wovenAny
 //go:noescape
 func wovenAny(ddheapunsafe.Pointer, uintptr) bool
@@ -198,6 +233,19 @@ var _ = func() bool {
 	needWovenRuntime()
 	initEpoch()
 	ddheapknobs.CheckEpoch = testEpoch
+	runtimeTakeReclaimBatch = takeReclaimBatch
+	runtimeReclaimBatch = reclaimBatch
+	ddheapknobs.ReclaimRound = reclaimOnce
+	ddheapknobs.PauseReclaimer = func(paused bool) { reclaimPaused.Store(paused) }
+	ddheapknobs.PauseBatch = testPauseBatch
+	ddheapknobs.BatchPaused = testBatchPaused
+	ddheapknobs.HoldEpoch = testHoldEpoch
+	ddheapknobs.HoldStarted = testHoldStarted
+	ddheapknobs.ReleaseHold = testReleaseHold
+	ddheapknobs.PopRecord = testPopRecord
+	ddheapknobs.PausePop = testPausePop
+	ddheapknobs.PopPaused = testPopPaused
+	ddheapknobs.SnapshotEntry = testSnapshotEntry
 	ddheapknobs.Gate = runtimeGate
 	ddheapknobs.OffReason = func() string { return offReason }
 	ddheapknobs.MapSlab = func(skipAccounting bool) (bool, uint64) {

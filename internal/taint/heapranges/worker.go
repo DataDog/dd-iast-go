@@ -131,5 +131,8 @@ func (w *slabWorker) run() {
 	defer ticker.Stop()
 	for range ticker.C {
 		w.refillOnce()
+		if !reclaimPaused.Load() {
+			reclaimOnce()
+		}
 	}
 }
