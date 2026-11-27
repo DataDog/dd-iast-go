@@ -41,6 +41,21 @@ func exerciseReclaim(scenario string) bool {
 	knobs.SetGate(1)
 	defer knobs.SetGate(0)
 	switch scenario {
+	case "timeout-hold":
+		knobs.HoldEpoch()
+		return true
+	case "timeout-batch":
+		knobs.PauseBatch(1)
+		knobs.ReclaimRound()
+		return !knobs.BatchPaused()
+	case "timeout-pop":
+		entry := knobs.MakeRecord(0, 1, 0)
+		if entry == 0 || !knobs.Retire(0, entry, 1) {
+			return false
+		}
+		knobs.ReclaimRound()
+		knobs.PausePop(1)
+		return knobs.PopRecord() == entry && !knobs.PopPaused()
 	case "chain":
 		tail := knobs.MakeRecord(4, 4, 0)
 		head := knobs.MakeRecord(0, 4, tail)
