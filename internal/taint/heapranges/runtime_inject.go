@@ -2311,6 +2311,9 @@ var (
 	ddiastClearHooksOff ddheapatomic.Uint32
 	ddiastNoPSwept      ddheapatomic.Uint64
 	ddiastNoPReusable   ddheapatomic.Uint64
+	ddiastWatchM        ddheapatomic.Uint64
+	ddiastWatchCount    uint32
+	ddiastWatchPointers [256]uintptr
 )
 
 //go:nosplit
@@ -2403,6 +2406,11 @@ func ddiastReusableTaint(ptr uintptr) {
 	if !runtimeFreegcEnabled || ddiastHeapGate.Load() != 1 || ddiastClearHooksOff.Load()&2 != 0 {
 		return
 	}
+	if watched := ddiastWatchM.Load(); watched != 0 && uint64(getg().m.id)+1 == watched {
+		index := ddiastWatchCount
+		ddiastWatchPointers[index&255] = ptr
+		ddiastWatchCount = index + 1
+	}
 	span := spanOfHeap(ptr)
 	if span == nil || span.elemsize == 0 {
 		return
@@ -2426,6 +2434,26 @@ func ddiastReusableTaint(ptr uintptr) {
 		}
 	}
 	releasem(mp)
+}
+
+//go:linkname ddiastTestWatchReusable github.com/DataDog/dd-iast-go/internal/taint/heapranges.testWatchReusable
+func ddiastTestWatchReusable(on bool) {
+	if on {
+		ddiastWatchCount = 0
+		ddiastWatchM.Store(uint64(getg().m.id) + 1)
+	} else {
+		ddiastWatchM.Store(0)
+	}
+}
+
+//go:linkname ddiastTestReadReusable github.com/DataDog/dd-iast-go/internal/taint/heapranges.testReadReusable
+func ddiastTestReadReusable(output *[256]uintptr) uint32 {
+	count := ddiastWatchCount
+	*output = ddiastWatchPointers
+	if count > uint32(len(ddiastWatchPointers)) {
+		return uint32(len(ddiastWatchPointers))
+	}
+	return count
 }
 
 //go:linkname ddiastTestFreegcEnabled github.com/DataDog/dd-iast-go/internal/taint/heapranges.testFreegcEnabled
