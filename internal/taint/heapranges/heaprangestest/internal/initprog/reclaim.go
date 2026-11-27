@@ -253,6 +253,8 @@ func exerciseReclaim(scenario string) bool {
 		return exerciseUnpublishedCAS()
 	case "unpublished-partial":
 		return exerciseUnpublishedPartial()
+	case "concurrent-sweep":
+		return exerciseConcurrentSweep()
 	case "parallel-rounds":
 		entries := make(map[uint32]bool)
 		for i := 0; i < 32; i++ {
