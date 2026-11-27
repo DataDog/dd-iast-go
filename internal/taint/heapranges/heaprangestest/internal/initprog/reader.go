@@ -15,7 +15,7 @@ import (
 )
 
 func exercisePausedReader(skipAnnouncement bool) bool {
-	if knobs.PauseReader == nil || knobs.ReaderPaused == nil || knobs.SkipReaderAnnouncement == nil || !heapranges.StartOwner(3, 5) {
+	if knobs.PauseReader == nil || knobs.ReaderPaused == nil || knobs.SkipReaderEpoch == nil || !heapranges.StartOwner(3, 5) {
 		return false
 	}
 	value, other := new([65536]byte), new([65536]byte)
@@ -30,8 +30,8 @@ func exercisePausedReader(skipAnnouncement bool) bool {
 		return false
 	}
 	if skipAnnouncement {
-		knobs.SkipReaderAnnouncement(1)
-		defer knobs.SkipReaderAnnouncement(0)
+		knobs.SkipReaderEpoch(1)
+		defer knobs.SkipReaderEpoch(0)
 	}
 	knobs.PauseReader(1)
 	defer knobs.PauseReader(0)
