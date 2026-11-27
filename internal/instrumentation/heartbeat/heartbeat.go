@@ -77,6 +77,12 @@ func Report(count CountFunc) {
 	if cnt := telemetry.DroppedReport.Swap(0); cnt != 0 {
 		count("report.dropped", nil, float64(cnt))
 	}
+	if cnt := telemetry.HeapTaintTrips.Swap(0); cnt != 0 {
+		count("taint.breaker.tripped", nil, float64(cnt))
+	}
+	if cnt := telemetry.HeapTaintProbeFailures.Swap(0); cnt != 0 {
+		count("taint.self_test.failure", nil, float64(cnt))
+	}
 
 	if config.TelemetryVerbosity != config.LogLevelDebug {
 		return
