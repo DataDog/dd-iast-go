@@ -288,6 +288,11 @@ func ddiastCompareEntry(span *mspan, index, old, next uint32) bool {
 
 //go:nosplit
 func ddiastPublishEntry(span *mspan, index, old, next, processor uint32) bool {
+	if ddiastPausePublish.Load() == 1 && ddiastPausePublish.CompareAndSwap(1, 2) {
+		ddiastPublishPaused.Store(1)
+		ddiastWaitPause(&ddiastPausePublish, false)
+		ddiastPublishPaused.Store(0)
+	}
 	if old == ddiastEntryPoison || next == ddiastEntryPoison || !ddiastCompareEntry(span, index, old, next) {
 		return false
 	}
@@ -2516,6 +2521,8 @@ var (
 	ddiastFreeRecords   ddheapatomic.Uint64
 	ddiastFreeSnapshots ddheapatomic.Uint64
 	ddiastReclaimLost   ddheapatomic.Uint64
+	ddiastPausePublish  ddheapatomic.Uint32
+	ddiastPublishPaused ddheapatomic.Uint32
 	ddiastPauseBatch    ddheapatomic.Uint32
 	ddiastBatchPaused   ddheapatomic.Uint32
 	ddiastHoldStarted   ddheapatomic.Uint32
@@ -2740,6 +2747,12 @@ func ddiastTestSnapshotEntry(slot uint32) uint32 {
 	}
 	return uint32(ddiastSnapshotAreas[slot].Load() & ddiastSnapshotEntryMask)
 }
+
+//go:linkname ddiastTestPausePublish github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPausePublish
+func ddiastTestPausePublish(value uint32) { ddiastPausePublish.Store(value) }
+
+//go:linkname ddiastTestPublishPaused github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPublishPaused
+func ddiastTestPublishPaused() bool { return ddiastPublishPaused.Load() != 0 }
 
 //go:linkname ddiastTestPauseBatch github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPauseBatch
 func ddiastTestPauseBatch(value uint32) { ddiastPauseBatch.Store(value) }
