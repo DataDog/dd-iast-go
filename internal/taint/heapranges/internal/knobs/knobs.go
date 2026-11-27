@@ -9,69 +9,72 @@ package knobs
 import "unsafe"
 
 var (
-	CheckEpoch      func() bool
-	ReclaimRound    func()
-	PauseReclaimer  func(bool)
-	PauseBatch      func(uint32)
-	PausePublish    func(uint32)
-	PublishPaused   func() bool
-	BatchPaused     func() bool
-	HoldEpoch       func()
-	HoldStarted     func() bool
-	ReleaseHold     func()
-	PopRecord       func() uint32
-	PausePop        func(uint32)
-	PopPaused       func() bool
-	PauseTimeout    func() bool
-	SnapshotEntry   func(uint32) uint32
-	Gate            func() uint32
-	SetGate         func(uint32)
-	SetProbe        func(unsafe.Pointer, uintptr)
-	OffReason       func() string
-	MapSlab         func(bool) (bool, uint64)
-	InitSlabWorker  func(uint64) (uint32, uint64, bool)
-	MakeRecord      func(uint32, uint32, uint32) uint32
-	RecordDetails   func(uint32, uint64, uint8, uint8, uint8, uint32) bool
-	RecordRange     func(uint32, uint32, uint32, uint32, uint64, uint8, uint8, uint32) bool
-	SpanPoison      func(unsafe.Pointer, bool) bool
-	WatchReusable   func(bool)
-	ReadReusable    func(*[256]uintptr) uint32
-	FreegcEnabled   func() bool
-	Freegc          func(unsafe.Pointer, uintptr) bool
-	ClearHooksOff   func(uint32)
-	ClearHookCounts func() (uint64, uint64, uint64, uint64)
-	Retire          func(uint32, uint32, uint32) bool
-	Retirement      func(uint32, uint32) (uint32, uint32, uint64, uint32, uint64)
-	SetRangeLimit   func(uint32)
-	ClearFailures   func(uint32)
-	SetFailures     func(uint32)
-	CopyFailures    func(uint32)
-	MapFailures     func(uint32)
-	SnapshotsOff    func(uint32)
-	RangeCollapses  func() uint64
-	Snapshot        func(uint32, uint64, unsafe.Pointer, uintptr) bool
-	StoreSnapshot   func(uint32, uint64, unsafe.Pointer, uintptr) (uint32, bool)
-	CompareEntry    func(unsafe.Pointer, uint32, uint32) bool
-	PoisonEntry     func(unsafe.Pointer) (uint32, uint32, bool)
-	PublishEntry    func(unsafe.Pointer, uint32, uint32) bool
-	RetireOwn       func(uint32) bool
-	ReadEntry       func(unsafe.Pointer) uint32
-	SpanState       func(unsafe.Pointer) uint64
-	CloneSpanTable  func(unsafe.Pointer, unsafe.Pointer) bool
-	BindTable       func(uint32, uintptr) bool
-	SpanRead        func(uint32) bool
-	TableBase       func(uint32) uint64
-	TableEntry      func(uint32, uint32, uint32, bool) uint32
-	Classify        func(unsafe.Pointer, uintptr) (uintptr, uintptr, uint32, bool)
-	ClassifyStack   func() bool
-	QueueEntry      func(uint32) uint32
-	PublishSlab     func(uintptr) bool
-	AllocateUnits   func(uint32) uint32
-	TailUnits       func() uint64
-	SlabAddress     func(uint32) uintptr
-	ReadySlabs      func() uint32
-	RefillOnce      func()
-	WorkerStats     func() (uint32, uint64)
-	StartRefiller   func()
-	PauseRefiller   func(bool)
+	CheckEpoch             func() bool
+	ReclaimRound           func()
+	PauseReclaimer         func(bool)
+	PauseBatch             func(uint32)
+	PauseReader            func(uint32)
+	ReaderPaused           func() bool
+	SkipReaderAnnouncement func(uint32)
+	PausePublish           func(uint32)
+	PublishPaused          func() bool
+	BatchPaused            func() bool
+	HoldEpoch              func()
+	HoldStarted            func() bool
+	ReleaseHold            func()
+	PopRecord              func() uint32
+	PausePop               func(uint32)
+	PopPaused              func() bool
+	PauseTimeout           func() bool
+	SnapshotEntry          func(uint32) uint32
+	Gate                   func() uint32
+	SetGate                func(uint32)
+	SetProbe               func(unsafe.Pointer, uintptr)
+	OffReason              func() string
+	MapSlab                func(bool) (bool, uint64)
+	InitSlabWorker         func(uint64) (uint32, uint64, bool)
+	MakeRecord             func(uint32, uint32, uint32) uint32
+	RecordDetails          func(uint32, uint64, uint8, uint8, uint8, uint32) bool
+	RecordRange            func(uint32, uint32, uint32, uint32, uint64, uint8, uint8, uint32) bool
+	SpanPoison             func(unsafe.Pointer, bool) bool
+	WatchReusable          func(bool)
+	ReadReusable           func(*[256]uintptr) uint32
+	FreegcEnabled          func() bool
+	Freegc                 func(unsafe.Pointer, uintptr) bool
+	ClearHooksOff          func(uint32)
+	ClearHookCounts        func() (uint64, uint64, uint64, uint64)
+	Retire                 func(uint32, uint32, uint32) bool
+	Retirement             func(uint32, uint32) (uint32, uint32, uint64, uint32, uint64)
+	SetRangeLimit          func(uint32)
+	ClearFailures          func(uint32)
+	SetFailures            func(uint32)
+	CopyFailures           func(uint32)
+	MapFailures            func(uint32)
+	SnapshotsOff           func(uint32)
+	RangeCollapses         func() uint64
+	Snapshot               func(uint32, uint64, unsafe.Pointer, uintptr) bool
+	StoreSnapshot          func(uint32, uint64, unsafe.Pointer, uintptr) (uint32, bool)
+	CompareEntry           func(unsafe.Pointer, uint32, uint32) bool
+	PoisonEntry            func(unsafe.Pointer) (uint32, uint32, bool)
+	PublishEntry           func(unsafe.Pointer, uint32, uint32) bool
+	RetireOwn              func(uint32) bool
+	ReadEntry              func(unsafe.Pointer) uint32
+	SpanState              func(unsafe.Pointer) uint64
+	CloneSpanTable         func(unsafe.Pointer, unsafe.Pointer) bool
+	BindTable              func(uint32, uintptr) bool
+	SpanRead               func(uint32) bool
+	TableBase              func(uint32) uint64
+	TableEntry             func(uint32, uint32, uint32, bool) uint32
+	Classify               func(unsafe.Pointer, uintptr) (uintptr, uintptr, uint32, bool)
+	ClassifyStack          func() bool
+	QueueEntry             func(uint32) uint32
+	PublishSlab            func(uintptr) bool
+	AllocateUnits          func(uint32) uint32
+	TailUnits              func() uint64
+	SlabAddress            func(uint32) uintptr
+	ReadySlabs             func() uint32
+	RefillOnce             func()
+	WorkerStats            func() (uint32, uint64)
+	StartRefiller          func()
+	PauseRefiller          func(bool)
 )

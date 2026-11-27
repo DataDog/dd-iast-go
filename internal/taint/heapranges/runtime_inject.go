@@ -765,6 +765,14 @@ func ddiastChainRanges(entry uint32, offset, length uintptr, source ddheapunsafe
 			}
 		}
 		entry = record.next.Load()
+		if entry != 0 && ddiastPauseReader.Load() == 1 && ddiastPauseReader.CompareAndSwap(1, 2) {
+			if ddiastSkipReaderAnnouncement.Load() != 0 {
+				ddiastAnnouncements[uint32(getg().m.p.ptr().id)].Store(0)
+			}
+			ddiastReaderPaused.Store(1)
+			ddiastWaitPause(&ddiastPauseReader, false)
+			ddiastReaderPaused.Store(0)
+		}
 	}
 	if entry != 0 {
 		return ddiastUnknownRange(output, length)
@@ -2518,18 +2526,21 @@ func ddiastTestRetirement(index, position uint32) (uint32, uint32, uint64, uint3
 }
 
 var (
-	ddiastFreeRecords   ddheapatomic.Uint64
-	ddiastFreeSnapshots ddheapatomic.Uint64
-	ddiastReclaimLost   ddheapatomic.Uint64
-	ddiastPausePublish  ddheapatomic.Uint32
-	ddiastPublishPaused ddheapatomic.Uint32
-	ddiastPauseBatch    ddheapatomic.Uint32
-	ddiastBatchPaused   ddheapatomic.Uint32
-	ddiastHoldStarted   ddheapatomic.Uint32
-	ddiastHoldRelease   ddheapatomic.Uint32
-	ddiastPausePop      ddheapatomic.Uint32
-	ddiastPopPaused     ddheapatomic.Uint32
-	ddiastPauseTimeout  ddheapatomic.Uint32
+	ddiastFreeRecords            ddheapatomic.Uint64
+	ddiastFreeSnapshots          ddheapatomic.Uint64
+	ddiastReclaimLost            ddheapatomic.Uint64
+	ddiastPauseReader            ddheapatomic.Uint32
+	ddiastReaderPaused           ddheapatomic.Uint32
+	ddiastSkipReaderAnnouncement ddheapatomic.Uint32
+	ddiastPausePublish           ddheapatomic.Uint32
+	ddiastPublishPaused          ddheapatomic.Uint32
+	ddiastPauseBatch             ddheapatomic.Uint32
+	ddiastBatchPaused            ddheapatomic.Uint32
+	ddiastHoldStarted            ddheapatomic.Uint32
+	ddiastHoldRelease            ddheapatomic.Uint32
+	ddiastPausePop               ddheapatomic.Uint32
+	ddiastPopPaused              ddheapatomic.Uint32
+	ddiastPauseTimeout           ddheapatomic.Uint32
 )
 
 //go:nosplit
@@ -2747,6 +2758,15 @@ func ddiastTestSnapshotEntry(slot uint32) uint32 {
 	}
 	return uint32(ddiastSnapshotAreas[slot].Load() & ddiastSnapshotEntryMask)
 }
+
+//go:linkname ddiastTestPauseReader github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPauseReader
+func ddiastTestPauseReader(value uint32) { ddiastPauseReader.Store(value) }
+
+//go:linkname ddiastTestReaderPaused github.com/DataDog/dd-iast-go/internal/taint/heapranges.testReaderPaused
+func ddiastTestReaderPaused() bool { return ddiastReaderPaused.Load() != 0 }
+
+//go:linkname ddiastTestSkipReaderAnnouncement github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSkipReaderAnnouncement
+func ddiastTestSkipReaderAnnouncement(value uint32) { ddiastSkipReaderAnnouncement.Store(value) }
 
 //go:linkname ddiastTestPausePublish github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPausePublish
 func ddiastTestPausePublish(value uint32) { ddiastPausePublish.Store(value) }
