@@ -17,7 +17,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/build"
 )
 
-func TestEpochReclamation(t *testing.T) {
+func TestRecordLifetimeUnderConcurrency(t *testing.T) {
 	if !build.Instrumented() {
 		t.Skip("requires a woven build")
 	}
@@ -30,7 +30,7 @@ func TestEpochReclamation(t *testing.T) {
 	}
 	program := initProgram(t)
 	t.Setenv("GOMAXPROCS", "2")
-	for _, scenario := range []string{"chain", "pinned", "batch", "snapshot", "snapshot-list", "snapshot-exhausted", "writer-reuse", "free-list-aba", "reader-paused", "reader-unannounced", "two-writers", "writer-paused", "parallel-rounds", "concurrent", "timeout-hold", "timeout-batch", "timeout-pop"} {
+	for _, scenario := range []string{"chain", "pinned", "batch", "snapshot", "snapshot-list", "snapshot-exhausted", "writer-reuse", "free-list-aba", "reader-paused", "reader-unannounced", "two-writers", "writer-paused", "full-queue", "unpublished-cas", "unpublished-partial", "parallel-rounds", "concurrent", "timeout-hold", "timeout-batch", "timeout-pop"} {
 		t.Run(scenario, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
