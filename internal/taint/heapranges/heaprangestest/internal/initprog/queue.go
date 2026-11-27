@@ -18,9 +18,15 @@ func exerciseFullQueue() bool {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	value := new([65536]byte)
-	p := unsafe.Pointer(&value[0])
+	live := new([65536]byte)
+	p, livePtr := unsafe.Pointer(&value[0]), unsafe.Pointer(&live[0])
 	defer runtime.KeepAlive(value)
-	if !heapranges.Set(p, 1, 1, heapranges.Immutable) {
+	defer runtime.KeepAlive(live)
+	if !heapranges.Set(livePtr, 1, 1, heapranges.Immutable) {
+		return false
+	}
+	liveEntry := knobs.ReadEntry(livePtr)
+	if liveEntry == 0 || !heapranges.Set(p, 1, 1, heapranges.Immutable) {
 		return false
 	}
 	lostEntry := knobs.ReadEntry(p)
@@ -45,7 +51,8 @@ func exerciseFullQueue() bool {
 	}
 	knobs.SetFailures(0)
 	_, _, _, producer, lost = knobs.Retirement(0, 0)
-	if producer != 1024 || lost != 5 {
+	bumps, pops, recycled := knobs.RecordCounts()
+	if producer != 1024 || lost != 5 || bumps+pops != recycled+6 || knobs.ReadEntry(livePtr) != liveEntry {
 		return false
 	}
 	runtime.KeepAlive(other)

@@ -414,6 +414,42 @@ func ddiastTestSpanState(p ddheapunsafe.Pointer) uint64 {
 	return span.ddiastTaint.Load()
 }
 
+//go:linkname ddiastTestSpanIdentity github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSpanIdentity
+func ddiastTestSpanIdentity(p ddheapunsafe.Pointer) uintptr {
+	span, _, _ := ddiastClassify(p, 1)
+	return uintptr(ddheapunsafe.Pointer(span))
+}
+
+//go:linkname ddiastTestSpanElements github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSpanElements
+func ddiastTestSpanElements(p ddheapunsafe.Pointer) uint32 {
+	span, _, _ := ddiastClassify(p, 1)
+	if span == nil {
+		return 0
+	}
+	return uint32(span.nelems)
+}
+
+//go:linkname ddiastTestFreedSpanState github.com/DataDog/dd-iast-go/internal/taint/heapranges.testFreedSpanState
+func ddiastTestFreedSpanState(identity uintptr) (bool, bool) {
+	span := (*mspan)(ddheapunsafe.Pointer(identity))
+	mp := acquirem()
+	if span.state.get() == mSpanInUse {
+		releasem(mp)
+		return false, false
+	}
+	state := span.ddiastTaint.Load()
+	valid := state == 0
+	if state != 0 && state&ddiastSpanTagMask == 0 {
+		table := (*ddiastTable)(ddheapunsafe.Pointer(uintptr(state)))
+		valid = table.base.Load() == 0
+	}
+	releasem(mp)
+	return true, valid
+}
+
+//go:linkname ddiastTestTablesCreated github.com/DataDog/dd-iast-go/internal/taint/heapranges.testTablesCreated
+func ddiastTestTablesCreated() uint64 { return ddiastTablesCreated.Load() }
+
 //go:linkname ddiastTestCloneSpanTable github.com/DataDog/dd-iast-go/internal/taint/heapranges.testCloneSpanTable
 func ddiastTestCloneSpanTable(dst, src ddheapunsafe.Pointer) bool {
 	to, _, _ := ddiastClassify(dst, 1)
@@ -947,7 +983,7 @@ func ddiastBuildWriteChain(work *[64]ddiastRange, count uint32, kind uint8, proc
 		if count > 4 {
 			first = count - 4
 		}
-		entry := ddiastAllocateRecord()
+		entry := ddiastAllocateRecord(processor)
 		address := ddiastSlabAddress(entry)
 		if entry == 0 || address == 0 || (entry-1)&(ddiastSlabUnits-1) > ddiastSlabUnits-2 {
 			if next != 0 {
@@ -1271,6 +1307,12 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 		conflict = conflict || ctx.conflict
 		next, ok := ddiastBuildWriteChain(work, ctx.count, kind, processor)
 		if !ok {
+			if processor < ddiastSlabCount {
+				state := &ddiastRetireState[processor]
+				state.dropped.Store(state.dropped.Load() + 1)
+			} else {
+				ddiastNoPDrop.Store(ddiastNoPDrop.Load() + 1)
+			}
 			if conflict {
 				ddiastPoisonAndRetire(span, index, processor)
 			}
@@ -2270,13 +2312,32 @@ var (
 	ddiastNoPLost      ddheapatomic.Uint64
 )
 
+var (
+	ddiastNoPDrop         ddheapatomic.Uint64
+	ddiastNoPRecordBump   ddheapatomic.Uint64
+	ddiastNoPRecordPop    ddheapatomic.Uint64
+	ddiastRecordsRecycled ddheapatomic.Uint64
+)
+
 type ddiastRetirementState struct {
 	producer ddheapatomic.Uint32
 	consumer ddheapatomic.Uint32
 	lost     ddheapatomic.Uint64
 	swept    ddheapatomic.Uint64
 	reusable ddheapatomic.Uint64
-	_        [32]byte
+	dropped  ddheapatomic.Uint64
+	bumped   ddheapatomic.Uint64
+	popped   ddheapatomic.Uint64
+	_        [8]byte
+}
+
+//go:linkname ddiastTestRecordDrops github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRecordDrops
+func ddiastTestRecordDrops() uint64 {
+	total := ddiastNoPDrop.Load()
+	for i := range ddiastRetireState {
+		total += ddiastRetireState[i].dropped.Load()
+	}
+	return total
 }
 
 type ddiastRetirement struct {
@@ -2488,6 +2549,33 @@ func ddiastTestFreegcEnabled() bool { return runtimeFreegcEnabled }
 //go:linkname ddiastTestFreegc github.com/DataDog/dd-iast-go/internal/taint/heapranges.testFreegc
 func ddiastTestFreegc(p ddheapunsafe.Pointer, size uintptr) bool { return freegc(p, size, true) }
 
+//go:linkname ddiastTestClearOnProcessor github.com/DataDog/dd-iast-go/internal/taint/heapranges.testClearOnProcessor
+func ddiastTestClearOnProcessor(p ddheapunsafe.Pointer, processor uint32) bool {
+	span, _, index := ddiastClassify(p, 1)
+	if span == nil {
+		return false
+	}
+	state := span.ddiastTaint.Load()
+	mp := acquirem()
+	if state&ddiastSpanTagMask == ddiastSpanInline && span.nelems == 1 {
+		old := span.ddiastTaint.Swap(0)
+		ddiastCountCleared(processor, uint32(old>>32), true)
+	} else if state != 0 && state&ddiastSpanTagMask == 0 {
+		table := (*ddiastTable)(ddheapunsafe.Pointer(uintptr(state)))
+		if table.base.Load() != uint64(span.base()) {
+			releasem(mp)
+			return false
+		}
+		ddiastClearTableSlot(table, index, processor, true)
+	} else {
+		releasem(mp)
+		return false
+	}
+	releasem(mp)
+	KeepAlive(p)
+	return true
+}
+
 //go:linkname ddiastTestClearHooksOff github.com/DataDog/dd-iast-go/internal/taint/heapranges.testClearHooksOff
 func ddiastTestClearHooksOff(value uint32) { ddiastClearHooksOff.Store(value) }
 
@@ -2604,12 +2692,36 @@ func ddiastPushFree(head *ddheapatomic.Uint64, entry uint32) {
 }
 
 //go:nosplit
-func ddiastAllocateRecord() uint32 {
+func ddiastAllocateRecord(processor uint32) uint32 {
 	entry := ddiastPopFree(&ddiastFreeRecords)
-	if entry != 0 {
-		return entry
+	popped := entry != 0
+	if !popped {
+		entry = ddiastAllocateUnits(2)
 	}
-	return ddiastAllocateUnits(2)
+	if entry != 0 {
+		counter := &ddiastNoPRecordBump
+		if processor < ddiastSlabCount {
+			counter = &ddiastRetireState[processor].bumped
+		}
+		if popped {
+			counter = &ddiastNoPRecordPop
+			if processor < ddiastSlabCount {
+				counter = &ddiastRetireState[processor].popped
+			}
+		}
+		counter.Store(counter.Load() + 1)
+	}
+	return entry
+}
+
+//go:linkname ddiastTestRecordCounts github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRecordCounts
+func ddiastTestRecordCounts() (uint64, uint64, uint64) {
+	bumped, popped := ddiastNoPRecordBump.Load(), ddiastNoPRecordPop.Load()
+	for i := range ddiastRetireState {
+		bumped += ddiastRetireState[i].bumped.Load()
+		popped += ddiastRetireState[i].popped.Load()
+	}
+	return bumped, popped, ddiastRecordsRecycled.Load()
 }
 
 func ddiastRecycleChain(entry uint32) bool {
@@ -2636,6 +2748,7 @@ func ddiastRecycleChain(entry uint32) bool {
 	for i := 0; i < count; i++ {
 		ddiastPushFree(&ddiastFreeRecords, entries[i])
 	}
+	ddiastRecordsRecycled.Add(int64(count))
 	return true
 }
 

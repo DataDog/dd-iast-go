@@ -229,6 +229,20 @@ func testReadEntry(ddheapunsafe.Pointer) uint32
 //go:noescape
 func testSpanState(ddheapunsafe.Pointer) uint64
 
+//go:linkname testSpanIdentity
+//go:noescape
+func testSpanIdentity(ddheapunsafe.Pointer) uintptr
+
+//go:linkname testSpanElements
+//go:noescape
+func testSpanElements(ddheapunsafe.Pointer) uint32
+
+//go:linkname testFreedSpanState
+func testFreedSpanState(uintptr) (bool, bool)
+
+//go:linkname testTablesCreated
+func testTablesCreated() uint64
+
 //go:linkname testCloneSpanTable
 //go:noescape
 func testCloneSpanTable(ddheapunsafe.Pointer, ddheapunsafe.Pointer) bool
@@ -238,6 +252,16 @@ func testBindTable(uint32, uintptr) bool
 
 //go:linkname testSpanRead
 func testSpanRead(uint32) bool
+
+//go:linkname testClearOnProcessor
+//go:noescape
+func testClearOnProcessor(ddheapunsafe.Pointer, uint32) bool
+
+//go:linkname testRecordDrops
+func testRecordDrops() uint64
+
+//go:linkname testRecordCounts
+func testRecordCounts() (uint64, uint64, uint64)
 
 //go:linkname testTableBase
 func testTableBase(uint32) uint64
@@ -306,6 +330,10 @@ var _ = func() bool {
 	runtimeProbe = testSetProbe
 	ddheapknobs.Gate = runtimeGate
 	ddheapknobs.OffReason = func() string { return offReason }
+	ddheapknobs.MappedByOS = mappedByOS.Load
+	ddheapknobs.InitialWorkerStats = func() (uint32, uint64) {
+		return initialWorkerQueues.Load(), initialWorkerMapped.Load()
+	}
 	ddheapknobs.MapSlab = func(skipAccounting bool) (bool, uint64) {
 		allocator := newSlabAllocator(slabSize)
 		if skipAccounting {
@@ -357,6 +385,7 @@ var _ = func() bool {
 	ddheapknobs.Freegc = testFreegc
 	ddheapknobs.ClearHooksOff = testClearHooksOff
 	ddheapknobs.ClearHookCounts = testClearHookCounts
+	ddheapknobs.ClearOnProcessor = testClearOnProcessor
 	ddheapknobs.Retire = testRetire
 	ddheapknobs.Retirement = testRetirement
 	runtimeMayHaveTaint = wovenMayHaveTaint
@@ -367,7 +396,13 @@ var _ = func() bool {
 	ddheapknobs.PublishEntry = testPublishEntry
 	ddheapknobs.RetireOwn = testRetireOwn
 	ddheapknobs.ReadEntry = testReadEntry
+	ddheapknobs.RecordDrops = testRecordDrops
+	ddheapknobs.RecordCounts = testRecordCounts
 	ddheapknobs.SpanState = testSpanState
+	ddheapknobs.SpanIdentity = testSpanIdentity
+	ddheapknobs.SpanElements = testSpanElements
+	ddheapknobs.FreedSpanState = testFreedSpanState
+	ddheapknobs.TablesCreated = testTablesCreated
 	ddheapknobs.CloneSpanTable = testCloneSpanTable
 	ddheapknobs.BindTable = testBindTable
 	ddheapknobs.SpanRead = testSpanRead
