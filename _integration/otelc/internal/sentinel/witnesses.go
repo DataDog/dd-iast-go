@@ -7,4 +7,7 @@ package sentinel
 
 // witnesses maps the name of each hook of the manifest to a function that
 // uses the hook and returns an error when the hook does not work.
-var witnesses = map[string]func() error{}
+var witnesses = map[string]func() error{
+	"heap_set_any_clear": heapSetAnyClear,
+	"heap_sweep_reuse":   heapSweepReuse,
+}
