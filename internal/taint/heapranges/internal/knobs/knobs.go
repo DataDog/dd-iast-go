@@ -78,3 +78,15 @@ var (
 	StartRefiller   func()
 	PauseRefiller   func(bool)
 )
+
+var (
+	MappedByOS         func() uint64
+	InitialWorkerStats func() (uint32, uint64)
+	ClearOnProcessor   func(unsafe.Pointer, uint32) bool
+	RecordDrops        func() uint64
+	RecordCounts       func() (uint64, uint64, uint64)
+	SpanIdentity       func(unsafe.Pointer) uintptr
+	SpanElements       func(unsafe.Pointer) uint32
+	FreedSpanState     func(uintptr) (bool, bool)
+	TablesCreated      func() uint64
+)
