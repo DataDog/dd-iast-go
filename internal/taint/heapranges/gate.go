@@ -5,10 +5,20 @@
 
 package heapranges
 
+import (
+	"runtime"
+	"unsafe"
+)
+
 var (
-	settings       environment
-	offReason      string
-	runtimeEnabled func() bool
+	settings                 environment
+	offReason                string
+	runtimeEnabled           func() bool
+	runtimeGateCAS           func(uint32, uint32) bool
+	runtimePlatformSupported func() bool
+	runtimeProbe             func(unsafe.Pointer, uintptr)
+	probeFailure             string
+	probeObject              *[64]byte
 )
 
 // Enabled reports whether heap taint tracking is active.
@@ -18,17 +28,72 @@ func Enabled() bool {
 
 func init() {
 	settings = readEnvironment()
-	offReason = "not woven"
-	if runtimeEnabled != nil {
-		offReason = "not initialized"
+	offReason = initializeGate()
+	if offReason != "" && runtimeGateCAS != nil {
+		runtimeGateCAS(0, 2)
 	}
+	reportEnvironment(settings, offReason == "", offReason)
+}
+
+func initializeGate() string {
 	switch {
 	case !settings.iastEnabled:
-		offReason = "IAST disabled"
+		return "IAST disabled"
 	case !settings.trackingEnabled:
-		offReason = "taint tracking disabled"
+		return "taint tracking disabled"
 	case settings.memoryLimit == 0:
-		offReason = "memory limit is zero"
+		return "memory limit is zero"
+	case runtimeEnabled == nil || runtimeGateCAS == nil || runtimePlatformSupported == nil || runtimeProbe == nil:
+		return "not woven"
+	case (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") || !runtimePlatformSupported():
+		return "unsupported platform"
 	}
-	reportEnvironment(settings, false, offReason)
+	worker, ok := newSlabWorker(settings.memoryLimit)
+	if !ok {
+		return "slab initialization failed"
+	}
+	go worker.run()
+	if reason := runProbe(); reason != "" {
+		return reason
+	}
+	if !runtimeGateCAS(0, 1) {
+		return "gate transition failed"
+	}
+	return ""
+}
+
+func runProbe() (reason string) {
+	defer func() {
+		runtimeProbe(nil, 0)
+		probeObject = nil
+		if recover() != nil {
+			reason = "probe: panic"
+		}
+	}()
+	probeObject = new([64]byte)
+	p := unsafe.Pointer(probeObject)
+	runtimeProbe(p, 64)
+	if probeFailure == "panic" {
+		panic("probe")
+	}
+	if probeFailure == "set" || !Set(p, 64, 1, Immutable) {
+		return "probe: set"
+	}
+	if probeFailure == "may" || !MayHaveTaint(p, 64) {
+		return "probe: may"
+	}
+	if probeFailure == "any" || !Any(p, 64) {
+		return "probe: any"
+	}
+	var buf [MaxRanges]Range
+	ranges := Ranges(p, 64, buf[:0])
+	if probeFailure == "ranges" || len(ranges) != 1 || ranges[0].Off != 0 || ranges[0].Len != 64 || ranges[0].Origin != 1 {
+		return "probe: ranges"
+	}
+	Clear(p, 64)
+	if probeFailure == "clear" || MayHaveTaint(p, 64) || Any(p, 64) {
+		return "probe: clear"
+	}
+	runtime.KeepAlive(probeObject)
+	return ""
 }

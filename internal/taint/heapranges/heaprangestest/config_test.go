@@ -6,15 +6,103 @@
 package heaprangestest
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
+	"runtime"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
+
+func TestGateOnAfterProbe(t *testing.T) {
+	if !build.Instrumented() {
+		t.Skip("requires a woven build")
+	}
+	if (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
+		t.Skip("unsupported platform")
+	}
+	settings := buildSettings()
+	if settings["-asan"] == "true" || settings["-msan"] == "true" {
+		t.Skip("unsupported sanitizer")
+	}
+	program := initProgram(t)
+	t.Setenv("DD_IAST_ENABLED", "true")
+	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
+	t.Setenv(heapranges.EnvVarMemoryLimit, "1048576")
+	t.Setenv("GOMAXPROCS", "2")
+	output, err := exec.Command(program).Output()
+	if err != nil {
+		t.Fatalf("init program: %v", err)
+	}
+	var got struct {
+		Enabled bool   `json:"enabled"`
+		Gate    uint32 `json:"gate"`
+		Reason  string `json:"reason"`
+	}
+	if err := json.Unmarshal(output, &got); err != nil || !got.Enabled || got.Gate != 1 || got.Reason != "" {
+		t.Fatalf("gate = %s: %v", output, err)
+	}
+}
+
+func TestGateOffWhenProbeFails(t *testing.T) {
+	if !build.Instrumented() {
+		t.Skip("requires a woven build")
+	}
+	if (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
+		t.Skip("unsupported platform")
+	}
+	settings := buildSettings()
+	if settings["-asan"] == "true" || settings["-msan"] == "true" {
+		t.Skip("unsupported sanitizer")
+	}
+	t.Setenv("DD_IAST_ENABLED", "true")
+	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
+	t.Setenv(heapranges.EnvVarMemoryLimit, "1048576")
+	t.Setenv("GOMAXPROCS", "2")
+	cache := t.TempDir()
+	for _, failure := range []string{"set", "may", "any", "ranges", "clear", "panic"} {
+		t.Run(failure, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+			defer cancel()
+			toolPath, err := exec.CommandContext(ctx, "go", "tool", "-n", build.Tool()).Output()
+			if err != nil {
+				t.Fatalf("find build tool: %v", err)
+			}
+			program := filepath.Join(t.TempDir(), "initprog")
+			args := []string{"go", "build"}
+			for _, flag := range []string{"-race", "-asan", "-msan"} {
+				if settings[flag] == "true" {
+					args = append(args, flag)
+				}
+			}
+			args = append(args, "-ldflags=-X=github.com/DataDog/dd-iast-go/internal/taint/heapranges.probeFailure="+failure, "-o", program, "./internal/initprog")
+			cmd := exec.CommandContext(ctx, strings.TrimSpace(string(toolPath)), args...)
+			cmd.Env = append(os.Environ(), "GOCACHE="+cache, "OTELC_WORK_DIR="+t.TempDir())
+			if output, err := cmd.CombinedOutput(); err != nil {
+				t.Fatalf("build init program: %v: %s", err, output)
+			}
+			output, err := exec.CommandContext(ctx, program).Output()
+			if err != nil {
+				t.Fatalf("init program: %v", err)
+			}
+			var got struct {
+				Enabled bool   `json:"enabled"`
+				Gate    uint32 `json:"gate"`
+				Reason  string `json:"reason"`
+			}
+			if err := json.Unmarshal(output, &got); err != nil || got.Enabled || got.Gate != 2 || got.Reason != "probe: "+failure {
+				t.Fatalf("gate = %s: %v", output, err)
+			}
+		})
+	}
+}
 
 func TestGateOffByConfig(t *testing.T) {
 	if !build.Instrumented() {

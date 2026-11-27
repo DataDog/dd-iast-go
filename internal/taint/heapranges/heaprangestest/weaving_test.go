@@ -20,10 +20,11 @@ func TestRuntimeWoven(t *testing.T) {
 	if knobs.Gate == nil {
 		t.Fatal("runtime gate is not linked")
 	}
-	if got := knobs.Gate(); got != 0 {
-		t.Fatalf("gate = %d, want armed", got)
+	got := knobs.Gate()
+	if got != 1 && got != 2 {
+		t.Fatalf("gate = %d, want live or off after initialization", got)
 	}
-	if heapranges.Enabled() {
-		t.Fatal("heap tracking enabled before initialization")
+	if heapranges.Enabled() != (got == 1) {
+		t.Fatalf("enabled = %t, gate = %d", heapranges.Enabled(), got)
 	}
 }
