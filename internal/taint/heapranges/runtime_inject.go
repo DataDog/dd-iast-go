@@ -2240,7 +2240,9 @@ type ddiastRetirementState struct {
 	producer ddheapatomic.Uint32
 	consumer ddheapatomic.Uint32
 	lost     ddheapatomic.Uint64
-	_        [48]byte
+	swept    ddheapatomic.Uint64
+	reusable ddheapatomic.Uint64
+	_        [32]byte
 }
 
 type ddiastRetirement struct {
@@ -2276,8 +2278,9 @@ func ddiastRetire(index, entry, kind uint32) bool {
 		ddiastNoPLost.Store(ddiastNoPLost.Load() + 1)
 		return false
 	}
-	state := &ddiastRetireState[index]
-	queue := ddiastQueues[index].Load()
+	state := (*ddiastRetirementState)(ddheapunsafe.Pointer(uintptr(ddheapunsafe.Pointer(&ddiastRetireState[0])) + uintptr(index)*ddheapunsafe.Sizeof(ddiastRetirementState{})))
+	queueWord := (*ddheapatomic.Uint32)(ddheapunsafe.Pointer(uintptr(ddheapunsafe.Pointer(&ddiastQueues[0])) + uintptr(index)*ddheapunsafe.Sizeof(ddheapatomic.Uint32{})))
+	queue := queueWord.Load()
 	if queue == 0 || (queue-1)&(ddiastSlabUnits-1) > ddiastSlabUnits-256 {
 		state.lost.Store(state.lost.Load() + 1)
 		return false
@@ -2294,6 +2297,146 @@ func ddiastRetire(index, entry, kind uint32) bool {
 	slot.epoch = ddiastEpoch.Load()
 	state.producer.Store(producer + 1)
 	return true
+}
+
+var (
+	ddiastClearHooksOff ddheapatomic.Uint32
+	ddiastNoPSwept      ddheapatomic.Uint64
+	ddiastNoPReusable   ddheapatomic.Uint64
+)
+
+//go:nosplit
+func ddiastClearProcessor() (*m, uint32) {
+	mp := acquirem()
+	processor := mp.p.ptr()
+	if processor == nil || uint32(processor.id) >= ddiastSlabCount {
+		return mp, ddiastSlabCount
+	}
+	return mp, uint32(processor.id)
+}
+
+//go:nosplit
+func ddiastCountCleared(processor, entry uint32, sweep bool) {
+	if entry == 0 {
+		return
+	}
+	if processor < ddiastSlabCount {
+		state := (*ddiastRetirementState)(ddheapunsafe.Pointer(uintptr(ddheapunsafe.Pointer(&ddiastRetireState[0])) + uintptr(processor)*ddheapunsafe.Sizeof(ddiastRetirementState{})))
+		if sweep {
+			state.swept.Store(state.swept.Load() + 1)
+		} else {
+			state.reusable.Store(state.reusable.Load() + 1)
+		}
+	} else if sweep {
+		ddiastNoPSwept.Store(ddiastNoPSwept.Load() + 1)
+	} else {
+		ddiastNoPReusable.Store(ddiastNoPReusable.Load() + 1)
+	}
+	if ddiastRecordEntry(entry) {
+		ddiastRetire(processor, entry, ddiastRetireRecord)
+	}
+}
+
+//go:nosplit
+func ddiastClearTableSlot(table *ddiastTable, index, processor uint32, sweep bool) {
+	entry := (*ddheapatomic.Uint32)(ddheapunsafe.Pointer(uintptr(ddheapunsafe.Pointer(&table.entries[0])) + uintptr(index)*ddheapunsafe.Sizeof(ddheapatomic.Uint32{})))
+	ddiastCountCleared(processor, entry.Swap(0), sweep)
+}
+
+//go:nowritebarrierrec
+//go:nosplit
+func ddiastSweepTaint(span *mspan) {
+	if ddiastHeapGate.Load() != 1 || ddiastClearHooksOff.Load()&1 != 0 || span.gcmarkBits == nil {
+		return
+	}
+	state := span.ddiastTaint.Load()
+	if state == 0 || span.nelems == 0 || span.nelems > 1024 {
+		return
+	}
+	mp, processor := ddiastClearProcessor()
+	var table *ddiastTable
+	stale := false
+	if state&ddiastSpanTagMask == 0 {
+		table = (*ddiastTable)(ddheapunsafe.Pointer(uintptr(state)))
+		base := table.base.Load()
+		stale = base != 0 && base != uint64(span.base())
+	}
+	var marked bool
+	for index := uint32(0); index < uint32(span.nelems); index++ {
+		bits := *(*uint8)(ddheapunsafe.Pointer(uintptr(ddheapunsafe.Pointer(span.gcmarkBits)) + uintptr(index>>3)))
+		live := bits&(uint8(1)<<(index&7)) != 0
+		marked = marked || live
+		if live && !stale {
+			continue
+		}
+		if table != nil {
+			ddiastClearTableSlot(table, index, processor, true)
+		} else if state&ddiastSpanTagMask == ddiastSpanInline && span.nelems == 1 {
+			old := span.ddiastTaint.Swap(0)
+			ddiastCountCleared(processor, uint32(old>>32), true)
+		}
+	}
+	if table != nil && (!marked || stale) {
+		if stale {
+			for index := uint32(span.nelems); index < 1024; index++ {
+				ddiastClearTableSlot(table, index, processor, true)
+			}
+		}
+		table.base.Store(0)
+	} else if state == ddiastSpanPoison && !marked {
+		span.ddiastTaint.Store(0)
+	}
+	releasem(mp)
+}
+
+//go:nowritebarrierrec
+//go:nosplit
+func ddiastReusableTaint(ptr uintptr) {
+	if !runtimeFreegcEnabled || ddiastHeapGate.Load() != 1 || ddiastClearHooksOff.Load()&2 != 0 {
+		return
+	}
+	span := spanOfHeap(ptr)
+	if span == nil || span.elemsize == 0 {
+		return
+	}
+	index := span.objIndex(ptr)
+	if index >= uintptr(span.nelems) || index >= 1024 {
+		return
+	}
+	state := span.ddiastTaint.Load()
+	if state == 0 || state == ddiastSpanPoison {
+		return
+	}
+	mp, processor := ddiastClearProcessor()
+	if state&ddiastSpanTagMask == ddiastSpanInline && span.nelems == 1 {
+		old := span.ddiastTaint.Swap(0)
+		ddiastCountCleared(processor, uint32(old>>32), false)
+	} else if state&ddiastSpanTagMask == 0 {
+		table := (*ddiastTable)(ddheapunsafe.Pointer(uintptr(state)))
+		if table.base.Load() == uint64(span.base()) {
+			ddiastClearTableSlot(table, uint32(index), processor, false)
+		}
+	}
+	releasem(mp)
+}
+
+//go:linkname ddiastTestFreegcEnabled github.com/DataDog/dd-iast-go/internal/taint/heapranges.testFreegcEnabled
+func ddiastTestFreegcEnabled() bool { return runtimeFreegcEnabled }
+
+//go:linkname ddiastTestFreegc github.com/DataDog/dd-iast-go/internal/taint/heapranges.testFreegc
+func ddiastTestFreegc(p ddheapunsafe.Pointer, size uintptr) bool { return freegc(p, size, true) }
+
+//go:linkname ddiastTestClearHooksOff github.com/DataDog/dd-iast-go/internal/taint/heapranges.testClearHooksOff
+func ddiastTestClearHooksOff(value uint32) { ddiastClearHooksOff.Store(value) }
+
+//go:linkname ddiastTestClearHookCounts github.com/DataDog/dd-iast-go/internal/taint/heapranges.testClearHookCounts
+func ddiastTestClearHookCounts() (uint64, uint64, uint64, uint64) {
+	var swept, reusable uint64
+	for index := range ddiastRetireState {
+		swept += ddiastRetireState[index].swept.Load()
+		reusable += ddiastRetireState[index].reusable.Load()
+	}
+	return swept, reusable, ddiastNoPSwept.Load(), ddiastNoPReusable.Load()
 }
 
 //go:linkname ddiastTestRetire github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRetire
@@ -2660,7 +2803,8 @@ func ddiastSlabAddress(entry uint32) uintptr {
 	if slab >= ddiastSlabCount || slab >= ddiastSlabsUsed.Load() {
 		return 0
 	}
-	return ddiastSlabs[slab].base + uintptr(index&(ddiastSlabUnits-1))*64
+	descriptor := (*ddiastSlab)(ddheapunsafe.Pointer(uintptr(ddheapunsafe.Pointer(&ddiastSlabs[0])) + uintptr(slab)*ddheapunsafe.Sizeof(ddiastSlab{})))
+	return descriptor.base + uintptr(index&(ddiastSlabUnits-1))*64
 }
 
 //go:linkname ddiastSetQueue github.com/DataDog/dd-iast-go/internal/taint/heapranges.setQueue
