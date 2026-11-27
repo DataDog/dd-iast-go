@@ -14,6 +14,22 @@ runtime_code:
     - add_file:
         file: runtime_inject.go
         path: github.com/DataDog/dd-iast-go/internal/taint/heapranges
+sweep_clear:
+  target: runtime
+  where:
+    func: countAlloc
+    recv: "*mspan"
+  do:
+    - inject_code:
+        raw: ddiastSweepTaint(s)
+reusable_clear:
+  target: runtime
+  where:
+    func: addReusableNoscan
+    recv: "*mcache"
+  do:
+    - inject_code:
+        raw: ddiastReusableTaint(ptr)
 package_code:
   target: github.com/DataDog/dd-iast-go/internal/taint/heapranges
   do:

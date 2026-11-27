@@ -75,6 +75,7 @@ func main() {
 		SetValid     bool              `json:"set_valid"`
 		CopyValid    bool              `json:"copy_valid"`
 		MappingValid bool              `json:"mapping_valid"`
+		ReuseError   string            `json:"reuse_error"`
 	}{Enabled: heapranges.Enabled(), Settings: settings}
 	if knobs.Gate != nil {
 		result.Gate = knobs.Gate()
@@ -159,6 +160,12 @@ func main() {
 	}
 	if len(os.Args) > 1 && os.Args[1] == "clear" {
 		result.ClearValid = exerciseClear()
+	}
+	if len(os.Args) > 2 && os.Args[1] == "reuse" {
+		result.ReuseError = exerciseReuse(os.Args[2] == "disabled")
+	}
+	if len(os.Args) > 2 && os.Args[1] == "freegc" {
+		result.ReuseError = exerciseFreegc(os.Args[2] == "disabled")
 	}
 	if len(os.Args) > 1 && os.Args[1] == "owner" {
 		result.OwnerValid = exerciseOwner()
