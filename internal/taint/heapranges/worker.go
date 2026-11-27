@@ -18,7 +18,11 @@ const (
 	probeBytes = 64 << 10
 )
 
-var slabWorkerClaimed atomic.Bool
+var (
+	slabWorkerClaimed   atomic.Bool
+	initialWorkerQueues atomic.Uint32
+	initialWorkerMapped atomic.Uint64
+)
 
 type slabWorker struct {
 	allocator  *slabAllocator
@@ -61,6 +65,8 @@ func initializeSlabWorker(limit uint64, allocator *slabAllocator) (*slabWorker, 
 			return nil, false
 		}
 	}
+	initialWorkerQueues.Store(worker.queues.Load())
+	initialWorkerMapped.Store(worker.allocator.mapped.Load())
 	return worker, true
 }
 

@@ -130,6 +130,21 @@ func main() {
 			result.Ready = knobs.ReadySlabs()
 		}
 	}
+	if len(os.Args) > 2 && os.Args[1] == "memory-limit" {
+		if os.Args[2] == "reuse" {
+			result.ReuseError = exerciseMemoryReuse()
+		} else if os.Args[2] == "lost" {
+			result.ReuseError = exerciseMemoryLost()
+		} else {
+			result.ReuseError = exerciseMemoryLimit()
+		}
+	}
+	if len(os.Args) > 1 && os.Args[1] == "reserved-breaker" {
+		result.ReuseError = exerciseBreaker("invariant")
+	}
+	if len(os.Args) > 2 && os.Args[1] == "live-queues" {
+		result.ReuseError = exerciseLiveQueues(os.Args[2])
+	}
 	if len(os.Args) > 1 && os.Args[1] == "pool" {
 		result.PoolCount, result.PoolValid = exerciseSlabPool()
 	}
