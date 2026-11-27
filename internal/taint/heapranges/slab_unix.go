@@ -14,5 +14,6 @@ func mapSlab() ([]byte, bool) {
 	if err != nil {
 		return nil, false
 	}
+	mappedByOS.Add(uint64(len(memory)))
 	return memory, true
 }

@@ -13,6 +13,7 @@ const (
 )
 
 var (
+	mappedByOS           atomic.Uint64
 	runtimeAccountSlab   func()
 	runtimePublishSlab   func(uintptr) bool
 	runtimeReadySlabs    func() uint32
