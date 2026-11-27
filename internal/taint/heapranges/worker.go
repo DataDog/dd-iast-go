@@ -73,6 +73,9 @@ func (w *slabWorker) targetQueues() uint32 {
 }
 
 func (w *slabWorker) publishOne() bool {
+	if runtimeGateState != nil && runtimeGateState() == 3 {
+		return false
+	}
 	if runtimeReadySlabs() >= 2 {
 		return false
 	}
@@ -112,7 +115,7 @@ func (w *slabWorker) allocateQueues(target uint32) bool {
 }
 
 func (w *slabWorker) refillOnce() {
-	if w.paused.Load() {
+	if w.paused.Load() || (runtimeGateState != nil && runtimeGateState() == 3) {
 		return
 	}
 	w.allocateQueues(w.targetQueues())
@@ -130,6 +133,12 @@ func (w *slabWorker) run() {
 	ticker := time.NewTicker(10 * time.Millisecond)
 	defer ticker.Stop()
 	for range ticker.C {
+		if runtimeGateState != nil && runtimeGateState() == 3 {
+			if runtimeTripPending != nil && runtimeTripPending() {
+				reportBreakerOnce("runtime invariant")
+			}
+			return
+		}
 		w.refillOnce()
 		if !reclaimPaused.Load() {
 			reclaimOnce()
