@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"runtime"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +25,11 @@ import (
 
 func TestClearBeforeReuse(t *testing.T) {
 	testReuse(t, "reuse", "2", map[string]string{"enabled": "enabled", "disabled": "disabled"})
+	sizes := map[string]string{}
+	for _, size := range []int{8, 16, 32, 64, 256, 1024, 4096, 32768, 131072, 1048576} {
+		sizes[strconv.Itoa(size)+" bytes"] = strconv.Itoa(size)
+	}
+	testReuse(t, "reuse-matrix", "2", sizes)
 	if buildSettings()["-race"] != "true" {
 		testReuse(t, "tiny", "2", map[string]string{"tiny block finalizer": "enabled"})
 	}
