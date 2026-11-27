@@ -239,6 +239,10 @@ func exerciseReclaim(scenario string) bool {
 		knobs.ReclaimRound()
 		x, y := knobs.PopRecord(), knobs.PopRecord()
 		return x != 0 && y != 0 && x != y && (x == first || x == second) && (y == first || y == second) && knobs.PopRecord() == 0
+	case "two-writers":
+		return exerciseTwoWriters()
+	case "writer-paused":
+		return exercisePausedWriter()
 	case "parallel-rounds":
 		entries := make(map[uint32]bool)
 		for i := 0; i < 32; i++ {

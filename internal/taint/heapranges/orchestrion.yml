@@ -294,6 +294,11 @@ aspects:
             
             //go:nosplit
             func ddiastPublishEntry(span *mspan, index, old, next, processor uint32) bool {
+            	if ddiastPausePublish.Load() == 1 && ddiastPausePublish.CompareAndSwap(1, 2) {
+            		ddiastPublishPaused.Store(1)
+            		ddiastWaitPause(&ddiastPausePublish, false)
+            		ddiastPublishPaused.Store(0)
+            	}
             	if old == ddiastEntryPoison || next == ddiastEntryPoison || !ddiastCompareEntry(span, index, old, next) {
             		return false
             	}
@@ -2522,6 +2527,8 @@ aspects:
             	ddiastFreeRecords   ddheapatomic.Uint64
             	ddiastFreeSnapshots ddheapatomic.Uint64
             	ddiastReclaimLost   ddheapatomic.Uint64
+            	ddiastPausePublish  ddheapatomic.Uint32
+            	ddiastPublishPaused ddheapatomic.Uint32
             	ddiastPauseBatch    ddheapatomic.Uint32
             	ddiastBatchPaused   ddheapatomic.Uint32
             	ddiastHoldStarted   ddheapatomic.Uint32
@@ -2746,6 +2753,12 @@ aspects:
             	}
             	return uint32(ddiastSnapshotAreas[slot].Load() & ddiastSnapshotEntryMask)
             }
+            
+            //go:linkname ddiastTestPausePublish github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPausePublish
+            func ddiastTestPausePublish(value uint32) { ddiastPausePublish.Store(value) }
+            
+            //go:linkname ddiastTestPublishPaused github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPublishPaused
+            func ddiastTestPublishPaused() bool { return ddiastPublishPaused.Load() != 0 }
             
             //go:linkname ddiastTestPauseBatch github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPauseBatch
             func ddiastTestPauseBatch(value uint32) { ddiastPauseBatch.Store(value) }
@@ -2976,6 +2989,12 @@ aspects:
             //go:linkname testSnapshotEntry
             func testSnapshotEntry(uint32) uint32
             
+            //go:linkname testPausePublish
+            func testPausePublish(uint32)
+            
+            //go:linkname testPublishPaused
+            func testPublishPaused() bool
+            
             //go:linkname testPauseBatch
             func testPauseBatch(uint32)
             
@@ -3187,6 +3206,8 @@ aspects:
             	ddheapknobs.ReclaimRound = reclaimOnce
             	ddheapknobs.PauseReclaimer = func(paused bool) { reclaimPaused.Store(paused) }
             	ddheapknobs.PauseBatch = testPauseBatch
+            	ddheapknobs.PausePublish = testPausePublish
+            	ddheapknobs.PublishPaused = testPublishPaused
             	ddheapknobs.BatchPaused = testBatchPaused
             	ddheapknobs.HoldEpoch = testHoldEpoch
             	ddheapknobs.HoldStarted = testHoldStarted

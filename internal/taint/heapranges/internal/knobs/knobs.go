@@ -13,6 +13,8 @@ var (
 	ReclaimRound    func()
 	PauseReclaimer  func(bool)
 	PauseBatch      func(uint32)
+	PausePublish    func(uint32)
+	PublishPaused   func() bool
 	BatchPaused     func() bool
 	HoldEpoch       func()
 	HoldStarted     func() bool
