@@ -239,6 +239,10 @@ func exerciseReclaim(scenario string) bool {
 		knobs.ReclaimRound()
 		x, y := knobs.PopRecord(), knobs.PopRecord()
 		return x != 0 && y != 0 && x != y && (x == first || x == second) && (y == first || y == second) && knobs.PopRecord() == 0
+	case "reader-paused":
+		return exercisePausedReader(false)
+	case "reader-unannounced":
+		return exercisePausedReader(true)
 	case "two-writers":
 		return exerciseTwoWriters()
 	case "writer-paused":
