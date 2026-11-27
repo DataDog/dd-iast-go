@@ -6,6 +6,7 @@
 package main
 
 import (
+	"fmt"
 	"runtime"
 	"time"
 	"unsafe"
@@ -25,9 +26,9 @@ func applicationPanic() (recovered bool) {
 	panic("application")
 }
 
-func exerciseBreaker(mode string) bool {
+func exerciseBreaker(mode string) string {
 	if knobs.Gate == nil || knobs.SetGate == nil || !heapranges.Enabled() {
-		return false
+		return "gate or test hooks unavailable"
 	}
 	switch mode {
 	case "armed":
@@ -38,37 +39,44 @@ func exerciseBreaker(mode string) bool {
 	case "recover":
 		analysisPanic()
 		if !applicationPanic() {
-			return false
+			return "application panic was swallowed"
 		}
 	case "off":
 		knobs.SetGate(2)
 		heapranges.Trip("off")
-		return knobs.Gate() == 2 && telemetry.HeapTaintTrips.Load() == 0
+		if knobs.Gate() != 2 || telemetry.HeapTaintTrips.Load() != 0 {
+			return fmt.Sprintf("off: gate=%d trips=%d", knobs.Gate(), telemetry.HeapTaintTrips.Load())
+		}
+		return ""
 	case "invariant":
 		if knobs.CloneSpanTable == nil || knobs.PoisonEntry == nil {
-			return false
+			return "invariant hooks unavailable"
 		}
 		first, second := new([256]byte), new([2048]byte)
 		if !heapranges.Set(unsafe.Pointer(first), 256, 1, heapranges.Immutable) || !knobs.CloneSpanTable(unsafe.Pointer(second), unsafe.Pointer(first)) {
-			return false
+			return "could not prepare mismatched span table"
 		}
 		_, _, ok := knobs.PoisonEntry(unsafe.Pointer(second))
 		runtime.KeepAlive(first)
 		runtime.KeepAlive(second)
 		if ok {
-			return false
+			return "mismatched span table accepted"
 		}
 		deadline := time.Now().Add(2 * time.Second)
 		for telemetry.HeapTaintTrips.Load() == 0 && time.Now().Before(deadline) {
 			time.Sleep(time.Millisecond)
 		}
 	default:
-		return false
+		return "unknown mode"
 	}
 	if knobs.Gate() != 3 || heapranges.Enabled() || telemetry.HeapTaintTrips.Load() != 1 {
-		return false
+		return fmt.Sprintf("first trip: gate=%d enabled=%v trips=%d", knobs.Gate(), heapranges.Enabled(), telemetry.HeapTaintTrips.Load())
 	}
 	heapranges.Trip("again")
 	value := new([64]byte)
-	return knobs.Gate() == 3 && telemetry.HeapTaintTrips.Load() == 1 && !heapranges.Set(unsafe.Pointer(value), 64, 1, heapranges.Immutable)
+	set := heapranges.Set(unsafe.Pointer(value), 64, 1, heapranges.Immutable)
+	if knobs.Gate() != 3 || telemetry.HeapTaintTrips.Load() != 1 || set {
+		return fmt.Sprintf("second trip: gate=%d trips=%d set=%v", knobs.Gate(), telemetry.HeapTaintTrips.Load(), set)
+	}
+	return ""
 }
