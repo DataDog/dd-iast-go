@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os/exec"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -29,7 +30,7 @@ func TestEpochReclamation(t *testing.T) {
 	}
 	program := initProgram(t)
 	t.Setenv("GOMAXPROCS", "2")
-	for _, scenario := range []string{"chain", "pinned", "batch", "snapshot", "snapshot-list", "snapshot-exhausted", "writer-reuse", "free-list-aba", "parallel-rounds", "concurrent"} {
+	for _, scenario := range []string{"chain", "pinned", "batch", "snapshot", "snapshot-list", "snapshot-exhausted", "writer-reuse", "free-list-aba", "parallel-rounds", "concurrent", "timeout-hold", "timeout-batch", "timeout-pop"} {
 		t.Run(scenario, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
@@ -38,9 +39,10 @@ func TestEpochReclamation(t *testing.T) {
 				t.Fatalf("init program: %v", err)
 			}
 			var got struct {
-				Valid bool `json:"reclaim_valid"`
+				Valid   bool `json:"reclaim_valid"`
+				Timeout bool `json:"pause_timeout"`
 			}
-			if err := json.Unmarshal(output, &got); err != nil || !got.Valid {
+			if err := json.Unmarshal(output, &got); err != nil || !got.Valid || got.Timeout != strings.HasPrefix(scenario, "timeout-") {
 				t.Fatalf("reclamation result %q: %v", output, err)
 			}
 		})
