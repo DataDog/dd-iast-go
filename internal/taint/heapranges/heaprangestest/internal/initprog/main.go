@@ -67,6 +67,7 @@ func main() {
 		RangeValid   bool              `json:"range_valid"`
 		RetireValid  bool              `json:"retire_valid"`
 		ReclaimValid bool              `json:"reclaim_valid"`
+		PauseTimeout bool              `json:"pause_timeout"`
 		PoisonValid  bool              `json:"poison_valid"`
 		SnapValid    bool              `json:"snapshot_valid"`
 		PublishValid bool              `json:"publish_valid"`
@@ -145,6 +146,9 @@ func main() {
 	}
 	if len(os.Args) > 2 && os.Args[1] == "reclaim" {
 		result.ReclaimValid = exerciseReclaim(os.Args[2])
+		if knobs.PauseTimeout != nil {
+			result.PauseTimeout = knobs.PauseTimeout()
+		}
 	}
 	if len(os.Args) > 1 && os.Args[1] == "poison" {
 		result.PoisonValid = exercisePoison()

@@ -2481,7 +2481,29 @@ var (
 	ddiastHoldRelease   ddheapatomic.Uint32
 	ddiastPausePop      ddheapatomic.Uint32
 	ddiastPopPaused     ddheapatomic.Uint32
+	ddiastPauseTimeout  ddheapatomic.Uint32
 )
+
+//go:nosplit
+func ddiastWaitPause(flag *ddheapatomic.Uint32, waitForZero bool) {
+	start := nanotime()
+	for (flag.Load() == 0) == waitForZero {
+		if nanotime()-start >= 2_000_000_000 {
+			ddiastPauseTimeout.Store(1)
+			if waitForZero {
+				flag.Store(1)
+			} else {
+				flag.Store(0)
+			}
+			return
+		}
+		procyield(30)
+		osyield()
+	}
+}
+
+//go:linkname ddiastTestPauseTimeout github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPauseTimeout
+func ddiastTestPauseTimeout() bool { return ddiastPauseTimeout.Load() != 0 }
 
 //go:nosplit
 func ddiastPopFree(head *ddheapatomic.Uint64) uint32 {
@@ -2499,10 +2521,7 @@ func ddiastPopFree(head *ddheapatomic.Uint64) uint32 {
 		next := record.next.Load()
 		if head == &ddiastFreeRecords && ddiastPausePop.Load() == 1 && ddiastPausePop.CompareAndSwap(1, 2) {
 			ddiastPopPaused.Store(1)
-			for ddiastPausePop.Load() != 0 {
-				procyield(30)
-				osyield()
-			}
+			ddiastWaitPause(&ddiastPausePop, false)
 			ddiastPopPaused.Store(0)
 		}
 		replacement := uint64(uint32(old>>32)+1)<<32 | uint64(next)
@@ -2605,10 +2624,7 @@ func ddiastTakeReclaimBatch(batch *[1024]uint32) {
 	}
 	if ddiastPauseBatch.Load() != 0 {
 		ddiastBatchPaused.Store(1)
-		for ddiastPauseBatch.Load() != 0 {
-			procyield(30)
-			osyield()
-		}
+		ddiastWaitPause(&ddiastPauseBatch, false)
 		ddiastBatchPaused.Store(0)
 	}
 }
@@ -2697,10 +2713,7 @@ func ddiastTestHoldEpoch() {
 		return
 	}
 	ddiastHoldStarted.Store(1)
-	for ddiastHoldRelease.Load() == 0 {
-		procyield(30)
-		osyield()
-	}
+	ddiastWaitPause(&ddiastHoldRelease, true)
 	ddiastLeave(mp, processor)
 }
 
