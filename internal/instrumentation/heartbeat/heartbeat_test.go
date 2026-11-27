@@ -152,6 +152,24 @@ func TestCount(t *testing.T) {
 	})
 }
 
+func TestReportHeapTaintFailures(t *testing.T) {
+	previous := config.TelemetryVerbosity
+	config.TelemetryVerbosity = config.LogLevelInformation
+	t.Cleanup(func() { config.TelemetryVerbosity = previous })
+	telemetry.HeapTaintTrips.Store(1)
+	telemetry.HeapTaintProbeFailures.Store(2)
+	t.Cleanup(func() {
+		telemetry.HeapTaintTrips.Store(0)
+		telemetry.HeapTaintProbeFailures.Store(0)
+	})
+	var got []submission
+	heartbeat.Report(record(&got))
+	assert.Contains(t, got, submission{"taint.breaker.tripped", nil, 1})
+	assert.Contains(t, got, submission{"taint.self_test.failure", nil, 2})
+	assert.Zero(t, telemetry.HeapTaintTrips.Load())
+	assert.Zero(t, telemetry.HeapTaintProbeFailures.Load())
+}
+
 func TestReportDroppedReports(t *testing.T) {
 	previous := config.TelemetryVerbosity
 	config.TelemetryVerbosity = config.LogLevelInformation

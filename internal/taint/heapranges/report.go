@@ -12,6 +12,10 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/instrumentation"
 )
 
+func reportBreaker(reason string) {
+	instrumentation.Instance.Logger().Warn("heap taint tracking stopped: %s", reason)
+}
+
 func reportEnvironment(e environment, enabled bool, reason string) {
 	for _, value := range e.values[:e.valueCount] {
 		if value.name == envVarIASTEnabled {
