@@ -64,7 +64,7 @@ func main() {
 		PoolCount    int               `json:"pool_count"`
 		PoolValid    bool              `json:"pool_valid"`
 		PauseValid   bool              `json:"pause_valid"`
-		BreakerValid bool              `json:"breaker_valid"`
+		BreakerError string            `json:"breaker_error"`
 		RangeValid   bool              `json:"range_valid"`
 		RetireValid  bool              `json:"retire_valid"`
 		ReclaimValid bool              `json:"reclaim_valid"`
@@ -146,7 +146,7 @@ func main() {
 		result.RetireValid = exerciseRetirement()
 	}
 	if len(os.Args) > 2 && os.Args[1] == "breaker" {
-		result.BreakerValid = exerciseBreaker(os.Args[2])
+		result.BreakerError = exerciseBreaker(os.Args[2])
 	}
 	if len(os.Args) > 2 && os.Args[1] == "reclaim" {
 		result.ReclaimValid = exerciseReclaim(os.Args[2])
