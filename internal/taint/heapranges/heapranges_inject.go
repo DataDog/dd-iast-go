@@ -15,6 +15,12 @@ import (
 //go:linkname runtimeGate
 func runtimeGate() uint32
 
+//go:linkname gateCompareAndSwap
+func gateCompareAndSwap(uint32, uint32) bool
+
+//go:linkname platformSupported
+func platformSupported() bool
+
 //go:linkname needWovenRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
 func needWovenRuntime()
 
@@ -259,6 +265,9 @@ var _ = func() bool {
 	ddheapknobs.PausePop = testPausePop
 	ddheapknobs.PopPaused = testPopPaused
 	ddheapknobs.SnapshotEntry = testSnapshotEntry
+	runtimeGateCAS = gateCompareAndSwap
+	runtimePlatformSupported = platformSupported
+	runtimeProbe = testSetProbe
 	ddheapknobs.Gate = runtimeGate
 	ddheapknobs.OffReason = func() string { return offReason }
 	ddheapknobs.MapSlab = func(skipAccounting bool) (bool, uint64) {
