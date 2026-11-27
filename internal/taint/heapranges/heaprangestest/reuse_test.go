@@ -6,6 +6,7 @@
 package heaprangestest
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"math"
@@ -160,9 +161,12 @@ func testReuse(t *testing.T, scenario, procs string, modes map[string]string) {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			output, err := exec.CommandContext(ctx, program, scenario, mode).Output()
+			cmd := exec.CommandContext(ctx, program, scenario, mode)
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			output, err := cmd.Output()
 			if err != nil {
-				t.Fatalf("reuse program: %v: %s", err, output)
+				t.Fatalf("reuse program: %v: %s%s", err, output, stderr.String())
 			}
 			var result struct {
 				ReuseError string `json:"reuse_error"`
