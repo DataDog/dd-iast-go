@@ -116,6 +116,13 @@ func wovenAttachSnapshot(uint32, uint64) bool
 //go:linkname wovenRetireSnapshot
 func wovenRetireSnapshot(uint32, uint64) bool
 
+//go:linkname testWatchReusable
+func testWatchReusable(bool)
+
+//go:linkname testReadReusable
+//go:noescape
+func testReadReusable(*[256]uintptr) uint32
+
 //go:linkname testFreegcEnabled
 func testFreegcEnabled() bool
 
@@ -319,6 +326,8 @@ var _ = func() bool {
 	ddheapknobs.RangeCollapses = testRangeCollapses
 	ddheapknobs.Snapshot = testSnapshot
 	ddheapknobs.StoreSnapshot = testStoreSnapshot
+	ddheapknobs.WatchReusable = testWatchReusable
+	ddheapknobs.ReadReusable = testReadReusable
 	ddheapknobs.FreegcEnabled = testFreegcEnabled
 	ddheapknobs.Freegc = testFreegc
 	ddheapknobs.ClearHooksOff = testClearHooksOff
