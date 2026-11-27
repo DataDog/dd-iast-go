@@ -277,9 +277,11 @@ At most 64 stored ranges plus one split at the snapshot scan budget gives
      a 64-bit head with a 32-bit index and a 32-bit tag), then from a bump.
      Writers pop **inside** their announced critical section. Only the
      reclaimer pushes. The tag and the epochs both prevent ABA.
-   - **Tables, queues and snapshot areas** come only from a bump. Tables are
-     never freed. Queues are never freed. Snapshot areas are retired with
-     their owner and reused through their own free list (reclaimer only).
+   - **Tables and queues** come only from a bump and are never freed.
+     Snapshot areas come from their free list or a bump. The reclaimer
+     returns retired areas to that list. Each 64 KiB area reserves 128 extra
+     bytes for a permanent free-list node outside its writable data; those
+     bytes count against the slab budget.
    - **The budget** is a number of slabs: `floor(DD_IAST_TAINT_MEMORY_LIMIT / 1 MiB)`.
      The mapped bytes are never more than the limit. Internal counters give,
      for each use, the units taken: records in use, records free, tables,
