@@ -107,6 +107,19 @@ func wovenAttachSnapshot(uint32, uint64) bool
 //go:linkname wovenRetireSnapshot
 func wovenRetireSnapshot(uint32, uint64) bool
 
+//go:linkname testFreegcEnabled
+func testFreegcEnabled() bool
+
+//go:linkname testFreegc
+//go:noescape
+func testFreegc(ddheapunsafe.Pointer, uintptr) bool
+
+//go:linkname testClearHooksOff
+func testClearHooksOff(uint32)
+
+//go:linkname testClearHookCounts
+func testClearHookCounts() (uint64, uint64, uint64, uint64)
+
 //go:linkname testRetire
 func testRetire(uint32, uint32, uint32) bool
 
@@ -293,6 +306,10 @@ var _ = func() bool {
 	ddheapknobs.RangeCollapses = testRangeCollapses
 	ddheapknobs.Snapshot = testSnapshot
 	ddheapknobs.StoreSnapshot = testStoreSnapshot
+	ddheapknobs.FreegcEnabled = testFreegcEnabled
+	ddheapknobs.Freegc = testFreegc
+	ddheapknobs.ClearHooksOff = testClearHooksOff
+	ddheapknobs.ClearHookCounts = testClearHookCounts
 	ddheapknobs.Retire = testRetire
 	ddheapknobs.Retirement = testRetirement
 	runtimeMayHaveTaint = wovenMayHaveTaint

@@ -19,6 +19,30 @@ aspects:
             ddheapunsafe: unsafe
           template: |-
 __RUNTIME__
+  - id: heap.sweep
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: countAlloc
+              - receiver: "*runtime.mspan"
+    advice:
+      - prepend-statements:
+          template: ddiastSweepTaint(s)
+  - id: heap.reusable
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: addReusableNoscan
+              - receiver: "*runtime.mcache"
+    advice:
+      - prepend-statements:
+          template: ddiastReusableTaint(ptr)
   - id: heap.package
     tracer-internal: true
     join-point:
