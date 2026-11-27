@@ -32,6 +32,8 @@ var (
 	RecordDetails   func(uint32, uint64, uint8, uint8, uint8, uint32) bool
 	RecordRange     func(uint32, uint32, uint32, uint32, uint64, uint8, uint8, uint32) bool
 	SpanPoison      func(unsafe.Pointer, bool) bool
+	WatchReusable   func(bool)
+	ReadReusable    func(*[256]uintptr) uint32
 	FreegcEnabled   func() bool
 	Freegc          func(unsafe.Pointer, uintptr) bool
 	ClearHooksOff   func(uint32)

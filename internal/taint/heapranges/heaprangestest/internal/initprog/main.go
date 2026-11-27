@@ -165,11 +165,14 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "clear" {
 		result.ClearValid = exerciseClear()
 	}
+	if len(os.Args) > 2 && os.Args[1] == "tiny" {
+		result.ReuseError = exerciseTinyFinalizer()
+	}
 	if len(os.Args) > 2 && os.Args[1] == "reuse" {
 		result.ReuseError = exerciseReuse(os.Args[2] == "disabled")
 	}
 	if len(os.Args) > 2 && os.Args[1] == "freegc" {
-		result.ReuseError = exerciseFreegc(os.Args[2] == "disabled")
+		result.ReuseError = exerciseFreegc(os.Args[2])
 	}
 	if len(os.Args) > 1 && os.Args[1] == "owner" {
 		result.OwnerValid = exerciseOwner()
