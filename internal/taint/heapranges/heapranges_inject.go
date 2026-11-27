@@ -65,8 +65,8 @@ func testPauseReader(uint32)
 //go:linkname testReaderPaused
 func testReaderPaused() bool
 
-//go:linkname testSkipReaderAnnouncement
-func testSkipReaderAnnouncement(uint32)
+//go:linkname testSkipReaderEpoch
+func testSkipReaderEpoch(uint32)
 
 //go:linkname testPausePublish
 func testPausePublish(uint32)
@@ -287,7 +287,7 @@ var _ = func() bool {
 	ddheapknobs.PauseBatch = testPauseBatch
 	ddheapknobs.PauseReader = testPauseReader
 	ddheapknobs.ReaderPaused = testReaderPaused
-	ddheapknobs.SkipReaderAnnouncement = testSkipReaderAnnouncement
+	ddheapknobs.SkipReaderEpoch = testSkipReaderEpoch
 	ddheapknobs.PausePublish = testPausePublish
 	ddheapknobs.PublishPaused = testPublishPaused
 	ddheapknobs.BatchPaused = testBatchPaused
