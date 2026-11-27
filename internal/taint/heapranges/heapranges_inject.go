@@ -59,6 +59,15 @@ func testPauseTimeout() bool
 //go:linkname testSnapshotEntry
 func testSnapshotEntry(uint32) uint32
 
+//go:linkname testPauseReader
+func testPauseReader(uint32)
+
+//go:linkname testReaderPaused
+func testReaderPaused() bool
+
+//go:linkname testSkipReaderAnnouncement
+func testSkipReaderAnnouncement(uint32)
+
 //go:linkname testPausePublish
 func testPausePublish(uint32)
 
@@ -276,6 +285,9 @@ var _ = func() bool {
 	ddheapknobs.ReclaimRound = reclaimOnce
 	ddheapknobs.PauseReclaimer = func(paused bool) { reclaimPaused.Store(paused) }
 	ddheapknobs.PauseBatch = testPauseBatch
+	ddheapknobs.PauseReader = testPauseReader
+	ddheapknobs.ReaderPaused = testReaderPaused
+	ddheapknobs.SkipReaderAnnouncement = testSkipReaderAnnouncement
 	ddheapknobs.PausePublish = testPausePublish
 	ddheapknobs.PublishPaused = testPublishPaused
 	ddheapknobs.BatchPaused = testBatchPaused
