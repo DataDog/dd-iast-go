@@ -18,9 +18,10 @@ import (
 )
 
 func exerciseTable() bool {
-	if knobs.InitSlabWorker == nil || knobs.AllocateUnits == nil || knobs.BindTable == nil || knobs.SpanRead == nil || knobs.TableBase == nil || knobs.TableEntry == nil {
+	if knobs.SetGate == nil || knobs.InitSlabWorker == nil || knobs.AllocateUnits == nil || knobs.BindTable == nil || knobs.SpanRead == nil || knobs.TableBase == nil || knobs.TableEntry == nil {
 		return false
 	}
+	knobs.SetGate(0)
 	_, _, ok := knobs.InitSlabWorker(1 << 20)
 	if !ok {
 		return false
