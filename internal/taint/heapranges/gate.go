@@ -8,6 +8,8 @@ package heapranges
 import (
 	"runtime"
 	"unsafe"
+
+	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 )
 
 var (
@@ -54,6 +56,7 @@ func initializeGate() string {
 	}
 	go worker.run()
 	if reason := runProbe(); reason != "" {
+		telemetry.HeapTaintProbeFailures.Add(1)
 		return reason
 	}
 	if !runtimeGateCAS(0, 1) {

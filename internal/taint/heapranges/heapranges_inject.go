@@ -21,6 +21,9 @@ func gateCompareAndSwap(uint32, uint32) bool
 //go:linkname platformSupported
 func platformSupported() bool
 
+//go:linkname tripPending
+func tripPending() bool
+
 //go:linkname needWovenRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
 func needWovenRuntime()
 
@@ -277,6 +280,8 @@ var _ = func() bool {
 	ddheapknobs.PauseTimeout = testPauseTimeout
 	ddheapknobs.SnapshotEntry = testSnapshotEntry
 	runtimeGateCAS = gateCompareAndSwap
+	runtimeGateState = runtimeGate
+	runtimeTripPending = tripPending
 	runtimePlatformSupported = platformSupported
 	runtimeProbe = testSetProbe
 	ddheapknobs.Gate = runtimeGate

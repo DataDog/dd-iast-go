@@ -7,4 +7,6 @@
 
 package heapranges
 
+func reportBreaker(string) {}
+
 func reportEnvironment(environment, bool, string) {}

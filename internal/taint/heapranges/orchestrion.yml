@@ -53,6 +53,19 @@ aspects:
             	return ddiastHeapGate.CompareAndSwap(old, next)
             }
             
+            var ddiastRuntimeTrip ddheapatomic.Uint32
+            
+            //go:nosplit
+            func ddiastTripInvariant() {
+            	ddiastRuntimeTrip.Store(1)
+            	if !ddiastHeapGate.CompareAndSwap(0, 3) {
+            		ddiastHeapGate.CompareAndSwap(1, 3)
+            	}
+            }
+            
+            //go:linkname ddiastRuntimeTripPending github.com/DataDog/dd-iast-go/internal/taint/heapranges.tripPending
+            func ddiastRuntimeTripPending() bool { return ddiastRuntimeTrip.Load() != 0 }
+            
             //go:linkname ddiastPlatformSupported github.com/DataDog/dd-iast-go/internal/taint/heapranges.platformSupported
             func ddiastPlatformSupported() bool { return !asanenabled && !msanenabled }
             
@@ -343,12 +356,12 @@ aspects:
             		return 0, true
             	}
             	if state == 0 || state&ddiastSpanTagMask != 0 {
-            		ddiastHeapGate.Store(3)
+            		ddiastTripInvariant()
             		return 0, false
             	}
             	table := (*ddiastTable)(ddheapunsafe.Pointer(uintptr(state)))
             	if !ddiastBindTable(table, span.base()) {
-            		ddiastHeapGate.Store(3)
+            		ddiastTripInvariant()
             		return 0, false
             	}
             	return table.entries[index].Swap(ddiastEntryPoison), true
@@ -2925,6 +2938,9 @@ aspects:
             //go:linkname platformSupported
             func platformSupported() bool
             
+            //go:linkname tripPending
+            func tripPending() bool
+            
             //go:linkname needWovenRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
             func needWovenRuntime()
             
@@ -3181,6 +3197,8 @@ aspects:
             	ddheapknobs.PauseTimeout = testPauseTimeout
             	ddheapknobs.SnapshotEntry = testSnapshotEntry
             	runtimeGateCAS = gateCompareAndSwap
+            	runtimeGateState = runtimeGate
+            	runtimeTripPending = tripPending
             	runtimePlatformSupported = platformSupported
             	runtimeProbe = testSetProbe
             	ddheapknobs.Gate = runtimeGate

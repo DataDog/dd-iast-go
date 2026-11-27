@@ -47,6 +47,19 @@ func ddiastGateCompareAndSwap(old, next uint32) bool {
 	return ddiastHeapGate.CompareAndSwap(old, next)
 }
 
+var ddiastRuntimeTrip ddheapatomic.Uint32
+
+//go:nosplit
+func ddiastTripInvariant() {
+	ddiastRuntimeTrip.Store(1)
+	if !ddiastHeapGate.CompareAndSwap(0, 3) {
+		ddiastHeapGate.CompareAndSwap(1, 3)
+	}
+}
+
+//go:linkname ddiastRuntimeTripPending github.com/DataDog/dd-iast-go/internal/taint/heapranges.tripPending
+func ddiastRuntimeTripPending() bool { return ddiastRuntimeTrip.Load() != 0 }
+
 //go:linkname ddiastPlatformSupported github.com/DataDog/dd-iast-go/internal/taint/heapranges.platformSupported
 func ddiastPlatformSupported() bool { return !asanenabled && !msanenabled }
 
@@ -337,12 +350,12 @@ func ddiastPoisonEntry(span *mspan, index uint32) (uint32, bool) {
 		return 0, true
 	}
 	if state == 0 || state&ddiastSpanTagMask != 0 {
-		ddiastHeapGate.Store(3)
+		ddiastTripInvariant()
 		return 0, false
 	}
 	table := (*ddiastTable)(ddheapunsafe.Pointer(uintptr(state)))
 	if !ddiastBindTable(table, span.base()) {
-		ddiastHeapGate.Store(3)
+		ddiastTripInvariant()
 		return 0, false
 	}
 	return table.entries[index].Swap(ddiastEntryPoison), true
