@@ -30,6 +30,8 @@ func TestCircuitBreaker(t *testing.T) {
 	}
 	program := initProgram(t)
 	t.Setenv("DD_IAST_ENABLED", "true")
+	// The heartbeat drains the counters that this test checks.
+	t.Setenv("DD_IAST_TELEMETRY_VERBOSITY", "OFF")
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "1048576")
 	t.Setenv("GOMAXPROCS", "2")
@@ -42,9 +44,9 @@ func TestCircuitBreaker(t *testing.T) {
 				t.Fatalf("breaker program: %v", err)
 			}
 			var got struct {
-				Valid bool `json:"breaker_valid"`
+				Error string `json:"breaker_error"`
 			}
-			if err := json.Unmarshal(output, &got); err != nil || !got.Valid {
+			if err := json.Unmarshal(output, &got); err != nil || got.Error != "" {
 				t.Fatalf("breaker program: %s: %v", output, err)
 			}
 		})
