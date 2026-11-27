@@ -50,6 +50,9 @@ func testPausePop(uint32)
 //go:linkname testPopPaused
 func testPopPaused() bool
 
+//go:linkname testPauseTimeout
+func testPauseTimeout() bool
+
 //go:linkname testSnapshotEntry
 func testSnapshotEntry(uint32) uint32
 
@@ -264,6 +267,7 @@ var _ = func() bool {
 	ddheapknobs.PopRecord = testPopRecord
 	ddheapknobs.PausePop = testPausePop
 	ddheapknobs.PopPaused = testPopPaused
+	ddheapknobs.PauseTimeout = testPauseTimeout
 	ddheapknobs.SnapshotEntry = testSnapshotEntry
 	runtimeGateCAS = gateCompareAndSwap
 	runtimePlatformSupported = platformSupported
