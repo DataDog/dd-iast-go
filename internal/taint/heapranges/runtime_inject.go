@@ -42,6 +42,14 @@ func ddiastHeapRangesGate() uint32 {
 	return ddiastHeapGate.Load()
 }
 
+//go:linkname ddiastGateCompareAndSwap github.com/DataDog/dd-iast-go/internal/taint/heapranges.gateCompareAndSwap
+func ddiastGateCompareAndSwap(old, next uint32) bool {
+	return ddiastHeapGate.CompareAndSwap(old, next)
+}
+
+//go:linkname ddiastPlatformSupported github.com/DataDog/dd-iast-go/internal/taint/heapranges.platformSupported
+func ddiastPlatformSupported() bool { return !asanenabled && !msanenabled }
+
 //go:linkname ddiastHeapRangesAccountSlab github.com/DataDog/dd-iast-go/internal/taint/heapranges.accountSlab
 //go:nosplit
 func ddiastHeapRangesAccountSlab() {

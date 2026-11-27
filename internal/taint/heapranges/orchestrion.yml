@@ -48,6 +48,14 @@ aspects:
             	return ddiastHeapGate.Load()
             }
             
+            //go:linkname ddiastGateCompareAndSwap github.com/DataDog/dd-iast-go/internal/taint/heapranges.gateCompareAndSwap
+            func ddiastGateCompareAndSwap(old, next uint32) bool {
+            	return ddiastHeapGate.CompareAndSwap(old, next)
+            }
+            
+            //go:linkname ddiastPlatformSupported github.com/DataDog/dd-iast-go/internal/taint/heapranges.platformSupported
+            func ddiastPlatformSupported() bool { return !asanenabled && !msanenabled }
+            
             //go:linkname ddiastHeapRangesAccountSlab github.com/DataDog/dd-iast-go/internal/taint/heapranges.accountSlab
             //go:nosplit
             func ddiastHeapRangesAccountSlab() {
@@ -2870,6 +2878,12 @@ aspects:
             //go:linkname runtimeGate
             func runtimeGate() uint32
             
+            //go:linkname gateCompareAndSwap
+            func gateCompareAndSwap(uint32, uint32) bool
+            
+            //go:linkname platformSupported
+            func platformSupported() bool
+            
             //go:linkname needWovenRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
             func needWovenRuntime()
             
@@ -3114,6 +3128,9 @@ aspects:
             	ddheapknobs.PausePop = testPausePop
             	ddheapknobs.PopPaused = testPopPaused
             	ddheapknobs.SnapshotEntry = testSnapshotEntry
+            	runtimeGateCAS = gateCompareAndSwap
+            	runtimePlatformSupported = platformSupported
+            	runtimeProbe = testSetProbe
             	ddheapknobs.Gate = runtimeGate
             	ddheapknobs.OffReason = func() string { return offReason }
             	ddheapknobs.MapSlab = func(skipAccounting bool) (bool, uint64) {
