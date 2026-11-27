@@ -7,6 +7,9 @@ package sentinel
 
 import (
 	"errors"
+	"os"
+	"os/exec"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -54,7 +57,29 @@ func TestEveryWitnessIsInTheManifest(t *testing.T) {
 
 func TestCheckedInManifestIsValid(t *testing.T) {
 	skipUnlessInstrumented(t)
-	assert.NoError(t, Run(build.Tool()))
+	if mode := os.Getenv("DD_IAST_SENTINEL_TEST_MODE"); mode != "" {
+		err := Run(build.Tool())
+		if mode == "on" {
+			assert.NoError(t, err)
+		} else {
+			assert.Error(t, err)
+		}
+		return
+	}
+	modes := []string{"on"}
+	if (runtime.GOOS == "linux" || runtime.GOOS == "darwin") && (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") {
+		modes = append(modes, "off")
+	}
+	for _, mode := range modes {
+		t.Run(mode, func(t *testing.T) {
+			cmd := exec.Command(os.Args[0], "-test.run=^TestCheckedInManifestIsValid$")
+			cmd.Env = append(os.Environ(), "DD_IAST_SENTINEL_TEST_MODE="+mode, "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED="+map[string]string{"on": "true", "off": "false"}[mode])
+			output, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("sentinel subprocess: %v: %s", err, output)
+			}
+		})
+	}
 }
 
 func TestRunWithExpectedTool(t *testing.T) {
