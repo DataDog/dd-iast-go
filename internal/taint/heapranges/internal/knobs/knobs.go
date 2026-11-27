@@ -20,6 +20,7 @@ var (
 	PopRecord       func() uint32
 	PausePop        func(uint32)
 	PopPaused       func() bool
+	PauseTimeout    func() bool
 	SnapshotEntry   func(uint32) uint32
 	Gate            func() uint32
 	SetGate         func(uint32)
