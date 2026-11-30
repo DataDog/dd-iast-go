@@ -165,7 +165,7 @@ func TestReportDroppedReports(t *testing.T) {
 	for _, s := range got {
 		if s.name == "report.dropped" {
 			found = true
-			assert.Equal(t, 3.0, s.value)
+			assert.InDelta(t, 3.0, s.value, 0)
 		}
 	}
 	assert.True(t, found, "report.dropped was not submitted")

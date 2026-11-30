@@ -55,7 +55,7 @@ func checkOrphanBurst(t *testing.T) {
 	finished = mt.FinishedSpans()
 	require.Len(t, finished, total+1)
 	request := finished[total]
-	require.Equal(t, 1.0, request.Tag(spans.SpanTagEnabled))
+	require.InDelta(t, 1.0, request.Tag(spans.SpanTagEnabled), 0)
 	var event model.Event
 	payload, ok := request.Tag(spans.SpanTagJson).(string)
 	require.True(t, ok, "request payload missing")
