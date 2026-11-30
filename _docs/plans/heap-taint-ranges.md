@@ -43,6 +43,8 @@ adjustments to the feature PR:
 
 ### 0.0 Changes in v4 (answers to the third critic round)
 
+Implementation adjustment: test-only fixture span for the sweep benchmark; the scan check lists inputs shorter than 8 lines, and fails for any other unread input.
+
 Implementation adjustment: lint findings are fixed in code, or suppressed line by line in a few helpers; `.golangci.yml` is unchanged.
 
 Implementation adjustment: the codegen check covers three default ABI builds and two `runtimefreegc` ABI builds. Runtime test controls use one knob word, with a bit for the range limit and independent bits for the four failure counts. An unwoven guard test checks payload access and helper guards.
@@ -451,7 +453,9 @@ When the segments end before `dstLen`, or `Map` stops early, the bytes **from th
    `WatchReusable` and the test-only `freegc` caller provide the reuse
    witnesses. The ring of `WatchReusable` is written only by the watched M
    (plain stores); it is in the `addReusableNoscan` prologue, which runs only
-   when `runtimeFreegcEnabled` is true.
+   when `runtimeFreegcEnabled` is true. The sweep fixture (`SweepFixtureReset`,
+   `SweepFixtureRun`, `SweepFixtureEntries`, `RetireTotals`) uses a span in BSS
+   that the heap never owns; its variables are not knob payloads.
    **Rules for pause knobs:**
    - A paused operation spins with `procyield` and `osyield`. It holds
      `acquirem`, so it cannot be preempted, and a stop-the-world would wait
@@ -860,7 +864,13 @@ GOOS=linux GOARCH=386 "$tool" go build -o "$out" ./cmd/sentinel
 13. **Micro benchmarks.** `heaprangestest/bench_test.go`: the 3 cases of the
     quick check (a clean object, a clean slice of a tainted object, a
     tainted slice), and `Set`, `Copy`, the sweep hook for one span of 1 024
-    dead tainted objects. Numbers only, no threshold.
+    dead tainted objects. `BenchmarkSweepHookDeadSpan` uses a test-only span
+    that the heap never owns, with 1 024 dead slots and a new one-range chain
+    on each slot. Each iteration is reset outside the timer, with a reclaimer
+    round and new chains. The timed part is one `ddiastSweepTaint` call. Each
+    iteration checks that every entry is cleared, the table is detached, and
+    1 024 chains were retired. Run with `DD_IAST_TAINT_TRACKING_ENABLED=true`
+    and `-benchtime=200x`. Numbers only, no threshold.
 
 ## 4. Tests
 
@@ -890,7 +900,7 @@ description uses `'-run=^<Name>$'`.)
 | AC-S13 | `TestReservedEntryValues` | `PRIVATE` and `POISON` never followed and never in a queue (queues inspected); `PRIVATE` kept across a sweep, a clear of the last range and a refill; reset to 0 when the object dies (sweep and `addReusableNoscan`); `SPAN_POISON` stored with the budget full before the first table, for an ordinary range, a sensitive range and an unknown range; every object of the span poisoned; a failed source label in place only dropped; a buffer allocated in that span never private; reset only when no object is live; a large object uses its inline entry; `Clear` and a clean `Copy` on a 1-object span give field `0` (`INLINE(e) → 0`); the table of another span (knob) trips the breaker. **`mspan` struct reuse:** one struct is reused small (many objects, gets a table) → 1-object (size class 67, 32 KiB: uses entry 0 of the existing table, never `INLINE`) → small again: the table count does not grow, and no stale inline value or entry is read. A struct first used with `INLINE`, then reused for a small span: the field is `0` after the sweep, and the small span gets a table. At each sweep that frees a span, the field is `0` or a detached table. |
 
 Other tests (not mapped to a criterion of this PR):
-independent failure-control resets and the range-limit enable and reset paths,
+`TestSweepFixture`, independent failure-control resets and the range-limit enable and reset paths,
 `TestCopyContract`, `TestMapContract`, `TestCopyAndMapWhenNotWoven`,
 `TestOwnerLifecycle`, `TestSetRespectsOwnerLiveness`,
 `TestOwnerFunctionsWhenNotWoven`,
@@ -953,15 +963,16 @@ the repository). Notes:
 - Paths are physical (`pwd -P`), because `jscpd --absolute` writes resolved
   paths (on macOS, `/var` is a link to `/private/var`).
 - `jscpd` skips, with no message, files of more than 1 000 lines or 100 KB
-  (its defaults). `--max-lines 1000000 --max-size 100mb` removes this limit,
-  and the scan fails when `jscpd` did not read every input file.
+  (its defaults). `--max-lines 1000000 --max-size 100mb` removes this limit.
+  The scan lists unread inputs shorter than 8 lines and fails on any other
+  unread input.
 - The scan reads only Go and YAML files (`--format go,yaml`), on both sides.
 - The positive control is a known 40-line copy, in a file of more than
   1 000 lines. The scan must find it, else the command fails.
 
 ```sh
 set -euo pipefail
-base=930976e
+base=$(git merge-base HEAD origin/romain.marcadier/fix-root-span-finish-v2)
 poc=$(cd "$(mktemp -d)" && pwd -P)
 ctl=$(cd "$(mktemp -d)" && pwd -P)
 for pr in 39 52 58; do
@@ -970,23 +981,35 @@ for pr in 39 52 58; do
   mkdir -p "$poc/$pr"
   gh api "repos/DataDog/dd-iast-go/tarball/$sha" | tar -xz -C "$poc/$pr" --strip-components=1
 done
-count() { find "$@" -type f \( -name '*.go' -o -name '*.yml' -o -name '*.yaml' \) | wc -l | tr -d ' '; }
-poc_files=$(count "$poc")
-
 # "Ours": a copy of the changed Go and YAML files (outside _docs/).
 mkdir -p "$ctl/ours"
 git diff --name-only --diff-filter=d "$base"..HEAD -- '*.go' '*.yml' '*.yaml' \
   | grep -v '^_docs/' | tar -cf - -T - | tar -xf - -C "$ctl/ours"
 
-scan() { # $1: output directory; $2: number of "ours" files; other arguments: "ours" paths
-  out=$1; ours_files=$2; shift 2
+export LC_ALL=C
+scan() { # $1: output directory; other arguments: "ours" directories
+  out=$1; shift
+  mkdir -p "$out"
+  find "$@" "$poc/39" "$poc/52" "$poc/58" -type f \( -name '*.go' -o -name '*.yml' -o -name '*.yaml' \) | sort > "$out/inputs.txt"
   npx --yes jscpd@4.3.0 --absolute --no-gitignore --format go,yaml \
     --max-lines 1000000 --max-size 100mb --min-lines 8 --min-tokens 50 \
     --mode strict --reporters json --output "$out" "$@" "$poc/39" "$poc/52" "$poc/58" >/dev/null
-  read_files=$(jq '.statistics.total.sources' "$out/jscpd-report.json")
-  want=$((ours_files + poc_files))
-  if [ "$read_files" -ne "$want" ]; then
-    echo "jscpd read $read_files files, want $want: a file was skipped" >&2; exit 1
+  jq -r '.statistics.formats[].sources | keys[]' "$out/jscpd-report.json" | sort > "$out/read.txt"
+  if comm -13 "$out/inputs.txt" "$out/read.txt" | grep -q .; then
+    echo "jscpd read files that are not inputs" >&2; exit 1
+  fi
+  : > "$out/short.txt"
+  while IFS= read -r f; do
+    lines=$(( $(tr -cd '\n' < "$f" | wc -c) + 1 ))   # the jscpd line count
+    if [ "$lines" -lt 8 ]; then
+      printf '%s\t%d\n' "$f" "$lines" >> "$out/short.txt"
+    else
+      echo "jscpd did not read $f ($lines lines): a file was skipped" >&2; exit 1
+    fi
+  done < <(comm -23 "$out/inputs.txt" "$out/read.txt")
+  if [ -s "$out/short.txt" ]; then
+    echo "not scanned, fewer than 8 lines, so no 8-line run is possible (path, jscpd lines):" >&2
+    cat "$out/short.txt" >&2
   fi
   jq --arg poc "$poc" '[.duplicates[]
     | select((.firstFile.name | startswith($poc)) != (.secondFile.name | startswith($poc)))
@@ -1003,20 +1026,22 @@ src=$(find "$poc/58" -name '*.go' -size +8k | sort | head -n 1)
 sed -n '20,59p' "$src" >> "$ctl/control/planted.go"
 [ "$(wc -l < "$ctl/control/planted.go")" -gt 1000 ] \
   || { echo "the control file must have more than 1 000 lines" >&2; exit 1; }
-scan "$ctl/report-control" 1 "$ctl/control" \
+scan "$ctl/report-control" "$ctl/control" \
   | jq -e --arg f "$ctl/control/planted.go" 'any(.[]; .ours == $f)' >/dev/null \
   || { echo "positive control NOT found: the scan does not work" >&2; exit 1; }
 echo "positive control: found"
 rm -r "$ctl/control"
 
 # 2. The real scan.
-scan "$ctl/report" "$(count "$ctl/ours")" "$ctl/ours"
+scan "$ctl/report" "$ctl/ours"
 ```
 
 The PR description gives the 3 head SHAs, the command, the result of the
-positive control ("found"), and the result of the real scan: the list of
-runs of 8 or more equal lines between this PR and a PoC (expected: none, or
-only the license header and imports, each one explained).
+positive control ("found"), the result of the real scan: the list of runs of
+8 or more equal lines between this PR and a PoC (expected: none, or only the
+license header and imports, each one explained), and the content of `short.txt`
+of the real scan (each input not scanned because it has fewer than 8 lines,
+with its line count).
 
 ## 5. Acceptance checklist (for the Reviewers)
 
