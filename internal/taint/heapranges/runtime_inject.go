@@ -38,6 +38,15 @@ var (
 	_ func() int64                                    = nanotime
 	_ func(uint32)                                    = procyield
 	_ func()                                          = osyield
+	_ func(uintptr) *mspan                            = spanOf
+	_ func(uint32) stack                              = stackalloc
+	_ func(stack)                                     = stackfree
+	_ func(func())                                    = systemstack
+	_ func(ddheapunsafe.Pointer, uintptr, bool) bool  = freegc
+	_ func(*mSpanStateBox) mSpanState                 = (*mSpanStateBox).get
+	_ mSpanState                                      = mSpanInUse
+	_ mSpanState                                      = mSpanManual
+	_ uintptr                                         = pageSize
 	_ func(*mspan) int                                = (*mspan).countAlloc
 	_ func(*mcache, spanClass, uintptr)               = (*mcache).addReusableNoscan
 	_ bool                                            = runtimeFreegcEnabled
