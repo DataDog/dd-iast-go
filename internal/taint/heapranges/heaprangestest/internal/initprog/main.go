@@ -193,6 +193,24 @@ func main() {
 	if len(os.Args) > 2 && os.Args[1] == "reuse" {
 		result.ReuseError = exerciseReuse(os.Args[2] == "disabled")
 	}
+	if len(os.Args) > 2 && os.Args[1] == "reuse-large" {
+		result.ReuseError = exerciseLargeReuse()
+	}
+	if len(os.Args) > 2 && os.Args[1] == "reuse-arena" {
+		result.ReuseError = exerciseArenaReuse()
+	}
+	if len(os.Args) > 2 && os.Args[1] == "reuse-model" {
+		result.ReuseError = exerciseReuseModel()
+	}
+	if len(os.Args) > 2 && os.Args[1] == "reuse-nonheap" {
+		result.ReuseError = exerciseNonHeap()
+	}
+	if len(os.Args) > 2 && os.Args[1] == "reuse-table" {
+		result.ReuseError = exerciseReuseTable(os.Args[2])
+	}
+	if len(os.Args) > 2 && os.Args[1] == "reuse-cleanup" {
+		result.ReuseError = exerciseCleanupSweep(os.Args[2] == "disabled")
+	}
 	if len(os.Args) > 2 && os.Args[1] == "reuse-matrix" {
 		result.ReuseError = exerciseReuseMatrix(os.Args[2])
 	}

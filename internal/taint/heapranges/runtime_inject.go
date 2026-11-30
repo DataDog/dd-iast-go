@@ -414,6 +414,36 @@ func ddiastTestSpanState(p ddheapunsafe.Pointer) uint64 {
 	return span.ddiastTaint.Load()
 }
 
+//go:linkname ddiastTestManualSpan github.com/DataDog/dd-iast-go/internal/taint/heapranges.testManualSpan
+func ddiastTestManualSpan() ddheapunsafe.Pointer {
+	var address uintptr
+	systemstack(func() {
+		allocation := stackalloc(65536)
+		span := spanOf(allocation.lo)
+		if span == nil || span.state.get() != mSpanManual {
+			stackfree(allocation)
+			return
+		}
+		address = allocation.lo
+	})
+	return ddheapunsafe.Pointer(address)
+}
+
+//go:linkname ddiastTestFreeManualSpan github.com/DataDog/dd-iast-go/internal/taint/heapranges.testFreeManualSpan
+func ddiastTestFreeManualSpan(p ddheapunsafe.Pointer) {
+	address := uintptr(p)
+	systemstack(func() { stackfree(stack{lo: address, hi: address + 65536}) })
+}
+
+//go:linkname ddiastTestHeapSpanSize github.com/DataDog/dd-iast-go/internal/taint/heapranges.testHeapSpanSize
+func ddiastTestHeapSpanSize(p ddheapunsafe.Pointer) uintptr {
+	span := spanOfHeap(uintptr(p))
+	if span == nil {
+		return 0
+	}
+	return span.elemsize
+}
+
 //go:linkname ddiastTestSpanIdentity github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSpanIdentity
 func ddiastTestSpanIdentity(p ddheapunsafe.Pointer) uintptr {
 	span, _, _ := ddiastClassify(p, 1)
@@ -449,6 +479,23 @@ func ddiastTestFreedSpanState(identity uintptr) (bool, bool) {
 
 //go:linkname ddiastTestTablesCreated github.com/DataDog/dd-iast-go/internal/taint/heapranges.testTablesCreated
 func ddiastTestTablesCreated() uint64 { return ddiastTablesCreated.Load() }
+
+//go:linkname ddiastTestStaleSpanTable github.com/DataDog/dd-iast-go/internal/taint/heapranges.testStaleSpanTable
+func ddiastTestStaleSpanTable(p ddheapunsafe.Pointer, record uint32) bool {
+	span, _, index := ddiastClassify(p, 1)
+	if span == nil || span.nelems <= 1 || span.ddiastTaint.Load() != 0 || !ddiastRecordEntry(record) {
+		return false
+	}
+	entry := ddiastAllocateUnits(65)
+	address := ddiastSlabAddress(entry)
+	if entry == 0 || address == 0 {
+		return false
+	}
+	table := (*ddiastTable)(ddheapunsafe.Pointer(address))
+	table.base.Store(uint64(span.base() + pageSize))
+	table.entries[index].Store(record)
+	return span.ddiastTaint.CompareAndSwap(0, uint64(address))
+}
 
 //go:linkname ddiastTestCloneSpanTable github.com/DataDog/dd-iast-go/internal/taint/heapranges.testCloneSpanTable
 func ddiastTestCloneSpanTable(dst, src ddheapunsafe.Pointer) bool {

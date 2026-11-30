@@ -26,6 +26,14 @@ import (
 
 func TestClearBeforeReuse(t *testing.T) {
 	testReuse(t, "reuse", "2", map[string]string{"enabled": "enabled", "disabled": "disabled"})
+	testReuse(t, "reuse-cleanup", "2", map[string]string{"live cleanup and dead neighbor": "enabled", "cleanup sweep hook disabled": "disabled"})
+	testReuse(t, "reuse-table", "2", map[string]string{"detached table": "detached", "stale table": "stale"})
+	testReuse(t, "reuse-nonheap", "2", map[string]string{"stack static and manual": "nonheap"})
+	testReuse(t, "reuse-model", "2", map[string]string{"random range model": "model"})
+	testArenaReuse(t)
+	if strconv.IntSize == 64 && buildSettings()["-race"] != "true" {
+		testReuse(t, "reuse-large", "2", map[string]string{"4 GiB object": "large"})
+	}
 	sizes := map[string]string{}
 	for _, size := range []int{8, 16, 32, 64, 256, 1024, 4096, 32768, 131072, 1048576} {
 		sizes[strconv.Itoa(size)+" bytes"] = strconv.Itoa(size)
