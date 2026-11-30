@@ -201,6 +201,9 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "retire" {
 		result.RetireValid = exerciseRetirement()
 	}
+	if len(os.Args) > 1 && os.Args[1] == "sweep-fixture" {
+		result.ReuseError = exerciseSweepFixture()
+	}
 	if len(os.Args) > 2 && os.Args[1] == "breaker" {
 		result.BreakerError = exerciseBreaker(os.Args[2])
 	}
