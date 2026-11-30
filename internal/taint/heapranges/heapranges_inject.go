@@ -229,6 +229,17 @@ func testReadEntry(ddheapunsafe.Pointer) uint32
 //go:noescape
 func testSpanState(ddheapunsafe.Pointer) uint64
 
+//go:linkname testManualSpan
+func testManualSpan() ddheapunsafe.Pointer
+
+//go:linkname testFreeManualSpan
+//go:noescape
+func testFreeManualSpan(ddheapunsafe.Pointer)
+
+//go:linkname testHeapSpanSize
+//go:noescape
+func testHeapSpanSize(ddheapunsafe.Pointer) uintptr
+
 //go:linkname testSpanIdentity
 //go:noescape
 func testSpanIdentity(ddheapunsafe.Pointer) uintptr
@@ -242,6 +253,10 @@ func testFreedSpanState(uintptr) (bool, bool)
 
 //go:linkname testTablesCreated
 func testTablesCreated() uint64
+
+//go:linkname testStaleSpanTable
+//go:noescape
+func testStaleSpanTable(ddheapunsafe.Pointer, uint32) bool
 
 //go:linkname testCloneSpanTable
 //go:noescape
@@ -399,10 +414,14 @@ var _ = func() bool {
 	ddheapknobs.RecordDrops = testRecordDrops
 	ddheapknobs.RecordCounts = testRecordCounts
 	ddheapknobs.SpanState = testSpanState
+	ddheapknobs.ManualSpan = testManualSpan
+	ddheapknobs.FreeManualSpan = testFreeManualSpan
+	ddheapknobs.HeapSpanSize = testHeapSpanSize
 	ddheapknobs.SpanIdentity = testSpanIdentity
 	ddheapknobs.SpanElements = testSpanElements
 	ddheapknobs.FreedSpanState = testFreedSpanState
 	ddheapknobs.TablesCreated = testTablesCreated
+	ddheapknobs.StaleSpanTable = testStaleSpanTable
 	ddheapknobs.CloneSpanTable = testCloneSpanTable
 	ddheapknobs.BindTable = testBindTable
 	ddheapknobs.SpanRead = testSpanRead
