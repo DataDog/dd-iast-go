@@ -26,139 +26,34 @@ body stubs.go noescape f50f07b152d0c3477e7b0dc1722cbc2ff63a5d85054bbf7b25b865f19
 call arena.go (*mheap).allocUserArenaChunk s.init(uintptr(v)+i, userArenaChunkPages)
 call arena.go (*userArena).free freeUserArenaChunk(s, a.refs[i])
 call arena.go (*userArena).free freeUserArenaChunk(s, a.refs[len(a.refs)-1])
-call hexdump.go (*hexdumper).write h.init()
 call malloc.go freegc c.addReusableNoscan(spc, uintptr(v))
-call malloc.go mallocinit mheap_.arena.init(uintptr(a), size, false)
-call malloc.go mallocinit mheap_.heapArenaAlloc.init(meta, arenaMetaSize, true)
-call malloc.go mallocinit mheap_.init()
-call mgc.go gcinit gcController.init(readGOGC(), readGOMEMLIMIT())
-call mgc.go gcinit work.spanSPMCs.list.init(unsafe.Offsetof(spanSPMC{}.allnode))
-call mgcmark.go scanstack u.init(gp, 0)
-call mgcmark_greenteagc.go (*mspan).initInlineMarkBits s.inlineMarkBits().init(s.spanclass, s.needzero != 0)
-call mgcmark_greenteagc.go (*mspan).moveInlineMarks imb.init(s.spanclass, true)
-call mgcscavenge.go (*scavengerState).init s.timer.init(f, s)
-call mgcscavenge.go bgscavenge scavenger.init()
 call mgcsweep.go (*sweepLocked).sweep mheap_.freeSpan(s)
 call mgcsweep.go (*sweepLocked).sweep mheap_.freeSpan(s)
 call mgcsweep.go (*sweepLocked).sweep s.countAlloc()
-call mgcwork.go (*gcWork).putObj w.init()
-call mgcwork.go (*gcWork).putObjBatch w.init()
-call mgcwork.go (*gcWork).tryGetObj w.init()
 call mgcwork.go freeSomeWbufs mheap_.freeManual(span, spanAllocWorkBuf)
-call mheap.go (*mheap).init h.arenaHintAlloc.init(unsafe.Sizeof(arenaHint{}), nil, nil, &memstats.other_sys)
-call mheap.go (*mheap).init h.cachealloc.init(unsafe.Sizeof(mcache{}), nil, nil, &memstats.mcache_sys)
-call mheap.go (*mheap).init h.central[i].mcentral.init(spanClass(i))
-call mheap.go (*mheap).init h.pages.init(&h.lock, &memstats.gcMiscSys, false)
-call mheap.go (*mheap).init h.spanSPMCAlloc.init(unsafe.Sizeof(spanSPMC{}), nil, nil, &memstats.gcMiscSys)
-call mheap.go (*mheap).init h.spanalloc.init(unsafe.Sizeof(mspan{}), recordspan, unsafe.Pointer(h), &memstats.mspan_sys)
-call mheap.go (*mheap).init h.specialBubbleAlloc.init(unsafe.Sizeof(specialBubble{}), nil, nil, &memstats.other_sys)
-call mheap.go (*mheap).init h.specialCheckFinalizerAlloc.init(unsafe.Sizeof(specialCheckFinalizer{}), nil, nil, &memstats.other_sys)
-call mheap.go (*mheap).init h.specialCleanupAlloc.init(unsafe.Sizeof(specialCleanup{}), nil, nil, &memstats.other_sys)
-call mheap.go (*mheap).init h.specialPinCounterAlloc.init(unsafe.Sizeof(specialPinCounter{}), nil, nil, &memstats.other_sys)
-call mheap.go (*mheap).init h.specialReachableAlloc.init(unsafe.Sizeof(specialReachable{}), nil, nil, &memstats.other_sys)
-call mheap.go (*mheap).init h.specialSecretAlloc.init(unsafe.Sizeof(specialSecret{}), nil, nil, &memstats.other_sys)
-call mheap.go (*mheap).init h.specialTinyBlockAlloc.init(unsafe.Sizeof(specialTinyBlock{}), nil, nil, &memstats.other_sys)
-call mheap.go (*mheap).init h.specialWeakHandleAlloc.init(unsafe.Sizeof(specialWeakHandle{}), nil, nil, &memstats.gcMiscSys)
-call mheap.go (*mheap).init h.specialfinalizeralloc.init(unsafe.Sizeof(specialfinalizer{}), nil, nil, &memstats.other_sys)
-call mheap.go (*mheap).init h.specialprofilealloc.init(unsafe.Sizeof(specialprofile{}), nil, nil, &memstats.other_sys)
 call mheap.go (*mheap).initSpan s.init(base, npages)
-call mpagealloc.go (*pageAlloc).init p.inUse.init(sysStat)
-call mpagealloc.go (*pageAlloc).init p.scav.index.init(test, sysStat)
-call netpoll.go (*pollCache).alloc pd.rt.init(nil, nil)
-call netpoll.go (*pollCache).alloc pd.wt.init(nil, nil)
-call panic.go dumpPanicDeferState u.init(gp, 0)
-call panic.go gorecover u.init(gp, 0)
-call preempt_xreg.go xRegInitAlloc xRegAlloc.alloc.init(unsafe.Sizeof(xRegState{}), nil, nil, &memstats.other_sys)
-call preempt_xreg.go xRegScan u.init(gp, 0)
-call proc.go procresize pp.init(i)
-call proc.go schedinit allocmLock.init(lockRankAllocmR, lockRankAllocmRInternal, lockRankAllocmW)
-call proc.go schedinit execLock.init(lockRankExecR, lockRankExecRInternal, lockRankExecW)
-call proc.go schedinit sched.midle.init(unsafe.Offsetof(m{}.idleNode))
-call proc.go schedinit ticks.init()
 call slice.go growsliceBufNoAlias freegc(oldPtr, uintptr(oldCap)*et.Size_, noscan)
 call slice.go growsliceNoAlias freegc(oldPtr, uintptr(oldCap)*et.Size_, noscan)
-call stack.go copystack u.init(gp, 0)
 call stack.go freeStackSpans mheap_.freeManual(s, spanAllocStack)
 call stack.go freeStackSpans mheap_.freeManual(s, spanAllocStack)
 call stack.go stackfree mheap_.freeManual(s, spanAllocStack)
-call stack.go stackinit stackLarge.free[i].init()
-call stack.go stackinit stackpool[i].item.span.init()
 call stack.go stackpoolfree mheap_.freeManual(s, spanAllocStack)
-call time.go newTimer t.timer.init(nil, nil)
-call time.go timeSleep t.init(goroutineReady, gp)
-call trace.go newWakeableSleep s.timer.init(f, s)
-call traceback.go gcallers u.init(gp, unwindSilentErrors)
 declaration stubs.go func getg() *g
 reference arena.go (*mheap).allocUserArenaChunk s.init
 reference arena.go (*userArena).free freeUserArenaChunk
 reference arena.go (*userArena).free freeUserArenaChunk
-reference hexdump.go (*hexdumper).write h.init
 reference malloc.go freegc c.addReusableNoscan
-reference malloc.go mallocinit mheap_.arena.init
-reference malloc.go mallocinit mheap_.heapArenaAlloc.init
-reference malloc.go mallocinit mheap_.init
-reference mgc.go gcinit gcController.init
-reference mgc.go gcinit work.spanSPMCs.list.init
-reference mgcmark.go scanstack u.init
-reference mgcmark_greenteagc.go (*mspan).initInlineMarkBits s.inlineMarkBits().init
-reference mgcmark_greenteagc.go (*mspan).moveInlineMarks imb.init
-reference mgcscavenge.go (*scavengerState).init s.timer.init
-reference mgcscavenge.go bgscavenge scavenger.init
 reference mgcsweep.go (*sweepLocked).sweep mheap_.freeSpan
 reference mgcsweep.go (*sweepLocked).sweep mheap_.freeSpan
 reference mgcsweep.go (*sweepLocked).sweep s.countAlloc
-reference mgcwork.go (*gcWork).putObj w.init
-reference mgcwork.go (*gcWork).putObjBatch w.init
-reference mgcwork.go (*gcWork).tryGetObj w.init
 reference mgcwork.go freeSomeWbufs mheap_.freeManual
-reference mheap.go (*mheap).init h.arenaHintAlloc.init
-reference mheap.go (*mheap).init h.cachealloc.init
-reference mheap.go (*mheap).init h.central[i].mcentral.init
-reference mheap.go (*mheap).init h.pages.init
-reference mheap.go (*mheap).init h.spanSPMCAlloc.init
-reference mheap.go (*mheap).init h.spanalloc.init
-reference mheap.go (*mheap).init h.specialBubbleAlloc.init
-reference mheap.go (*mheap).init h.specialCheckFinalizerAlloc.init
-reference mheap.go (*mheap).init h.specialCleanupAlloc.init
-reference mheap.go (*mheap).init h.specialPinCounterAlloc.init
-reference mheap.go (*mheap).init h.specialReachableAlloc.init
-reference mheap.go (*mheap).init h.specialSecretAlloc.init
-reference mheap.go (*mheap).init h.specialTinyBlockAlloc.init
-reference mheap.go (*mheap).init h.specialWeakHandleAlloc.init
-reference mheap.go (*mheap).init h.specialfinalizeralloc.init
-reference mheap.go (*mheap).init h.specialprofilealloc.init
 reference mheap.go (*mheap).initSpan s.init
-reference mpagealloc.go (*pageAlloc).init p.inUse.init
-reference mpagealloc.go (*pageAlloc).init p.scav.index.init
-reference netpoll.go (*pollCache).alloc pd.rt.init
-reference netpoll.go (*pollCache).alloc pd.wt.init
-reference panic.go dumpPanicDeferState u.init
-reference panic.go gorecover u.init
-reference preempt_xreg.go xRegInitAlloc xRegAlloc.alloc.init
-reference preempt_xreg.go xRegScan u.init
-reference proc.go procresize pp.init
-reference proc.go schedinit allocmLock.init
-reference proc.go schedinit execLock.init
-reference proc.go schedinit sched.midle.init
-reference proc.go schedinit ticks.init
-reference rand.go bootstrapRand globalRand.init
-reference rand.go bootstrapRandReseed globalRand.init
-reference rand.go randinit globalRand.init
-reference rand.go randinit globalRand.init
 reference slice.go growsliceBufNoAlias freegc
 reference slice.go growsliceNoAlias freegc
-reference stack.go copystack u.init
 reference stack.go freeStackSpans mheap_.freeManual
 reference stack.go freeStackSpans mheap_.freeManual
 reference stack.go stackfree mheap_.freeManual
-reference stack.go stackinit stackLarge.free[i].init
-reference stack.go stackinit stackpool[i].item.span.init
 reference stack.go stackpoolfree mheap_.freeManual
-reference time.go newTimer t.init
-reference time.go newTimer t.timer.init
-reference time.go timeSleep t.init
-reference trace.go newWakeableSleep s.timer.init
-reference traceback.go gcallers u.init
 special mheap.go _KindSpecialBubble = 9
 special mheap.go _KindSpecialCheckFinalizer = 8
 special mheap.go _KindSpecialCleanup = 7
