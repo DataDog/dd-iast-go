@@ -82,6 +82,7 @@ var (
 var (
 	MappedByOS         func() uint64
 	InitialWorkerStats func() (uint32, uint64)
+	PlatformSupported  func() bool
 	ClearOnProcessor   func(unsafe.Pointer, uint32) bool
 	RecordDrops        func() uint64
 	RecordCounts       func() (uint64, uint64, uint64)
