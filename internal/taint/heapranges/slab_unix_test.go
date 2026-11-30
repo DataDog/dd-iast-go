@@ -10,7 +10,6 @@ package heapranges
 import (
 	"syscall"
 	"testing"
-	"unsafe"
 )
 
 func TestSlabMapping(t *testing.T) {
@@ -26,7 +25,7 @@ func TestSlabMapping(t *testing.T) {
 	if len(memory) != slabSize {
 		t.Fatalf("slab length = %d, want %d", len(memory), slabSize)
 	}
-	if uintptr(unsafe.Pointer(&memory[0]))%64 != 0 {
+	if uintptr(addr(&memory[0]))%64 != 0 {
 		t.Fatal("slab is not 64-byte aligned")
 	}
 	memory[0] = 1

@@ -10,7 +10,6 @@ import (
 	"math"
 	"runtime"
 	"runtime/debug"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -57,7 +56,7 @@ func exerciseReserved(mode string) string {
 	}
 	if mode == "private" || mode == "poison" {
 		value := new([65536]byte)
-		p := unsafe.Pointer(&value[0])
+		p := addr(&value[0])
 		defer runtime.KeepAlive(value)
 		if mode == "private" {
 			if !knobs.CompareEntry(p, 0, ^uint32(1)) || heapranges.Any(p, 1) {
@@ -96,7 +95,7 @@ func exerciseReservedFreegc(poison bool) string {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	value := new([64]byte)
-	p := unsafe.Pointer(value)
+	p := addr(value)
 	address := uintptr(p)
 	if !knobs.CompareEntry(p, 0, ^uint32(1)) {
 		return "could not mark private object"
@@ -110,7 +109,7 @@ func exerciseReservedFreegc(poison bool) string {
 		return "freegc refused object"
 	}
 	replacement := new([64]byte)
-	rp := unsafe.Pointer(replacement)
+	rp := addr(replacement)
 	if uintptr(rp) != address || knobs.ReadEntry(rp) != 0 || !reservedQueuesClean() {
 		return "freegc did not clear reserved entry before reuse"
 	}
@@ -123,7 +122,7 @@ func prepareReservedDeath(poison bool) (map[uintptr]bool, []*[256]byte, string) 
 	live := make([]*[256]byte, 0, 256)
 	for i := 0; i < 1024; i++ {
 		value := new([256]byte)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		if !knobs.CompareEntry(p, 0, ^uint32(1)) {
 			return nil, nil, "could not mark private object"
 		}
@@ -152,7 +151,7 @@ func exerciseReservedDeath(poison bool) string {
 	for i := 0; i < cap(values); i++ {
 		value := new([256]byte)
 		values = append(values, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		if dead[uintptr(p)] {
 			reused++
 			if got := knobs.ReadEntry(p); got != 0 {
@@ -165,7 +164,7 @@ func exerciseReservedDeath(poison bool) string {
 		want = ^uint32(0)
 	}
 	for _, value := range live {
-		if knobs.ReadEntry(unsafe.Pointer(value)) != want {
+		if knobs.ReadEntry(addr(value)) != want {
 			return "live reserved entry was cleared"
 		}
 	}
@@ -182,7 +181,7 @@ func prepareSpanPoisonDeath() (map[uintptr]bool, *[256]byte, string) {
 	var live *[256]byte
 	for i := 0; i < 4096; i++ {
 		value := new([256]byte)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		if _, _, ok := knobs.PoisonEntry(p); !ok || knobs.SpanState(p) != 1 {
 			return nil, nil, "could not poison span"
 		}
@@ -201,7 +200,7 @@ func exerciseSpanPoisonDeath() string {
 		return err
 	}
 	runtime.GC()
-	if knobs.SpanState(unsafe.Pointer(live)) != 1 || knobs.ReadEntry(unsafe.Pointer(live)) != ^uint32(0) {
+	if knobs.SpanState(addr(live)) != 1 || knobs.ReadEntry(addr(live)) != ^uint32(0) {
 		return "live span poison was cleared"
 	}
 	values := make([]*[256]byte, 0, 8192)
@@ -209,7 +208,7 @@ func exerciseSpanPoisonDeath() string {
 	for i := 0; i < cap(values); i++ {
 		value := new([256]byte)
 		values = append(values, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		if dead[uintptr(p)] && knobs.ReadEntry(p) == 0 {
 			cleared++
 		}
@@ -224,7 +223,7 @@ func exerciseSpanPoisonDeath() string {
 
 func exerciseReservedInline() string {
 	value, clean := new([65536]byte), new([65536]byte)
-	p, q := unsafe.Pointer(value), unsafe.Pointer(clean)
+	p, q := addr(value), addr(clean)
 	defer runtime.KeepAlive(value)
 	defer runtime.KeepAlive(clean)
 	if !heapranges.Set(p, 1, 1, heapranges.Immutable) || knobs.SpanState(p)&63 != 2 {
@@ -243,29 +242,35 @@ func exerciseReservedInline() string {
 	return ""
 }
 
-func exerciseExhaustedSpan(mode string) string {
-	var values [256]*[256]byte
-	var first, second *[256]byte
-	var span uintptr
-	for i := range values {
-		values[i] = new([256]byte)
-		offset, size, index, ok := knobs.Classify(unsafe.Pointer(values[i]), 1)
+func reservedSpanCandidates() (*[256]byte, *[256]byte, uintptr) {
+	spans := make(map[uintptr][]*[256]byte)
+	for i := 0; i < 4096; i++ {
+		value := new([256]byte)
+		p := addr(value)
+		offset, size, index, ok := knobs.Classify(p, 1)
 		if !ok {
-			return "could not classify destination"
+			return nil, nil, 0
 		}
-		base := uintptr(unsafe.Pointer(values[i])) - offset - uintptr(index)*size
-		if i != 0 && base == span {
-			first, second = values[i-1], values[i]
-			break
+		base := uintptr(p) - offset - uintptr(index)*size
+		spans[base] = append(spans[base], value)
+		if len(spans[base]) == 8 {
+			return spans[base][0], spans[base][1], base
 		}
-		span = base
 	}
+	return nil, nil, 0
+}
+
+func exerciseExhaustedSpan(mode string) string {
+	previous := runtime.GOMAXPROCS(1)
+	defer runtime.GOMAXPROCS(previous)
+	first, second, span := reservedSpanCandidates()
 	if first == nil {
-		return "no destination objects shared a span"
+		return "no destination span had enough objects"
 	}
+	runtime.GC()
 	source := new([65536]byte)
 	unused := new([512]byte)
-	sp, dp := unsafe.Pointer(source), unsafe.Pointer(first)
+	sp, dp := addr(source), addr(first)
 	if knobs.SpanState(dp) != 0 {
 		return "destination span already has a table"
 	}
@@ -288,21 +293,21 @@ func exerciseExhaustedSpan(mode string) string {
 	for knobs.AllocateUnits(1) != 0 {
 	}
 	if heapranges.Copy(dp, sp, 1, heapranges.Immutable, heapranges.NoOwner) || knobs.SpanState(dp) != 1 ||
-		knobs.ReadEntry(unsafe.Pointer(second)) != ^uint32(0) || !heapranges.Any(unsafe.Pointer(second), 1) {
+		knobs.ReadEntry(addr(second)) != ^uint32(0) || !heapranges.Any(addr(second), 1) {
 		return fmt.Sprintf("exhausted span not poisoned: state=%d", knobs.SpanState(dp))
 	}
-	if heapranges.Set(unsafe.Pointer(unused), 1, 1, heapranges.Immutable) || knobs.SpanState(unsafe.Pointer(unused)) != 0 {
+	if heapranges.Set(addr(unused), 1, 1, heapranges.Immutable) || knobs.SpanState(addr(unused)) != 0 {
 		return "failed source label did not remain clean"
 	}
 	if heapranges.Copy(dp, sp, 1, heapranges.Private, heapranges.NoOwner) || knobs.ReadEntry(dp) != ^uint32(0) || !reservedQueuesClean() {
 		return "poisoned span accepted a private buffer or queued a marker"
 	}
-	extras := make([]*[256]byte, 0, 256)
+	extras := make([]*[256]byte, 0, 8192)
 	found := false
 	for i := 0; i < cap(extras); i++ {
 		value := new([256]byte)
 		extras = append(extras, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		offset, size, index, ok := knobs.Classify(p, 1)
 		if ok && uintptr(p)-offset-uintptr(index)*size == span {
 			found = true
@@ -319,7 +324,8 @@ func exerciseExhaustedSpan(mode string) string {
 	if knobs.SpanState(dp) != 1 {
 		return "sweep cleared a span with live objects"
 	}
-	runtime.KeepAlive(values)
+	runtime.KeepAlive(first)
+	runtime.KeepAlive(second)
 	runtime.KeepAlive(source)
 	runtime.KeepAlive(unused)
 	runtime.KeepAlive(extras)

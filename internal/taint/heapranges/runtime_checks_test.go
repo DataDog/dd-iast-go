@@ -37,6 +37,7 @@ func checkRuntimeDeclarations(source []byte) error {
 		"runtimeFreegcEnabled": "bool", "asanenabled": "bool", "msanenabled": "bool",
 	}
 	found := make(map[string]bool)
+	checkedIdentifiers := make(map[string]bool)
 	arrays := map[string]bool{"ddheapgc.MaxObjsPerSpan - 1024": false, "1024 - ddheapgc.MaxObjsPerSpan": false}
 	for _, decl := range file.Decls {
 		gen, ok := decl.(*ast.GenDecl)
@@ -48,6 +49,12 @@ func checkRuntimeDeclarations(source []byte) error {
 			if !ok || value.Type == nil || len(value.Names) != 1 || value.Names[0].Name != "_" {
 				continue
 			}
+			ast.Inspect(value, func(node ast.Node) bool {
+				if id, ok := node.(*ast.Ident); ok && id.Name != "_" {
+					checkedIdentifiers[id.Name] = true
+				}
+				return true
+			})
 			if len(value.Values) == 1 {
 				var out bytes.Buffer
 				if err := format.Node(&out, fset, value.Values[0]); err != nil {
@@ -85,6 +92,12 @@ func checkRuntimeDeclarations(source []byte) error {
 			return fmt.Errorf("missing array check for %s", name)
 		}
 	}
+	builtins := map[string]bool{"any": true, "bool": true, "byte": true, "false": true, "int": true, "int32": true, "int64": true, "iota": true, "len": true, "nil": true, "true": true, "uint8": true, "uint32": true, "uint64": true, "uintptr": true}
+	for _, id := range file.Unresolved {
+		if !builtins[id.Name] && !checkedIdentifiers[id.Name] {
+			return fmt.Errorf("runtime identifier %s has no typed check", id.Name)
+		}
+	}
 	return nil
 }
 
@@ -102,5 +115,9 @@ func TestRuntimeTypedChecks(t *testing.T) {
 	}
 	if err := checkRuntimeDeclarations([]byte(changed)); err == nil {
 		t.Fatal("missing check passed")
+	}
+	changed = string(source) + "\nfunc ddiastMissingCheck() { newRuntimeFunction() }\n"
+	if err := checkRuntimeDeclarations([]byte(changed)); err == nil {
+		t.Fatal("unchecked runtime identifier passed")
 	}
 }

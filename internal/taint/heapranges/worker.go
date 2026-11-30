@@ -13,9 +13,10 @@ import (
 )
 
 const (
-	queueBytes = 16 << 10
-	unitBytes  = 64
-	probeBytes = 64 << 10
+	queueBytes    = 16 << 10
+	unitBytes     = 64
+	probeBytes    = 64 << 10
+	maxProcessors = 1024
 )
 
 var (
@@ -71,11 +72,11 @@ func initializeSlabWorker(limit uint64, allocator *slabAllocator) (*slabWorker, 
 }
 
 func (w *slabWorker) targetQueues() uint32 {
-	count := uint32(runtime.GOMAXPROCS(0))
-	if count > w.queueLimit {
-		return w.queueLimit
+	count := min(runtime.GOMAXPROCS(0), maxProcessors)
+	if count < 1 {
+		count = 1
 	}
-	return count
+	return min(uint32(count), w.queueLimit)
 }
 
 func (w *slabWorker) publishOne() bool {
@@ -97,7 +98,7 @@ func (w *slabWorker) publishOne() bool {
 			return false
 		}
 	}
-	return runtimePublishSlab(uintptr(unsafe.Pointer(&memory[0])))
+	return runtimePublishSlab(uintptr(unsafe.Pointer(&memory[0]))) //nolint:gosec // The runtime retains the mapped slab, which is never unmapped.
 }
 
 func (w *slabWorker) allocateQueues(target uint32) bool {

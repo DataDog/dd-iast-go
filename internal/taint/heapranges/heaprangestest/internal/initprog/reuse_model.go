@@ -8,10 +8,8 @@ package main
 import (
 	"fmt"
 	"math"
-	"math/rand"
 	"runtime"
 	"runtime/debug"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -22,7 +20,7 @@ const reuseModelSeed = 20261130
 func verifyReuseModel(values [8]*[256]byte, model [8][32]bool, origin heapranges.Origin) bool {
 	for i, value := range values {
 		var buffer [heapranges.MaxRanges]heapranges.Range
-		ranges := heapranges.Ranges(unsafe.Pointer(value), 32, buffer[:0])
+		ranges := heapranges.Ranges(addr(value), 32, buffer[:0])
 		var got [32]bool
 		for _, item := range ranges {
 			if item.Origin != origin || item.Marks != 0 || item.Flags != 0 || item.Off+item.Len > 32 {
@@ -43,7 +41,7 @@ func verifyReuseModel(values [8]*[256]byte, model [8][32]bool, origin heapranges
 }
 
 func replaceModelValue(values *[8]*[256]byte, index int, origin heapranges.Origin) (bool, string) {
-	p := unsafe.Pointer(values[index])
+	p := addr(values[index])
 	if !heapranges.Set(p, 32, origin, heapranges.Immutable) {
 		return false, "could not label object before collection"
 	}
@@ -55,7 +53,7 @@ func replaceModelValue(values *[8]*[256]byte, index int, origin heapranges.Origi
 	for i := 0; i < cap(allocations); i++ {
 		value := new([256]byte)
 		allocations = append(allocations, value)
-		if uintptr(unsafe.Pointer(value)) == address {
+		if pointerAddress(value) == address {
 			replacement = value
 			break
 		}
@@ -65,7 +63,7 @@ func replaceModelValue(values *[8]*[256]byte, index int, origin heapranges.Origi
 		replacement = new([256]byte)
 	}
 	values[index] = replacement
-	if heapranges.Any(unsafe.Pointer(replacement), 32) {
+	if heapranges.Any(addr(replacement), 32) {
 		return reused, "replacement retained taint"
 	}
 	runtime.KeepAlive(allocations)
@@ -89,7 +87,7 @@ func exerciseReuseModel() string {
 	for i := range values {
 		values[i] = new([256]byte)
 	}
-	rng := rand.New(rand.NewSource(reuseModelSeed))
+	rng := modelRand(reuseModelSeed)
 	reused := 0
 	for step := 0; step < 1500; step++ {
 		if step%32 == 0 {
@@ -99,7 +97,7 @@ func exerciseReuseModel() string {
 		index := rng.Intn(len(values))
 		start := rng.Intn(32)
 		n := rng.Intn(32-start) + 1
-		p := unsafe.Add(unsafe.Pointer(values[index]), start)
+		p := offset(addr(values[index]), start)
 		switch rng.Intn(4) {
 		case 0:
 			if !heapranges.Set(p, uintptr(n), origin, heapranges.Immutable) {
@@ -117,7 +115,7 @@ func exerciseReuseModel() string {
 			source := rng.Intn(len(values))
 			sourceStart := rng.Intn(33 - n)
 			copy(values[index][start:start+n], values[source][sourceStart:sourceStart+n])
-			if !heapranges.Copy(p, unsafe.Add(unsafe.Pointer(values[source]), sourceStart), uintptr(n), heapranges.Immutable, self) {
+			if !heapranges.Copy(p, offset(addr(values[source]), sourceStart), uintptr(n), heapranges.Immutable, self) {
 				return fmt.Sprintf("seed %d step %d: Copy failed", reuseModelSeed, step)
 			}
 			copy(model[index][start:start+n], model[source][sourceStart:sourceStart+n])

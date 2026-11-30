@@ -11,7 +11,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -233,7 +232,7 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 		t.Fatal("code generation checks require a woven test")
 	}
 	tool := build.Tool()
-	output, err := exec.Command("go", "tool", "-n", tool).CombinedOutput()
+	output, err := toolCommand(context.Background(), "go", "tool", "-n", tool).CombinedOutput()
 	if err != nil {
 		t.Fatalf("find %s: %v: %s", tool, err, output)
 	}
@@ -254,7 +253,7 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 			defer cancel()
 			dir := t.TempDir()
-			cmd := exec.CommandContext(ctx, toolPath, "go", "build", "-gcflags=runtime=-S", "-o", filepath.Join(dir, "program"), "./internal/codegenprog")
+			cmd := toolCommand(ctx, toolPath, "go", "build", "-gcflags=runtime=-S", "-o", filepath.Join(dir, "program"), "./internal/codegenprog")
 			experiment := ""
 			if tc.freegc {
 				experiment = "runtimefreegc"

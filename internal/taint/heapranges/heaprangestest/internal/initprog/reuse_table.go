@@ -9,7 +9,6 @@ import (
 	"math"
 	"runtime"
 	"runtime/debug"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -27,7 +26,7 @@ func exerciseReuseTable(mode string) string {
 		return exerciseTableSpanReuse()
 	}
 	value := new([256]byte)
-	p := unsafe.Pointer(value)
+	p := addr(value)
 	record := knobs.MakeRecord(0, 1, 0)
 	if record == 0 || !knobs.StaleSpanTable(p, record) {
 		return "could not prepare stale table"

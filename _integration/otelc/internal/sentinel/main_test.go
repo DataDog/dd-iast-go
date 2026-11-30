@@ -60,9 +60,9 @@ func TestCheckedInManifestIsValid(t *testing.T) {
 	if mode := os.Getenv("DD_IAST_SENTINEL_TEST_MODE"); mode != "" {
 		err := Run(build.Tool())
 		if mode == "on" {
-			assert.NoError(t, err)
+			require.NoError(t, err)
 		} else {
-			assert.Error(t, err)
+			require.Error(t, err)
 		}
 		return
 	}
@@ -72,7 +72,7 @@ func TestCheckedInManifestIsValid(t *testing.T) {
 	}
 	for _, mode := range modes {
 		t.Run(mode, func(t *testing.T) {
-			cmd := exec.Command(os.Args[0], "-test.run=^TestCheckedInManifestIsValid$")
+			cmd := exec.Command(os.Args[0], "-test.run=^TestCheckedInManifestIsValid$") //nolint:gosec // The test runs its own binary with fixed arguments.
 			cmd.Env = append(os.Environ(), "DD_IAST_SENTINEL_TEST_MODE="+mode, "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED="+map[string]string{"on": "true", "off": "false"}[mode])
 			output, err := cmd.CombinedOutput()
 			if err != nil {

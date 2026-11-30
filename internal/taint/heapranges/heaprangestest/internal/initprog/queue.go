@@ -19,7 +19,7 @@ func exerciseFullQueue() bool {
 	defer runtime.UnlockOSThread()
 	value := new([65536]byte)
 	live := new([65536]byte)
-	p, livePtr := unsafe.Pointer(&value[0]), unsafe.Pointer(&live[0])
+	p, livePtr := addr(&value[0]), addr(&live[0])
 	defer runtime.KeepAlive(value)
 	defer runtime.KeepAlive(live)
 	if !heapranges.Set(livePtr, 1, 1, heapranges.Immutable) {
@@ -44,7 +44,7 @@ func exerciseFullQueue() bool {
 		return false
 	}
 	other := new([65536]byte)
-	q := unsafe.Pointer(&other[0])
+	q := addr(&other[0])
 	knobs.SetFailures(4)
 	if heapranges.Set(q, 1, 1, heapranges.Immutable) || knobs.ReadEntry(q) != 0 {
 		return false
@@ -72,7 +72,7 @@ func exerciseUnpublishedPartial() bool {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	value := new([65536]byte)
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	defer runtime.KeepAlive(value)
 	for offset := uintptr(0); offset < 8; offset += 2 {
 		if !heapranges.Set(unsafe.Add(p, offset), 1, 1, heapranges.Immutable) {
@@ -110,7 +110,7 @@ func exerciseUnpublishedCAS() bool {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	value := new([65536]byte)
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	defer runtime.KeepAlive(value)
 	knobs.SetFailures(4)
 	defer knobs.SetFailures(0)

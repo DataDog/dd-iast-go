@@ -8,7 +8,6 @@ package main
 import (
 	"runtime"
 	"time"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -21,7 +20,7 @@ func exercisePausedReader(skipAnnouncement bool) bool {
 	value, other := new([65536]byte), new([65536]byte)
 	defer runtime.KeepAlive(value)
 	defer runtime.KeepAlive(other)
-	p, q := unsafe.Pointer(&value[0]), unsafe.Pointer(&other[0])
+	p, q := addr(&value[0]), addr(&other[0])
 	origin := setOrigin(3, 5, 1)
 	tail := knobs.MakeRecord(8, 1, 0)
 	head := knobs.MakeRecord(0, 1, tail)
