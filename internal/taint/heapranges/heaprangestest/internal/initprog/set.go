@@ -7,7 +7,6 @@ package main
 
 import (
 	"math"
-	"math/rand"
 	"runtime"
 	"runtime/debug"
 	"slices"
@@ -36,7 +35,7 @@ func exerciseSet(scenario string) bool {
 	knobs.SetGate(1)
 	defer knobs.SetGate(0)
 	value := new([65536]byte)
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	defer runtime.KeepAlive(value)
 	a, b := setOrigin(3, 5, 1), setOrigin(4, 1, 1)
 	if scenario == "no-snapshot" || scenario == "exposed-cc" {
@@ -148,7 +147,7 @@ func exerciseSet(scenario string) bool {
 	case "model":
 		var origins [32]heapranges.Origin
 		var conflicts [32]bool
-		random := rand.New(rand.NewSource(12345))
+		random := modelRand(12345)
 		for i := 0; i < 200; i++ {
 			start := random.Intn(len(origins))
 			end := start + 1 + random.Intn(len(origins)-start)

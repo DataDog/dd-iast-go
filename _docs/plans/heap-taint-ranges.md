@@ -43,6 +43,8 @@ adjustments to the feature PR:
 
 ### 0.0 Changes in v4 (answers to the third critic round)
 
+Implementation adjustment: lint findings are fixed in code, or suppressed line by line in a few helpers; `.golangci.yml` is unchanged.
+
 Implementation adjustment: the codegen check covers three default ABI builds and two `runtimefreegc` ABI builds. Runtime test controls use one knob word, with a bit for the range limit and independent bits for the four failure counts. An unwoven guard test checks payload access and helper guards.
 
 Implementation adjustment: `freegc` witnesses A and B, and the experiment compiler of the `runtimefreegc` job.
@@ -932,6 +934,9 @@ gotip (drift and sentinel, signal only). In these jobs
 gofmt -l $(git ls-files '*.go')
 go vet ./...
 go tool checklocks ./...
+for module in . benchmarks/overhead _integration/otelc _integration/otelc/setups/hashonly _integration/otelc/setups/rootandhash; do
+  (cd "${module}" && golangci-lint run ./...)   # v2.15.0, as in .github/workflows/ci.yml
+done
 go test -shuffle=on ./...                       # unwoven: drift, import, escape, env var tests
 go tool orchestrion go test -shuffle=on ./...   # woven, Orchestrion
 scripts/otelc-test.sh -shuffle=on               # woven, otelc
@@ -1015,6 +1020,9 @@ only the license header and imports, each one explained).
 
 ## 5. Acceptance checklist (for the Reviewers)
 
+- [ ] `golangci-lint run ./...` (v2.15.0) passes in all 5 modules. `.golangci.yml` is unchanged.
+- [ ] Every `//nolint` is line-level, names its linter, and gives a reason. The PR description lists each `//nolint:gosec` line, its rule, and its reason.
+- [ ] No `//nolint` is on a function or a file, and no new path exclusion exists.
 - [ ] AC-P4: "Platform tests" jobs green on linux/arm64, darwin/arm64,
       darwin/amd64 with both tools; their "tests ran" steps passed.
 - [ ] AC-P5: "Feature off" (windows, asan, msan) green and executed;

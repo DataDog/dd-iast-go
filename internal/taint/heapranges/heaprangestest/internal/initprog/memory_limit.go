@@ -11,7 +11,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"time"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -48,7 +47,7 @@ func exerciseLiveQueues(mode string) string {
 	knobs.PauseReclaimer(true)
 	knobs.ReclaimRound()
 	value := new([65536]byte)
-	p := unsafe.Pointer(value)
+	p := addr(value)
 	if !heapranges.Set(p, 1, 1, heapranges.Immutable) {
 		return "could not label object"
 	}
@@ -71,7 +70,7 @@ func taintReuseRound(spans map[uintptr]bool) bool {
 	for i := 0; i < cap(values); i++ {
 		value := new([256]byte)
 		values = append(values, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		id := knobs.SpanIdentity(p)
 		if id == 0 || !heapranges.Set(p, 1, 1, heapranges.Immutable) {
 			return false
@@ -136,7 +135,7 @@ func exerciseMemoryLimit() string {
 	knobs.PauseReclaimer(true)
 	knobs.StartRefiller()
 	value := new([65536]byte)
-	p := unsafe.Pointer(value)
+	p := addr(value)
 	if knobs.ReadEntry(p) != 0 {
 		return "fresh value was not clean"
 	}

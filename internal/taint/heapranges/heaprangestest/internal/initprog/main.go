@@ -13,7 +13,6 @@ import (
 	"runtime/debug"
 	"strconv"
 	"time"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -123,7 +122,7 @@ func main() {
 		if result.Enabled {
 			heapranges.StartOwner(3, 5)
 		}
-		result.SetValid = heapranges.Set(unsafe.Pointer(platformObject), 64, setOrigin(3, 5, 1), heapranges.Immutable)
+		result.SetValid = heapranges.Set(addr(platformObject), 64, setOrigin(3, 5, 1), heapranges.Immutable)
 		runtime.KeepAlive(platformObject)
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "slab" || os.Args[1] == "slab-negative") && knobs.MapSlab != nil {
@@ -172,11 +171,12 @@ func main() {
 		}
 	}
 	if len(os.Args) > 2 && os.Args[1] == "memory-limit" {
-		if os.Args[2] == "reuse" {
+		switch os.Args[2] {
+		case "reuse":
 			result.ReuseError = exerciseMemoryReuse()
-		} else if os.Args[2] == "lost" {
+		case "lost":
 			result.ReuseError = exerciseMemoryLost()
-		} else {
+		default:
 			result.ReuseError = exerciseMemoryLimit()
 		}
 	}

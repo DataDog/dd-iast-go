@@ -12,7 +12,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -124,21 +123,21 @@ func exerciseReclaim(scenario string) bool {
 		if old == 0 {
 			return false
 		}
-		if _, ok := knobs.StoreSnapshot(3, 5, unsafe.Pointer(&value[0]), 4); !ok || !heapranges.EndOwner(3, 5) {
+		if _, ok := knobs.StoreSnapshot(3, 5, addr(&value[0]), 4); !ok || !heapranges.EndOwner(3, 5) {
 			return false
 		}
 		knobs.ReclaimRound()
 		if !heapranges.StartOwner(3, 6) || !heapranges.AttachSnapshotArea(3, 6) || knobs.SnapshotEntry(3) != old {
 			return false
 		}
-		offset, ok := knobs.StoreSnapshot(3, 6, unsafe.Pointer(&value[0]), 4)
+		offset, ok := knobs.StoreSnapshot(3, 6, addr(&value[0]), 4)
 		if !ok || offset != 0 {
 			return false
 		}
 		object := new([131072]byte)
 		defer runtime.KeepAlive(object)
 		copy(object[:4], value[:])
-		p := unsafe.Pointer(&object[0])
+		p := addr(&object[0])
 		origin := setOrigin(3, 6, 1)
 		if !heapranges.Set(p, 4, origin, heapranges.Exposed) {
 			return false
@@ -187,7 +186,7 @@ func exerciseReclaim(scenario string) bool {
 	case "writer-reuse":
 		value := new([65536]byte)
 		defer runtime.KeepAlive(value)
-		p := unsafe.Pointer(&value[0])
+		p := addr(&value[0])
 		origin := setOrigin(3, 5, 1)
 		var first uint32
 		for i := 0; i < 300; i++ {
@@ -292,7 +291,7 @@ func exerciseReclaim(scenario string) bool {
 			workers.Add(1)
 			go func(value *[65536]byte) {
 				defer workers.Done()
-				p := unsafe.Pointer(&value[0])
+				p := addr(&value[0])
 				origin := setOrigin(3, 5, 1)
 				for j := 0; j < 500; j++ {
 					if !heapranges.Set(p, 4, origin, heapranges.Immutable) {

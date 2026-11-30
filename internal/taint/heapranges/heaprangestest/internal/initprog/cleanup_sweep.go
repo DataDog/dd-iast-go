@@ -11,7 +11,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"sync/atomic"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -26,16 +25,16 @@ func prepareCleanupSweep(called *atomic.Uint32) (*[32]byte, uintptr, string) {
 			continue
 		}
 		live, dead := values[len(values)-2], value
-		if knobs.SpanIdentity(unsafe.Pointer(live)) != knobs.SpanIdentity(unsafe.Pointer(dead)) {
+		if knobs.SpanIdentity(addr(live)) != knobs.SpanIdentity(addr(dead)) {
 			continue
 		}
-		if !heapranges.Set(unsafe.Pointer(live), 32, 1, heapranges.Immutable) || !heapranges.Set(unsafe.Pointer(dead), 32, 1, heapranges.Immutable) {
+		if !heapranges.Set(addr(live), 32, 1, heapranges.Immutable) || !heapranges.Set(addr(dead), 32, 1, heapranges.Immutable) {
 			return nil, 0, "could not label neighboring objects"
 		}
 		for j := 0; j < 10000; j++ {
 			runtime.AddCleanup(live, func(counter *atomic.Uint32) { counter.Add(1) }, called)
 		}
-		address := uintptr(unsafe.Pointer(dead))
+		address := pointerAddress(dead)
 		runtime.KeepAlive(values)
 		return live, address, ""
 	}
@@ -60,7 +59,7 @@ func exerciseCleanupSweep(disabled bool) string {
 		return err
 	}
 	runtime.GC()
-	if !heapranges.Any(unsafe.Pointer(live), 32) || called.Load() != 0 {
+	if !heapranges.Any(addr(live), 32) || called.Load() != 0 {
 		return "live object lost taint or its cleanups ran"
 	}
 	values := make([]*[32]byte, 0, 4096)
@@ -68,7 +67,7 @@ func exerciseCleanupSweep(disabled bool) string {
 	for i := 0; i < cap(values); i++ {
 		value := new([32]byte)
 		values = append(values, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		if uintptr(p) == dead {
 			found = true
 			if tainted := heapranges.Any(p, 32); tainted != disabled {
@@ -77,7 +76,7 @@ func exerciseCleanupSweep(disabled bool) string {
 			break
 		}
 	}
-	if !found || !heapranges.Any(unsafe.Pointer(live), 32) || called.Load() != 0 {
+	if !found || !heapranges.Any(addr(live), 32) || called.Load() != 0 {
 		return fmt.Sprintf("neighbor reused=%t or live object changed", found)
 	}
 	runtime.KeepAlive(values)

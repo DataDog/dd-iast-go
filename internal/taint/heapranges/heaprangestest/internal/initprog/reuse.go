@@ -11,7 +11,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"time"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -23,7 +22,7 @@ func prepareReuse() (map[uintptr]bool, []*[64]byte, bool) {
 	for i := 0; i < 1024; i++ {
 		value := new([64]byte)
 		value[0] = 1
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		entry := knobs.MakeRecord(0, 1, 0)
 		if entry == 0 || !knobs.CompareEntry(p, 0, entry) {
 			return nil, nil, false
@@ -61,18 +60,18 @@ func exerciseFreegc(mode string) string {
 		defer knobs.ClearHooksOff(0)
 	}
 	value := new([64]byte)
-	address := uintptr(unsafe.Pointer(value))
-	if !heapranges.Set(unsafe.Pointer(value), 64, 1, heapranges.Immutable) {
+	address := pointerAddress(value)
+	if !heapranges.Set(addr(value), 64, 1, heapranges.Immutable) {
 		return "could not label object"
 	}
-	entry := knobs.ReadEntry(unsafe.Pointer(value))
+	entry := knobs.ReadEntry(addr(value))
 	_, before, _, noPBefore := knobs.ClearHookCounts()
-	if !knobs.Freegc(unsafe.Pointer(value), 64) {
+	if !knobs.Freegc(addr(value), 64) {
 		return "freegc refused a reusable object"
 	}
 	replacement := new([64]byte)
-	reused := uintptr(unsafe.Pointer(replacement))
-	got := knobs.ReadEntry(unsafe.Pointer(replacement))
+	reused := pointerAddress(replacement)
+	got := knobs.ReadEntry(addr(replacement))
 	_, after, _, noPAfter := knobs.ClearHookCounts()
 	runtime.KeepAlive(replacement)
 	if reused != address {
@@ -94,20 +93,20 @@ func exerciseRefusedFreegc() string {
 	for i := 0; i < cap(values); i++ {
 		value := new([8]byte)
 		values = append(values, value)
-		if len(values) > 1 && uintptr(unsafe.Pointer(values[len(values)-2]))&^15 == uintptr(unsafe.Pointer(value))&^15 {
+		if len(values) > 1 && pointerAddress(values[len(values)-2])&^15 == pointerAddress(value)&^15 {
 			first, second = values[len(values)-2], value
 			break
 		}
 	}
-	if first == nil || !heapranges.Set(unsafe.Pointer(second), 8, 1, heapranges.Immutable) {
+	if first == nil || !heapranges.Set(addr(second), 8, 1, heapranges.Immutable) {
 		return "could not label neighbouring tiny objects"
 	}
 	_, before, _, noPBefore := knobs.ClearHookCounts()
-	if knobs.Freegc(unsafe.Pointer(first), 8) {
+	if knobs.Freegc(addr(first), 8) {
 		return "freegc accepted a tiny object"
 	}
 	_, after, _, noPAfter := knobs.ClearHookCounts()
-	if before != after || noPBefore != noPAfter || !heapranges.Any(unsafe.Pointer(second), 8) {
+	if before != after || noPBefore != noPAfter || !heapranges.Any(addr(second), 8) {
 		return "refused free cleared its neighbour"
 	}
 	runtime.KeepAlive(values)
@@ -119,19 +118,19 @@ func tinyFinalizer() (chan *[8]byte, uintptr, string) {
 	for i := 0; i < cap(values); i++ {
 		value := new([8]byte)
 		values = append(values, value)
-		if len(values) < 2 || uintptr(unsafe.Pointer(value))&15 != 8 {
+		if len(values) < 2 || pointerAddress(value)&15 != 8 {
 			continue
 		}
 		first := values[len(values)-2]
-		if uintptr(unsafe.Pointer(first))+8 != uintptr(unsafe.Pointer(value)) {
+		if pointerAddress(first)+8 != pointerAddress(value) {
 			continue
 		}
-		if !heapranges.Set(unsafe.Pointer(first), 8, 1, heapranges.Immutable) || !heapranges.Set(unsafe.Pointer(value), 8, 2, heapranges.Immutable) {
+		if !heapranges.Set(addr(first), 8, 1, heapranges.Immutable) || !heapranges.Set(addr(value), 8, 2, heapranges.Immutable) {
 			return nil, 0, "could not label tiny block"
 		}
 		result := make(chan *[8]byte, 1)
 		runtime.SetFinalizer(value, func(p *[8]byte) { result <- p })
-		address := uintptr(unsafe.Pointer(first))
+		address := pointerAddress(first)
 		runtime.KeepAlive(values)
 		return result, address, ""
 	}
@@ -154,8 +153,8 @@ func exerciseTinyFinalizer() string {
 		runtime.GC()
 		select {
 		case revived := <-finished:
-			first := unsafe.Add(unsafe.Pointer(revived), -8)
-			if uintptr(first) != address || uintptr(unsafe.Pointer(revived))&^15 != address&^15 {
+			first := offset(addr(revived), -8)
+			if uintptr(first) != address || pointerAddress(revived)&^15 != address&^15 {
 				return "revived object is not in the same block"
 			}
 			var buf [heapranges.MaxRanges]heapranges.Range
@@ -163,7 +162,7 @@ func exerciseTinyFinalizer() string {
 			if len(left) != 1 || left[0].Origin != 1 {
 				return "first tiny object lost its range"
 			}
-			right := heapranges.Ranges(unsafe.Pointer(revived), 8, buf[:0])
+			right := heapranges.Ranges(addr(revived), 8, buf[:0])
 			if len(right) != 1 || right[0].Origin != 2 {
 				return "revived tiny object lost its range"
 			}
@@ -198,7 +197,7 @@ func exerciseReuse(disabled bool) string {
 	before, _, noPBefore, _ := knobs.ClearHookCounts()
 	runtime.GC()
 	for _, value := range live {
-		if knobs.ReadEntry(unsafe.Pointer(value)) == 0 {
+		if knobs.ReadEntry(addr(value)) == 0 {
 			return "a live object lost its entry"
 		}
 	}
@@ -208,10 +207,10 @@ func exerciseReuse(disabled bool) string {
 	for i := 0; i < cap(allocations); i++ {
 		value := new([64]byte)
 		allocations = append(allocations, value)
-		address := uintptr(unsafe.Pointer(value))
+		address := pointerAddress(value)
 		if dead[address] {
 			reused = address
-			entry = knobs.ReadEntry(unsafe.Pointer(value))
+			entry = knobs.ReadEntry(addr(value))
 			break
 		}
 	}

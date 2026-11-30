@@ -9,7 +9,6 @@ import (
 	"runtime"
 	"sync"
 	"sync/atomic"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -19,7 +18,7 @@ func makeTaintedGarbage(origin heapranges.Origin) bool {
 	values := make([]*[256]byte, 128)
 	for i := range values {
 		values[i] = new([256]byte)
-		if !heapranges.Set(unsafe.Pointer(values[i]), 1, origin, heapranges.Immutable) {
+		if !heapranges.Set(addr(values[i]), 1, origin, heapranges.Immutable) {
 			return false
 		}
 	}
@@ -43,7 +42,7 @@ func exerciseConcurrentSweep() bool {
 		go func() {
 			defer workers.Done()
 			source, dest := new([65536]byte), new([65536]byte)
-			sp, dp := unsafe.Pointer(source), unsafe.Pointer(dest)
+			sp, dp := addr(source), addr(dest)
 			if knobs.ReadEntry(sp) != 0 || knobs.ReadEntry(dp) != 0 {
 				failed.Store(true)
 				return

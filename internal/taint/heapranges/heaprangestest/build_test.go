@@ -75,7 +75,7 @@ func nestedProgram(t *testing.T, name, failure string) string {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
 		tool := build.Tool()
-		output, err := exec.CommandContext(ctx, "go", "tool", "-n", tool).CombinedOutput()
+		output, err := toolCommand(ctx, "go", "tool", "-n", tool).CombinedOutput()
 		if err != nil {
 			entry.err = fmt.Errorf("find %s: %w: %s", tool, err, output)
 			return
@@ -98,9 +98,9 @@ func nestedProgram(t *testing.T, name, failure string) string {
 			args = append(args, "-ldflags=-X=github.com/DataDog/dd-iast-go/internal/taint/heapranges.probeFailure="+failure)
 		}
 		args = append(args, "-o", entry.path, "./internal/"+name)
-		cmd := exec.CommandContext(ctx, strings.TrimSpace(string(output)), args...)
+		cmd := toolCommand(ctx, strings.TrimSpace(string(output)), args...)
 		cache := filepath.Join(dir, "cache")
-		if err := os.Mkdir(cache, 0755); err != nil {
+		if err := os.MkdirAll(cache, 0o750); err != nil {
 			entry.err = err
 			return
 		}
@@ -150,7 +150,7 @@ func TestNestedCodegenBuild(t *testing.T) {
 		t.Skip("requires a woven build")
 	}
 	program := nestedProgram(t, "codegenprog", "")
-	if output, err := exec.Command(program).CombinedOutput(); err != nil {
+	if output, err := initCommand(context.Background(), program).CombinedOutput(); err != nil {
 		t.Fatalf("run codegen program: %v: %s", err, output)
 	}
 }

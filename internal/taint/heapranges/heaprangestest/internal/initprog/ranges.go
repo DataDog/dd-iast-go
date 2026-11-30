@@ -8,7 +8,6 @@ package main
 import (
 	"fmt"
 	"math"
-	"math/rand"
 	"os"
 	"runtime"
 	"runtime/debug"
@@ -39,14 +38,14 @@ func makeRangeChain(count int, exposed bool, contiguous bool) (uint32, []heapran
 		}
 		for j := 0; j < 4 && group*4+j < count; j++ {
 			i := group*4 + j
-			off, length := uint32(2+i*4), uint32(2)
+			off, length := u32(2+i*4), uint32(2)
 			origin := uint64(1) | uint64(i)<<46
 			snapshot := uint32(0)
 			if exposed {
-				off, length = uint32(i*1026), 1025
+				off, length = u32(i*1026), 1025
 			}
 			if contiguous {
-				off, length, origin, snapshot = uint32(i*4), 4, 1, uint32(i*8)
+				off, length, origin, snapshot = u32(i*4), 4, 1, u32(i*8)
 			}
 			if !knobs.RecordRange(entry, uint32(j), off, length, origin, 3, 0, snapshot) {
 				return 0, nil
@@ -70,13 +69,14 @@ func exerciseRanges(scenario string) bool {
 		return false
 	}
 	value := new([131072]byte)
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	knobs.SetGate(1)
-	defer func() { knobs.SetGate(0); runtime.KeepAlive(value) }()
+	defer func() { knobs.SetGate(0); runtime.KeepAlive(value); runtime.KeepAlive(rangeSink) }()
 
 	if scenario == "clean" {
 		var stack [64]byte
-		if len(heapranges.Ranges(p, 32, nil)) != 0 || len(heapranges.Ranges(unsafe.Pointer(&stack[0]), 64, nil)) != 0 ||
+		if len(heapranges.Ranges(p, 32, nil)) != 0 ||
+			len(heapranges.Ranges(unsafe.Pointer(&stack[0]), 64, nil)) != 0 || //nolint:gosec // The test checks a stack address without changing its lifetime.
 			!knobs.CompareEntry(p, 0, ^uint32(1)) || len(heapranges.Ranges(p, 32, nil)) != 0 ||
 			!knobs.CompareEntry(p, ^uint32(1), 0) {
 			return false
@@ -187,10 +187,10 @@ func exerciseRanges(scenario string) bool {
 		return len(got) == heapranges.MaxRanges && got[64].Origin == 0 && got[64].Marks == 0 &&
 			testing.AllocsPerRun(50, func() { rangeSink = heapranges.Ranges(p, 65536+128, buf[:0]) }) == 0
 	case "model":
-		random := rand.New(rand.NewSource(71829))
+		random := modelRand(71829)
 		for trial := 0; trial < 200; trial++ {
-			start := uint32(random.Intn(257))
-			end := start + uint32(random.Intn(int(257-start)))
+			start := u32(random.Intn(257))
+			end := start + u32(random.Intn(int(257-start)))
 			var expected []heapranges.Range
 			for _, r := range want {
 				if start == end {

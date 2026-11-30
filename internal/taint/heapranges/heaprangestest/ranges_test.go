@@ -9,7 +9,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"os/exec"
 	"runtime"
 	"testing"
 	"time"
@@ -37,7 +36,7 @@ func TestRangesReturnsEveryRange(t *testing.T) {
 		t.Run(scenario, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			cmd := exec.CommandContext(ctx, program, "ranges", scenario)
+			cmd := initCommand(ctx, program, "ranges", scenario)
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
 			output, err := runInit(t, cmd)

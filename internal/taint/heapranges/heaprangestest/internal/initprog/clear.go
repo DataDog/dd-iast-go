@@ -30,7 +30,7 @@ func exerciseClear() bool {
 	knobs.SetGate(1)
 	defer knobs.SetGate(0)
 	value := new([65536]byte)
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	entry, original := makeRangeChain(5, false, false)
 	if entry == 0 || !knobs.CompareEntry(p, 0, entry) {
 		return false

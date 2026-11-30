@@ -6,9 +6,9 @@
 package heaprangestest
 
 import (
+	"context"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"runtime"
 	"strings"
 	"testing"
@@ -33,7 +33,7 @@ func testOperations(t *testing.T, scenario string) {
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "67108864")
 	t.Setenv("GOMAXPROCS", "2")
-	output, err := runInit(t, exec.Command(initProgram(t), scenario))
+	output, err := runInit(t, initCommand(context.Background(), initProgram(t), scenario))
 	if err != nil {
 		t.Fatalf("init program: %v", err)
 	}

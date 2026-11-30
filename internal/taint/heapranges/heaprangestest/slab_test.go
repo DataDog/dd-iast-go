@@ -6,8 +6,8 @@
 package heaprangestest
 
 import (
+	"context"
 	"encoding/json"
-	"os/exec"
 	"reflect"
 	"runtime"
 	"testing"
@@ -33,7 +33,7 @@ func TestSlabMappingAndAccounting(t *testing.T) {
 		accounted bool
 	}{{"slab", true}, {"slab-negative", false}} {
 		t.Run(tc.scenario, func(t *testing.T) {
-			output, err := runInit(t, exec.Command(program, tc.scenario))
+			output, err := runInit(t, initCommand(context.Background(), program, tc.scenario))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}

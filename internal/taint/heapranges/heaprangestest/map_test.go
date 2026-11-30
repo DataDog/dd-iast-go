@@ -8,7 +8,6 @@ package heaprangestest
 import (
 	"context"
 	"encoding/json"
-	"os/exec"
 	"runtime"
 	"testing"
 	"time"
@@ -39,7 +38,7 @@ func TestMapContract(t *testing.T) {
 		t.Run(scenario, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			output, err := runInit(t, exec.CommandContext(ctx, program, "mapping", scenario))
+			output, err := runInit(t, initCommand(ctx, program, "mapping", scenario))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}
