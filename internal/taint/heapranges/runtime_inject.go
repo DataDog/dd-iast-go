@@ -2323,7 +2323,7 @@ func ddiastTestStoreSnapshot(slot uint32, generation uint64, data ddheapunsafe.P
 
 //go:linkname ddiastRetireSnapshot github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenRetireSnapshot
 func ddiastRetireSnapshot(slot uint32, generation uint64) bool {
-	if slot >= uint32(len(ddiastSnapshotAreas)) || generation == 0 || generation > ddiastOriginGenerationMask {
+	if slot >= uint32(len(ddiastSnapshotAreas)) || generation == 0 || generation > ddiastOriginGenerationMask || ddiastOwnerLive(slot, generation) {
 		return false
 	}
 	mp, processor := ddiastEnter()

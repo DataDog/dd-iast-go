@@ -43,6 +43,8 @@ adjustments to the feature PR:
 
 ### 0.0 Changes in v4 (answers to the third critic round)
 
+Review fixes: start the worker only after the gate is Live; refuse snapshot retirement while its owner is live; verify the experiment toolchain path; filter drift checks by the receiver type.
+
 Implementation adjustment: test-only fixture span for the sweep benchmark; the scan check lists inputs shorter than 8 lines, and fails for any other unread input.
 
 Implementation adjustment: lint findings are fixed in code, or suppressed line by line in a few helpers; `.golangci.yml` is unchanged.
@@ -305,8 +307,8 @@ At most 64 stored ranges plus one split at the snapshot scan budget gives
      budget: `Q × 16 KiB ≤ limit / 4`, and the budget is at least 1 slab.
      Examples: 1 MiB limit → 1 slab; 64 MiB limit and `GOMAXPROCS=128` →
      3 slabs. Then it allocates the `Q` queues, for the P indexes `0` to
-     `Q − 1`. Only then does the background goroutine start, and it keeps up
-     to 2 more slabs ready.
+     `Q − 1`. The background goroutine starts only after the gate is Live,
+     and keeps up to 2 more slabs ready.
    - The background goroutine checks on each period for a `GOMAXPROCS`
      change, and adds queues within the same cap. A P with no queue, and an
      operation with no P, count as lost capacity. The entry is still
@@ -338,7 +340,8 @@ At most 64 stored ranges plus one split at the snapshot scan budget gives
    per owner slot, with the generation), `AttachSnapshotArea(slot, gen)` and
    `RetireSnapshotArea(slot, gen)` (retired like a record chain), and the
    comparison of the requested slice in `Ranges` and `Copy`. `AttachSnapshotArea`
-   needs a live owner; `EndOwner` retires its area. The tests use a test owner
+   needs a live owner; `RetireSnapshotArea` refuses a live owner, and `EndOwner`
+   retires its area. The tests use a test owner
    slot and generation. The A/A or C/C switch is an internal variable of
    `heapranges` (default A/A), changed only by a test knob.
 
@@ -560,8 +563,7 @@ When the segments end before `dstLen`, or `Map` stops early, the bytes **from th
        variables); the platform is not supported (GOOS, GOARCH,
        `asanenabled`, `msanenabled`); no allocator exists (`slab_other.go`);
        the init slabs cannot be mapped; the queues cannot be allocated.
-    3. Else: map the init slabs and allocate the queues (item 6), then start
-       the background goroutine.
+    3. Else: map the init slabs and allocate the queues (item 6).
     4. Run the self-test in **probe mode**, under a `recover`. Probe mode is
        a runtime-side pair of words: the base and the end of the probe
        object. While they are set, a `Set` **inside that range** succeeds
@@ -576,7 +578,8 @@ When the segments end before `dstLen`, or `Map` stops early, the bytes **from th
        other hook does work, and the clear hooks do nothing.
     5. All probes pass: `CAS(0 → 1)` (Live). This is the same end state as
        "the first successful `Set` makes the gate Live" [ref: design 1.2.5]:
-       the gate is Live from the end of init.
+       the gate is Live from the end of init. Start the background goroutine
+       only after this transition.
     6. A probe fails, or the self-test panics (the `recover` catches it):
        `CAS(0 → 2)` (Off), keep the name of the probe (or "panic") for the
        log line, add 1 to a telemetry counter. The application starts

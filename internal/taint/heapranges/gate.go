@@ -54,7 +54,6 @@ func initializeGate() string {
 	if !ok {
 		return "slab initialization failed"
 	}
-	go worker.run()
 	if reason := runProbe(); reason != "" {
 		telemetry.HeapTaintProbeFailures.Add(1)
 		return reason
@@ -62,6 +61,7 @@ func initializeGate() string {
 	if !runtimeGateCAS(0, 1) {
 		return "gate transition failed"
 	}
+	go worker.run()
 	return ""
 }
 

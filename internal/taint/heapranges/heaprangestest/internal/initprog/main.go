@@ -109,7 +109,7 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "concurrent-neighbours" {
 		result.OperationsOK = exerciseConcurrentNeighbours()
 	}
-	if len(os.Args) > 1 && os.Args[1] == "platform" {
+	if len(os.Args) > 1 && (os.Args[1] == "platform" || os.Args[1] == "probe-worker") {
 		result.PlatformHook = knobs.PlatformSupported != nil
 		result.StatsHook = knobs.InitialWorkerStats != nil
 		if result.PlatformHook {
@@ -124,6 +124,9 @@ func main() {
 		}
 		result.SetValid = heapranges.Set(addr(platformObject), 64, setOrigin(3, 5, 1), heapranges.Immutable)
 		runtime.KeepAlive(platformObject)
+		if os.Args[1] == "probe-worker" {
+			result.ReuseError = exerciseFailedProbeWorker(result.Mapped)
+		}
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "slab" || os.Args[1] == "slab-negative") && knobs.MapSlab != nil {
 		debug.SetGCPercent(-1)
