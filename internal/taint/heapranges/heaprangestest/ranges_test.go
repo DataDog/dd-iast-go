@@ -40,7 +40,7 @@ func TestRangesReturnsEveryRange(t *testing.T) {
 			cmd := exec.CommandContext(ctx, program, "ranges", scenario)
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
-			output, err := cmd.Output()
+			output, err := runInit(t, cmd)
 			if err != nil {
 				t.Fatalf("init program: %v: %s", err, &stderr)
 			}

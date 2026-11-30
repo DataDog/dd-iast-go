@@ -7,10 +7,12 @@ package heaprangestest
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -21,11 +23,15 @@ import (
 )
 
 var (
-	binaryDir    string
-	initOnce     sync.Once
-	initBinary   string
-	initBuildErr error
+	binaryDir string
+	builds    sync.Map
 )
+
+type programBuild struct {
+	once sync.Once
+	path string
+	err  error
+}
 
 func TestMain(m *testing.M) {
 	var err error
@@ -57,45 +63,110 @@ func buildSettings() map[string]string {
 
 func initProgram(t *testing.T) string {
 	t.Helper()
-	initOnce.Do(func() {
+	return nestedProgram(t, "initprog", "")
+}
+
+func nestedProgram(t *testing.T, name, failure string) string {
+	t.Helper()
+	key := name + ":" + failure
+	value, _ := builds.LoadOrStore(key, &programBuild{})
+	entry := value.(*programBuild)
+	entry.once.Do(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
 		tool := build.Tool()
 		output, err := exec.CommandContext(ctx, "go", "tool", "-n", tool).CombinedOutput()
 		if err != nil {
-			initBuildErr = fmt.Errorf("find %s: %w: %s", tool, err, output)
+			entry.err = fmt.Errorf("find %s: %w: %s", tool, err, output)
 			return
 		}
-		initBinary = filepath.Join(binaryDir, "initprog")
+		dir, err := os.MkdirTemp(binaryDir, "nested-")
+		if err != nil {
+			entry.err = err
+			return
+		}
+		entry.path = filepath.Join(dir, name)
 		args := []string{"go", "build"}
-		for _, flag := range []string{"-race", "-asan", "-msan"} {
-			if buildSettings()[flag] == "true" {
-				args = append(args, flag)
+		if name == "initprog" {
+			for _, flag := range []string{"-race", "-asan", "-msan"} {
+				if buildSettings()[flag] == "true" {
+					args = append(args, flag)
+				}
 			}
 		}
-		args = append(args, "-o", initBinary, "./internal/initprog")
+		if failure != "" {
+			args = append(args, "-ldflags=-X=github.com/DataDog/dd-iast-go/internal/taint/heapranges.probeFailure="+failure)
+		}
+		args = append(args, "-o", entry.path, "./internal/"+name)
 		cmd := exec.CommandContext(ctx, strings.TrimSpace(string(output)), args...)
-		cache := filepath.Join(binaryDir, "cache")
+		cache := filepath.Join(dir, "cache")
 		if err := os.Mkdir(cache, 0755); err != nil {
-			initBuildErr = err
+			entry.err = err
 			return
 		}
 		cmd.Env = append(os.Environ(), "GOCACHE="+cache)
 		if tool == build.ToolOtelc {
-			work, err := os.MkdirTemp(binaryDir, "otelc-")
+			work, err := os.MkdirTemp(dir, "otelc-")
 			if err != nil {
-				initBuildErr = err
+				entry.err = err
 				return
 			}
 			cmd.Env = append(cmd.Env, "OTELC_WORK_DIR="+work)
 		}
 		output, err = cmd.CombinedOutput()
 		if err != nil {
-			initBuildErr = fmt.Errorf("build init program (timeout 5m): %w: %s", err, output)
+			entry.err = fmt.Errorf("build %s (timeout 5m): %w: %s", key, err, output)
 		}
 	})
-	if initBuildErr != nil {
-		t.Fatal(initBuildErr)
+	if entry.err != nil {
+		t.Fatal(entry.err)
 	}
-	return initBinary
+	return entry.path
+}
+
+func checkBuildSettings(output []byte, want map[string]string) error {
+	var result struct {
+		Settings map[string]string `json:"settings"`
+	}
+	if err := json.Unmarshal(output, &result); err != nil {
+		return fmt.Errorf("parse init program settings: %w", err)
+	}
+	if !reflect.DeepEqual(result.Settings, want) {
+		return fmt.Errorf("init program settings = %v, want %v", result.Settings, want)
+	}
+	return nil
+}
+
+func TestNestedCodegenBuild(t *testing.T) {
+	if !build.Instrumented() {
+		t.Skip("requires a woven build")
+	}
+	program := nestedProgram(t, "codegenprog", "")
+	if output, err := exec.Command(program).CombinedOutput(); err != nil {
+		t.Fatalf("run codegen program: %v: %s", err, output)
+	}
+}
+
+func TestNestedBuildSettings(t *testing.T) {
+	want := map[string]string{"-race": "true"}
+	if err := checkBuildSettings([]byte(`{"settings":{"-race":"true"}}`), want); err != nil {
+		t.Fatal(err)
+	}
+	for _, output := range []string{`{"settings":{}}`, `{}`, `invalid`} {
+		if err := checkBuildSettings([]byte(output), want); err == nil {
+			t.Fatalf("accepted settings %s", output)
+		}
+	}
+}
+
+func runInit(t *testing.T, cmd *exec.Cmd) ([]byte, error) {
+	t.Helper()
+	output, err := cmd.Output()
+	if err != nil {
+		return output, err
+	}
+	if err := checkBuildSettings(output, buildSettings()); err != nil {
+		t.Fatal(err)
+	}
+	return output, nil
 }

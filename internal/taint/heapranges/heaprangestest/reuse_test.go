@@ -172,7 +172,7 @@ func testReuse(t *testing.T, scenario, procs string, modes map[string]string) {
 			cmd := exec.CommandContext(ctx, program, scenario, mode)
 			var stderr bytes.Buffer
 			cmd.Stderr = &stderr
-			output, err := cmd.Output()
+			output, err := runInit(t, cmd)
 			if err != nil {
 				t.Fatalf("reuse program: %v: %s%s", err, output, stderr.String())
 			}

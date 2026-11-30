@@ -33,7 +33,7 @@ func TestSlabMappingAndAccounting(t *testing.T) {
 		accounted bool
 	}{{"slab", true}, {"slab-negative", false}} {
 		t.Run(tc.scenario, func(t *testing.T) {
-			output, err := exec.Command(program, tc.scenario).Output()
+			output, err := runInit(t, exec.Command(program, tc.scenario))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}
