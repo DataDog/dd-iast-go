@@ -13,10 +13,13 @@ import (
 	"runtime/debug"
 	"strconv"
 	"time"
+	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 )
+
+var platformObject *[64]byte
 
 func validQueues(count uint32) bool {
 	if knobs.QueueEntry == nil || knobs.SlabAddress == nil {
@@ -55,6 +58,9 @@ func main() {
 		Reason       string            `json:"reason"`
 		Settings     map[string]string `json:"settings"`
 		Mapped       uint64            `json:"mapped"`
+		PlatformHook bool              `json:"platform_hook"`
+		PlatformOK   bool              `json:"platform_ok"`
+		StatsHook    bool              `json:"stats_hook"`
 		OtherSys     uint64            `json:"other_sys"`
 		OtherBefore  uint64            `json:"other_before"`
 		MapOK        bool              `json:"map_ok"`
@@ -84,6 +90,22 @@ func main() {
 	}
 	if knobs.OffReason != nil {
 		result.Reason = knobs.OffReason()
+	}
+	if len(os.Args) > 1 && os.Args[1] == "platform" {
+		result.PlatformHook = knobs.PlatformSupported != nil
+		result.StatsHook = knobs.InitialWorkerStats != nil
+		if result.PlatformHook {
+			result.PlatformOK = knobs.PlatformSupported()
+		}
+		if result.StatsHook {
+			_, result.Mapped = knobs.InitialWorkerStats()
+		}
+		platformObject = new([64]byte)
+		if result.Enabled {
+			heapranges.StartOwner(3, 5)
+		}
+		result.SetValid = heapranges.Set(unsafe.Pointer(platformObject), 64, setOrigin(3, 5, 1), heapranges.Immutable)
+		runtime.KeepAlive(platformObject)
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "slab" || os.Args[1] == "slab-negative") && knobs.MapSlab != nil {
 		debug.SetGCPercent(-1)
