@@ -284,6 +284,19 @@ func testRecordDrops() uint64
 //go:linkname testRecordCounts
 func testRecordCounts() (uint64, uint64, uint64)
 
+//go:linkname testSweepFixtureReset
+func testSweepFixtureReset() bool
+
+//go:linkname testSweepFixtureRun
+func testSweepFixtureRun()
+
+//go:linkname testSweepFixtureEntries
+//go:noescape
+func testSweepFixtureEntries(*[1024]uint32) uint64
+
+//go:linkname testRetireTotals
+func testRetireTotals() (uint64, uint64)
+
 //go:linkname testTableBase
 func testTableBase(uint32) uint64
 
@@ -422,6 +435,10 @@ var _ = func() bool {
 	ddheapknobs.ReadEntry = testReadEntry
 	ddheapknobs.RecordDrops = testRecordDrops
 	ddheapknobs.RecordCounts = testRecordCounts
+	ddheapknobs.SweepFixtureReset = testSweepFixtureReset
+	ddheapknobs.SweepFixtureRun = testSweepFixtureRun
+	ddheapknobs.SweepFixtureEntries = testSweepFixtureEntries
+	ddheapknobs.RetireTotals = testRetireTotals
 	ddheapknobs.SpanState = testSpanState
 	ddheapknobs.ManualSpan = testManualSpan
 	ddheapknobs.FreeManualSpan = testFreeManualSpan

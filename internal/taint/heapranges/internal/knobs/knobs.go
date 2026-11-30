@@ -97,3 +97,10 @@ var (
 	ManualSpan         func() unsafe.Pointer
 	FreeManualSpan     func(unsafe.Pointer)
 )
+
+var (
+	SweepFixtureReset   func() bool
+	SweepFixtureRun     func()
+	SweepFixtureEntries func(*[1024]uint32) uint64
+	RetireTotals        func() (uint64, uint64)
+)
