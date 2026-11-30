@@ -157,7 +157,7 @@ func TestOrphanEnabledTagMatchesAdmission(t *testing.T) {
 			if got := executed.Load(); got != test.wantReport {
 				t.Errorf("executed reports = %d, want %d", got, test.wantReport)
 			}
-			if got := vulnerabilityCount(t, finished[0].Tag(spans.SpanTagJson)); got != int(test.wantReport) {
+			if got := vulnerabilityCount(t, finished[0].Tag(spans.SpanTagJson)); got != int(test.wantReport) { //nolint:gosec // wantReport is 0 or 1.
 				t.Errorf("findings = %d, want %d", got, test.wantReport)
 			}
 		})
