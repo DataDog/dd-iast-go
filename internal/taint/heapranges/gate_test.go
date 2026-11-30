@@ -8,7 +8,6 @@ package heapranges
 import (
 	"encoding/json"
 	"os"
-	"os/exec"
 	"testing"
 )
 
@@ -35,7 +34,7 @@ func TestGateOffByEnvironment(t *testing.T) {
 			t.Setenv(envVarIASTEnabled, tc.iast)
 			t.Setenv(EnvVarTrackingEnabled, tc.tracking)
 			t.Setenv(EnvVarMemoryLimit, tc.limit)
-			cmd := exec.Command(os.Args[0], "-test.run=^TestGateOffByEnvironment$")
+			cmd := testCommand(os.Args[0], "-test.run=^TestGateOffByEnvironment$")
 			output, err := cmd.Output()
 			if err != nil {
 				t.Fatalf("helper: %v", err)

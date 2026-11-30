@@ -23,7 +23,7 @@ func exerciseSetCopyClear() bool {
 		return false
 	}
 	operationObjects = []*[64]byte{new([64]byte), new([64]byte)}
-	source, target := unsafe.Pointer(operationObjects[0]), unsafe.Pointer(operationObjects[1])
+	source, target := addr(operationObjects[0]), addr(operationObjects[1])
 	origin := setOrigin(3, 5, 1)
 	if heapranges.Any(source, 64) || heapranges.Any(target, 64) || !heapranges.Set(unsafe.Add(source, 8), 16, origin, heapranges.Immutable) {
 		return false
@@ -56,7 +56,7 @@ func exerciseConcurrentNeighbours() bool {
 	for i := range operationObjects {
 		object := new([64]byte)
 		operationObjects[i] = object
-		span := knobs.SpanIdentity(unsafe.Pointer(object))
+		span := knobs.SpanIdentity(addr(object))
 		if other := bySpan[span]; span != 0 && other != nil {
 			neighbours = [2]*[64]byte{other, object}
 			break
@@ -73,8 +73,8 @@ func exerciseConcurrentNeighbours() bool {
 		wg.Add(1)
 		go func(index int) {
 			defer wg.Done()
-			p := unsafe.Pointer(neighbours[index])
-			origin := setOrigin(3, 5, uint64(index+1))
+			p := addr(neighbours[index])
+			origin := setOrigin(3, 5, u64(index+1))
 			var buf [heapranges.MaxRanges]heapranges.Range
 			<-start
 			for range 100 {

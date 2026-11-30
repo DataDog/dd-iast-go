@@ -10,7 +10,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"strconv"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -30,12 +29,12 @@ func exerciseLargeReuse() string {
 	n := uint64(1)
 	n <<= 32
 	value := make([]byte, int(n))
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	if uint64(knobs.HeapSpanSize(p)) < n {
 		return "oversized allocation is not a heap object"
 	}
 	small := new([65536]byte)
-	q := unsafe.Pointer(small)
+	q := addr(small)
 	if !heapranges.Set(q, 1, 1, heapranges.Immutable) {
 		return "could not label the control object"
 	}

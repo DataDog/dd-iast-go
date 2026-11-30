@@ -8,7 +8,6 @@ package heaprangestest
 import (
 	"context"
 	"encoding/json"
-	"os/exec"
 	"reflect"
 	"runtime"
 	"testing"
@@ -34,7 +33,7 @@ func TestEntryTableBinding(t *testing.T) {
 	t.Setenv("GOMAXPROCS", "2")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	output, err := runInit(t, exec.CommandContext(ctx, program, "table"))
+	output, err := runInit(t, initCommand(ctx, program, "table"))
 	if err != nil {
 		t.Fatalf("init program: %v", err)
 	}
@@ -62,7 +61,7 @@ func TestHeapClassifier(t *testing.T) {
 	}
 	classifierHeap = new([2048]byte)
 	t.Cleanup(func() { classifierHeap = nil })
-	pointer := unsafe.Pointer(&classifierHeap[0])
+	pointer := addr(&classifierHeap[0])
 	offset, size, index, ok := knobs.Classify(pointer, 2048)
 	if !ok || size < 2048 || offset > size-2048 {
 		t.Fatalf("heap classification = offset %d size %d index %d ok %t", offset, size, index, ok)
@@ -77,7 +76,7 @@ func TestHeapClassifier(t *testing.T) {
 		n    uintptr
 	}{
 		{"nil", nil, 1},
-		{"static", unsafe.Pointer(&classifierStatic[0]), 1},
+		{"static", addr(&classifierStatic[0]), 1},
 		{"zero length", pointer, 0},
 		{"cross slot", pointer, size - offset + 1},
 		{"overflow", pointer, ^uintptr(0)},

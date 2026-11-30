@@ -20,6 +20,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -191,8 +192,18 @@ func runtimeGoldenPath(version string) (string, error) {
 	return filepath.Join("testdata", "runtime-"+minor+".golden"), nil
 }
 
+var runtimeGOROOT = sync.OnceValues(func() (string, error) {
+	output, err := testCommand("go", "env", "GOROOT").Output()
+	return strings.TrimSpace(string(output)), err
+})
+
 func compareRuntimeGolden(path string, records []string) error {
-	want, err := os.ReadFile(path)
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	want, err := root.ReadFile(filepath.Base(path))
 	if err != nil {
 		return err
 	}
@@ -213,10 +224,24 @@ func changedRuntimeSnapshot(t *testing.T, file, old, replacement string) []strin
 	t.Helper()
 	root := t.TempDir()
 	dir := filepath.Join(root, "src", "runtime")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	paths, err := filepath.Glob(filepath.Join(runtime.GOROOT(), "src", "runtime", "*.go"))
+	goroot, err := runtimeGOROOT()
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := os.OpenRoot(goroot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = source.Close() }()
+	destination, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = destination.Close() }()
+	paths, err := filepath.Glob(filepath.Join(goroot, "src", "runtime", "*.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +250,7 @@ func changedRuntimeSnapshot(t *testing.T, file, old, replacement string) []strin
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		data, err := os.ReadFile(path)
+		data, err := source.ReadFile(filepath.Join("src", "runtime", filepath.Base(path)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -236,7 +261,7 @@ func changedRuntimeSnapshot(t *testing.T, file, old, replacement string) []strin
 			data = bytes.Replace(data, []byte(old), []byte(replacement), 1)
 			changed = true
 		}
-		if err := os.WriteFile(filepath.Join(dir, filepath.Base(path)), data, 0o644); err != nil {
+		if err := destination.WriteFile(filepath.Base(path), data, 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -264,15 +289,24 @@ func TestRuntimeDrift(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	records, err := runtimeSnapshot(runtime.GOROOT())
+	goroot, err := runtimeGOROOT()
+	if err != nil {
+		t.Fatal(err)
+	}
+	records, err := runtimeSnapshot(goroot)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if *updateRuntimeGolden {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(strings.Join(records, "\n")+"\n"), 0o644); err != nil {
+		root, err := os.OpenRoot(filepath.Dir(path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = root.Close() }()
+		if err := root.WriteFile(filepath.Base(path), []byte(strings.Join(records, "\n")+"\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}

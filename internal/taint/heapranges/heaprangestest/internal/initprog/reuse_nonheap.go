@@ -20,7 +20,7 @@ var nonHeapStatic [128]byte
 //go:noinline
 func cleanStackReads() bool {
 	var value [128]byte
-	p := unsafe.Pointer(&value[0])
+	p := unsafe.Pointer(&value[0]) //nolint:gosec // The test needs a stack address without changing its lifetime.
 	if heapranges.Set(p, 1, 1, heapranges.Immutable) || heapranges.MayHaveTaint(p, 1) || heapranges.Any(p, 1) || len(heapranges.Ranges(p, 1, nil)) != 0 {
 		return false
 	}
@@ -38,7 +38,7 @@ func exerciseNonHeap() string {
 	knobs.SetGate(1)
 	defer knobs.SetGate(0)
 	before := knobs.TablesCreated()
-	static := unsafe.Pointer(&nonHeapStatic[0])
+	static := unsafe.Pointer(&nonHeapStatic[0]) //nolint:gosec // The test needs the address of a static object.
 	if heapranges.Set(static, 1, 1, heapranges.Immutable) || heapranges.MayHaveTaint(static, 1) || heapranges.Any(static, 1) || len(heapranges.Ranges(static, 1, nil)) != 0 {
 		return "static memory was tainted"
 	}

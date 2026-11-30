@@ -12,7 +12,6 @@ import (
 	"math"
 	"runtime"
 	"runtime/debug"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -29,7 +28,7 @@ func exerciseArenaReuse() string {
 	a := arena.NewArena()
 	defer a.Free()
 	value := arena.MakeSlice[byte](a, 256, 256)
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	before := knobs.TablesCreated()
 	if heapranges.Set(p, 1, 1, heapranges.Immutable) || heapranges.MayHaveTaint(p, 1) || heapranges.Any(p, 1) || len(heapranges.Ranges(p, 1, nil)) != 0 {
 		return "arena memory was tainted"

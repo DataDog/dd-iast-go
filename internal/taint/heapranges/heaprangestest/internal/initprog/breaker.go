@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"runtime"
 	"time"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
@@ -53,10 +52,10 @@ func exerciseBreaker(mode string) string {
 			return "invariant hooks unavailable"
 		}
 		first, second := new([256]byte), new([2048]byte)
-		if !heapranges.Set(unsafe.Pointer(first), 256, 1, heapranges.Immutable) || !knobs.CloneSpanTable(unsafe.Pointer(second), unsafe.Pointer(first)) {
+		if !heapranges.Set(addr(first), 256, 1, heapranges.Immutable) || !knobs.CloneSpanTable(addr(second), addr(first)) {
 			return "could not prepare mismatched span table"
 		}
-		_, _, ok := knobs.PoisonEntry(unsafe.Pointer(second))
+		_, _, ok := knobs.PoisonEntry(addr(second))
 		runtime.KeepAlive(first)
 		runtime.KeepAlive(second)
 		if ok {
@@ -74,7 +73,7 @@ func exerciseBreaker(mode string) string {
 	}
 	heapranges.Trip("again")
 	value := new([64]byte)
-	set := heapranges.Set(unsafe.Pointer(value), 64, 1, heapranges.Immutable)
+	set := heapranges.Set(addr(value), 64, 1, heapranges.Immutable)
 	if knobs.Gate() != 3 || telemetry.HeapTaintTrips.Load() != 1 || set {
 		return fmt.Sprintf("second trip: gate=%d trips=%d set=%v", knobs.Gate(), telemetry.HeapTaintTrips.Load(), set)
 	}

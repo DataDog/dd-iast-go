@@ -7,7 +7,6 @@ package main
 
 import (
 	"runtime"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 )
@@ -32,7 +31,7 @@ func createTableSpans() (map[uintptr]uint64, string) {
 	for i := 0; i < cap(values); i++ {
 		value := new([256]byte)
 		values = append(values, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		if !knobs.CompareEntry(p, 0, ^uint32(1)) {
 			return nil, "could not mark small object"
 		}
@@ -52,7 +51,7 @@ func findTableOnLargeSpan(spans map[uintptr]uint64) (map[uintptr]uint64, string)
 	for i := 0; i < cap(values); i++ {
 		value := new([32768]byte)
 		values = append(values, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		id := knobs.SpanIdentity(p)
 		table, exists := spans[id]
 		if !exists {
@@ -79,7 +78,7 @@ func findTableOnSmallSpan(spans map[uintptr]uint64) string {
 	for i := 0; i < cap(values); i++ {
 		value := new([256]byte)
 		values = append(values, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		table, exists := spans[knobs.SpanIdentity(p)]
 		if !exists {
 			continue
@@ -104,7 +103,7 @@ func createInlineSpans() (map[uintptr]bool, string) {
 	for i := 0; i < cap(values); i++ {
 		value := new([65536]byte)
 		values = append(values, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		id := knobs.SpanIdentity(p)
 		if id == 0 || !knobs.CompareEntry(p, 0, ^uint32(1)) || knobs.SpanState(p)&63 != 2 {
 			return nil, "large object did not use an inline entry"
@@ -120,7 +119,7 @@ func findInlineOnSmallSpan(spans map[uintptr]bool) string {
 	for i := 0; i < cap(values); i++ {
 		value := new([256]byte)
 		values = append(values, value)
-		p := unsafe.Pointer(value)
+		p := addr(value)
 		if !spans[knobs.SpanIdentity(p)] {
 			continue
 		}

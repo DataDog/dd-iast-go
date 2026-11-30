@@ -74,7 +74,7 @@ func runProbe() (reason string) {
 		}
 	}()
 	probeObject = new([64]byte)
-	p := unsafe.Pointer(probeObject)
+	p := unsafe.Pointer(probeObject) //nolint:gosec // The probe object remains live while the runtime checks it.
 	runtimeProbe(p, 64)
 	if probeFailure == "panic" {
 		panic("probe")

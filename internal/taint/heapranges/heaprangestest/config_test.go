@@ -6,9 +6,9 @@
 package heaprangestest
 
 import (
+	"context"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"reflect"
 	"runtime"
 	"testing"
@@ -26,7 +26,7 @@ func TestOffOnUnsupportedPlatforms(t *testing.T) {
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "2097152")
 	t.Setenv("GOMAXPROCS", "2")
-	output, err := runInit(t, exec.Command(initProgram(t), "platform"))
+	output, err := runInit(t, initCommand(context.Background(), initProgram(t), "platform"))
 	if err != nil {
 		t.Fatalf("init program: %v", err)
 	}
@@ -80,7 +80,7 @@ func TestGateOnAfterProbe(t *testing.T) {
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "1048576")
 	t.Setenv("GOMAXPROCS", "2")
-	output, err := runInit(t, exec.Command(program))
+	output, err := runInit(t, initCommand(context.Background(), program))
 	if err != nil {
 		t.Fatalf("init program: %v", err)
 	}
@@ -114,7 +114,7 @@ func TestGateOffWhenProbeFails(t *testing.T) {
 	for _, failure := range []string{"set", "may", "any", "ranges", "clear", "panic"} {
 		t.Run(failure, func(t *testing.T) {
 			program := nestedProgram(t, "initprog", failure)
-			output, err := runInit(t, exec.Command(program, "platform"))
+			output, err := runInit(t, initCommand(context.Background(), program, "platform"))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}
@@ -156,7 +156,7 @@ func TestGateOffByConfig(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			output, err := runInit(t, exec.Command(program))
+			output, err := runInit(t, initCommand(context.Background(), program))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}

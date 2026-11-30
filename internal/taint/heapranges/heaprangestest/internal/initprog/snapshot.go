@@ -33,7 +33,7 @@ func exerciseSnapshotBytes() bool {
 	for i := 0; i < 32; i++ {
 		value[i] = byte(i + 1)
 	}
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	const slot, generation = uint32(5), uint64(7)
 	if !heapranges.StartOwner(slot, generation) || !heapranges.AttachSnapshotArea(slot, generation) {
 		return false

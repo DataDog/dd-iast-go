@@ -57,7 +57,7 @@ func Ranges(p unsafe.Pointer, n uintptr, buf []Range) []Range {
 		return buf[:0]
 	}
 	var output [MaxRanges]Range
-	count := int(runtimeRanges(noescape(p), n, noescape(unsafe.Pointer(&output[0]))))
+	count := int(runtimeRanges(noescape(p), n, noescape(unsafe.Pointer(&output[0])))) //nolint:gosec // The runtime uses scratch space only during the call.
 	if count > cap(buf) {
 		buf = make([]Range, MaxRanges)
 	}

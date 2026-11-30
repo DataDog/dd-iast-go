@@ -449,9 +449,7 @@ var _ = func() bool {
 	runtimeReadySlabs = readySlabs
 	runtimeTakeRefill = takeRefill
 	runtimeAllocateUnits = allocateUnits
-	runtimeSlabAddress = slabAddress
 	runtimeSetQueue = setQueue
-	runtimeQueueEntry = queueEntry
 	runtimeEnabled = func() bool { return runtimeGate() == 1 }
 	return true
 }()
