@@ -53,6 +53,7 @@ aspects:
             	_ mSpanState                                      = mSpanInUse
             	_ mSpanState                                      = mSpanManual
             	_ uintptr                                         = pageSize
+            	_ func(*mspan) *gcBits                            = func(s *mspan) *gcBits { return s.gcmarkBits }
             	_ func(*mspan) int                                = (*mspan).countAlloc
             	_ func(*mcache, spanClass, uintptr)               = (*mcache).addReusableNoscan
             	_ bool                                            = runtimeFreegcEnabled
@@ -2724,6 +2725,94 @@ aspects:
             	releasem(mp)
             }
             
+            // The heap never owns this span, so its mark bits are independent of GC.
+            var (
+            	ddiastFixtureSpan    mspan
+            	ddiastFixtureMarks   [128]gcBits
+            	ddiastFixtureObjects [1024]uint64
+            	ddiastFixtureTable   uint32
+            )
+            
+            //go:linkname ddiastTestSweepFixtureReset github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSweepFixtureReset
+            func ddiastTestSweepFixtureReset() bool {
+            	if ddiastHeapGate.Load() != 1 {
+            		return false
+            	}
+            	for i := range ddiastRetireState {
+            		state := &ddiastRetireState[i]
+            		if state.producer.Load() != state.consumer.Load() {
+            			return false
+            		}
+            	}
+            	if ddiastFixtureTable == 0 {
+            		entry := ddiastAllocateUnits(65)
+            		if entry == 0 {
+            			return false
+            		}
+            		address := ddiastSlabAddress(entry)
+            		if address == 0 {
+            			return false
+            		}
+            		ddiastFixtureTable = entry
+            		ddiastFixtureSpan.nelems = 1024
+            		ddiastFixtureSpan.elemsize = 8
+            		ddiastFixtureSpan.startAddr = uintptr(ddheapunsafe.Pointer(&ddiastFixtureObjects[0]))
+            		ddiastFixtureSpan.gcmarkBits = &ddiastFixtureMarks[0]
+            		ddiastFixtureSpan.ddiastTaint.Store(uint64(address))
+            	}
+            	table := (*ddiastTable)(ddheapunsafe.Pointer(ddiastSlabAddress(ddiastFixtureTable)))
+            	for i := range table.entries {
+            		if table.entries[i].Load() != 0 {
+            			return false
+            		}
+            	}
+            	table.base.Store(uint64(ddiastFixtureSpan.base()))
+            	mp, processor := ddiastEnter()
+            	if mp == nil {
+            		return false
+            	}
+            	for i := range table.entries {
+            		entry := ddiastAllocateRecord(processor)
+            		if entry == 0 {
+            			ddiastLeave(mp, processor)
+            			return false
+            		}
+            		record := (*ddiastRecord)(ddheapunsafe.Pointer(ddiastSlabAddress(entry)))
+            		record.next.Store(0)
+            		record.count = 1
+            		record.kind = 0
+            		record.ranges[0] = ddiastRange{length: 1, origin: 1}
+            		table.entries[i].Store(entry)
+            	}
+            	ddiastLeave(mp, processor)
+            	return true
+            }
+            
+            //go:linkname ddiastTestSweepFixtureRun github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSweepFixtureRun
+            func ddiastTestSweepFixtureRun() { ddiastSweepTaint(&ddiastFixtureSpan) }
+            
+            //go:linkname ddiastTestSweepFixtureEntries github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSweepFixtureEntries
+            func ddiastTestSweepFixtureEntries(out *[1024]uint32) uint64 {
+            	if ddiastFixtureTable == 0 {
+            		return 0
+            	}
+            	table := (*ddiastTable)(ddheapunsafe.Pointer(ddiastSlabAddress(ddiastFixtureTable)))
+            	for i := range table.entries {
+            		out[i] = table.entries[i].Load()
+            	}
+            	return table.base.Load()
+            }
+            
+            //go:linkname ddiastTestRetireTotals github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRetireTotals
+            func ddiastTestRetireTotals() (retired, lost uint64) {
+            	lost = ddiastNoPLost.Load()
+            	for i := range ddiastRetireState {
+            		retired += uint64(ddiastRetireState[i].producer.Load())
+            		lost += ddiastRetireState[i].lost.Load()
+            	}
+            	return retired, lost
+            }
+            
             //go:linkname ddiastTestWatchReusable github.com/DataDog/dd-iast-go/internal/taint/heapranges.testWatchReusable
             func ddiastTestWatchReusable(on bool) {
             	if on {
@@ -3583,6 +3672,19 @@ aspects:
             //go:linkname testRecordCounts
             func testRecordCounts() (uint64, uint64, uint64)
             
+            //go:linkname testSweepFixtureReset
+            func testSweepFixtureReset() bool
+            
+            //go:linkname testSweepFixtureRun
+            func testSweepFixtureRun()
+            
+            //go:linkname testSweepFixtureEntries
+            //go:noescape
+            func testSweepFixtureEntries(*[1024]uint32) uint64
+            
+            //go:linkname testRetireTotals
+            func testRetireTotals() (uint64, uint64)
+            
             //go:linkname testTableBase
             func testTableBase(uint32) uint64
             
@@ -3721,6 +3823,10 @@ aspects:
             	ddheapknobs.ReadEntry = testReadEntry
             	ddheapknobs.RecordDrops = testRecordDrops
             	ddheapknobs.RecordCounts = testRecordCounts
+            	ddheapknobs.SweepFixtureReset = testSweepFixtureReset
+            	ddheapknobs.SweepFixtureRun = testSweepFixtureRun
+            	ddheapknobs.SweepFixtureEntries = testSweepFixtureEntries
+            	ddheapknobs.RetireTotals = testRetireTotals
             	ddheapknobs.SpanState = testSpanState
             	ddheapknobs.ManualSpan = testManualSpan
             	ddheapknobs.FreeManualSpan = testFreeManualSpan
