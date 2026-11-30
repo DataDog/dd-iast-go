@@ -75,7 +75,22 @@ func exerciseSnapshotBytes() bool {
 	if len(got) != 1 || got[0].Origin != 0 || got[0].Marks != 0 {
 		return false
 	}
-	if !heapranges.EndOwner(slot, generation) || !heapranges.StartOwner(slot, generation+1) || !heapranges.AttachSnapshotArea(slot, generation+1) {
+	value[15] ^= 1
+	if heapranges.RetireSnapshotArea(slot, generation) || heapranges.AttachSnapshotArea(slot, generation) {
+		return false
+	}
+	got = heapranges.Ranges(p, 16, buf[:0])
+	if len(got) != 1 || got[0].Origin != heapranges.Origin(origin) {
+		return false
+	}
+	if !heapranges.EndOwner(slot, generation) || heapranges.AttachSnapshotArea(slot, generation) {
+		return false
+	}
+	got = heapranges.Ranges(p, 16, buf[:0])
+	if len(got) != 1 || got[0].Origin != 0 || got[0].Marks != 0 {
+		return false
+	}
+	if !heapranges.StartOwner(slot, generation+1) || !heapranges.AttachSnapshotArea(slot, generation+1) {
 		return false
 	}
 	got = heapranges.Ranges(p, 8, buf[:0])

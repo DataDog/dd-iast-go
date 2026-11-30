@@ -109,12 +109,12 @@ func TestGateOffWhenProbeFails(t *testing.T) {
 	}
 	t.Setenv("DD_IAST_ENABLED", "true")
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
-	t.Setenv(heapranges.EnvVarMemoryLimit, "1048576")
+	t.Setenv(heapranges.EnvVarMemoryLimit, "4194304")
 	t.Setenv("GOMAXPROCS", "2")
 	for _, failure := range []string{"set", "may", "any", "ranges", "clear", "panic"} {
 		t.Run(failure, func(t *testing.T) {
 			program := nestedProgram(t, "initprog", failure)
-			output, err := runInit(t, initCommand(context.Background(), program, "platform"))
+			output, err := runInit(t, initCommand(context.Background(), program, "probe-worker"))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}
@@ -125,8 +125,9 @@ func TestGateOffWhenProbeFails(t *testing.T) {
 				GateCountOK bool   `json:"gate_count_ok"`
 				LiveCount   uint32 `json:"live_count"`
 				SetValid    bool   `json:"set_valid"`
+				ReuseError  string `json:"reuse_error"`
 			}
-			if err := json.Unmarshal(output, &got); err != nil || got.Enabled || got.Gate != 2 || got.Reason != "probe: "+failure || !got.GateCountOK || got.LiveCount != 0 || got.SetValid {
+			if err := json.Unmarshal(output, &got); err != nil || got.Enabled || got.Gate != 2 || got.Reason != "probe: "+failure || !got.GateCountOK || got.LiveCount != 0 || got.SetValid || got.ReuseError != "" {
 				t.Fatalf("gate = %s: %v", output, err)
 			}
 		})

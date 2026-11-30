@@ -12,8 +12,10 @@ import (
 	"fmt"
 	"go/ast"
 	"go/format"
+	"go/importer"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -74,6 +76,27 @@ func runtimeSelectorName(e ast.Expr) string {
 	return ""
 }
 
+func runtimeInitMethod(info *types.Info, selector *ast.SelectorExpr) (bool, error) {
+	selection := info.Selections[selector]
+	if selection == nil {
+		return false, fmt.Errorf("cannot resolve init receiver")
+	}
+	method, ok := selection.Obj().(*types.Func)
+	if !ok {
+		return false, nil
+	}
+	signature, ok := method.Type().(*types.Signature)
+	if !ok || signature.Recv() == nil {
+		return false, fmt.Errorf("init has no receiver")
+	}
+	receiver := types.Unalias(signature.Recv().Type())
+	if pointer, ok := receiver.(*types.Pointer); ok {
+		receiver = types.Unalias(pointer.Elem())
+	}
+	named, ok := receiver.(*types.Named)
+	return ok && named.Obj().Name() == "mspan" && named.Obj().Pkg().Path() == "runtime", nil
+}
+
 func runtimeSnapshot(root string) ([]string, error) {
 	paths, err := filepath.Glob(filepath.Join(root, "src", "runtime", "*.go"))
 	if err != nil {
@@ -82,18 +105,29 @@ func runtimeSnapshot(root string) ([]string, error) {
 	if len(paths) == 0 {
 		return nil, fmt.Errorf("no runtime Go files in %s", root)
 	}
-	var records []string
-	found := make(map[string]bool)
+	fset := token.NewFileSet()
+	var files []*ast.File
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		fset := token.NewFileSet()
 		file, err := parser.ParseFile(fset, path, nil, 0)
 		if err != nil {
 			return nil, err
 		}
-		filename := filepath.Base(path)
+		if file.Name.Name == "runtime" {
+			files = append(files, file)
+		}
+	}
+	info := &types.Info{Selections: make(map[*ast.SelectorExpr]*types.Selection)}
+	// The source set includes incompatible build tags; every init selector must still resolve.
+	config := types.Config{Importer: importer.Default(), Error: func(error) {}}
+	_, _ = config.Check("runtime", fset, files, info)
+	var records []string
+	found := make(map[string]bool)
+	for _, file := range files {
+		filename := filepath.Base(fset.Position(file.Pos()).Filename)
+		var inspectErr error
 		for _, decl := range file.Decls {
 			switch d := decl.(type) {
 			case *ast.GenDecl:
@@ -131,7 +165,21 @@ func runtimeSnapshot(root string) ([]string, error) {
 					switch n := n.(type) {
 					case *ast.CallExpr:
 						called := runtimeSelectorName(n.Fun)
-						if runtimeCalls[called] {
+						matches := runtimeCalls[called]
+						if called == "init" {
+							selector, ok := n.Fun.(*ast.SelectorExpr)
+							if !ok {
+								inspectErr = fmt.Errorf("%s: cannot resolve init call", fset.Position(n.Pos()))
+								return false
+							}
+							var err error
+							matches, err = runtimeInitMethod(info, selector)
+							if err != nil {
+								inspectErr = fmt.Errorf("%s: %w", fset.Position(n.Pos()), err)
+								return false
+							}
+						}
+						if matches {
 							records = append(records, "call "+filename+" "+name+" "+runtimeNode(fset, n))
 						}
 						if name == "(*sweepLocked).sweep" && (called == "newSpecialsIter" || called == "setMarkedNonAtomic" || called == "freeSpecial" || called == "spanHasNoSpecials" || called == "moveInlineMarks" || called == "countAlloc") {
@@ -143,7 +191,16 @@ func runtimeSnapshot(root string) ([]string, error) {
 							records = append(records, "reference "+filename+" "+name+" "+n.Name)
 						}
 					case *ast.SelectorExpr:
-						if runtimeCalls[n.Sel.Name] {
+						matches := runtimeCalls[n.Sel.Name]
+						if n.Sel.Name == "init" {
+							var err error
+							matches, err = runtimeInitMethod(info, n)
+							if err != nil {
+								inspectErr = fmt.Errorf("%s: %w", fset.Position(n.Pos()), err)
+								return false
+							}
+						}
+						if matches {
 							records = append(records, "reference "+filename+" "+name+" "+runtimeNode(fset, n))
 						}
 						if name == "(*sweepLocked).sweep" && n.Sel.Name == "specials" {
@@ -171,6 +228,9 @@ func runtimeSnapshot(root string) ([]string, error) {
 					return true
 				})
 			}
+		}
+		if inspectErr != nil {
+			return nil, fmt.Errorf("%s: %w", filename, inspectErr)
 		}
 	}
 	for name := range runtimeFunctions {
@@ -328,6 +388,20 @@ func TestRuntimeDrift(t *testing.T) {
 		}
 		if compareRuntimeGolden(path, changed) == nil {
 			t.Fatal("missing call matched")
+		}
+	})
+	t.Run("unrelated init", func(t *testing.T) {
+		changed := changedRuntimeSnapshot(t, "time.go", "t.init(goroutineReady, gp)", "t.init(goroutineReady, nil)")
+		if err := compareRuntimeGolden(path, changed); err != nil {
+			t.Fatalf("unrelated init changed the snapshot: %v", err)
+		}
+	})
+	t.Run("mspan init method value", func(t *testing.T) {
+		changed := changedRuntimeSnapshot(t, "mheap.go", "s.init(base, npages)", "f := s.init; f(base, npages)")
+		call := "call mheap.go (*mheap).initSpan s.init(base, npages)"
+		reference := "reference mheap.go (*mheap).initSpan s.init"
+		if !containsRuntimeRecord(records, call) || containsRuntimeRecord(changed, call) || !containsRuntimeRecord(changed, reference) {
+			t.Fatal("mspan init call and method value were not detected")
 		}
 	})
 	t.Run("missing version", func(t *testing.T) {
