@@ -112,6 +112,14 @@ func nestedProgram(t *testing.T, name, failure string) string {
 				return
 			}
 			cmd.Env = append(cmd.Env, "OTELC_WORK_DIR="+work)
+			if name == "codegenprog" {
+				rules, err := filepath.Abs("../otelc.yml")
+				if err != nil {
+					entry.err = err
+					return
+				}
+				cmd.Env = append(cmd.Env, "OTELC_RULES="+rules)
+			}
 		}
 		output, err = cmd.CombinedOutput()
 		if err != nil {
