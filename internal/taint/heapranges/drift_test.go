@@ -1,0 +1,308 @@
+// Unless explicitly stated otherwise all files in this repository are licensed
+// under the Apache License Version 2.0.
+// This product includes software developed at Datadog (https://www.datadoghq.com/).
+// Copyright 2026-present Datadog, Inc.
+
+package heapranges
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"flag"
+	"fmt"
+	"go/ast"
+	"go/format"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"sort"
+	"strings"
+	"testing"
+)
+
+var updateRuntimeGolden = flag.Bool("update", false, "update the runtime drift golden")
+
+var runtimeFunctions = map[string]bool{
+	"spanOfHeap": true, "(*mspan).objIndex": true, "(*mspan).base": true,
+	"acquirem": true, "releasem": true, "noescape": true, "KeepAlive": true,
+	"(*mspan).countAlloc": true, "(*mcache).addReusableNoscan": true,
+	"(*mspan).init": true, "(*mheap).freeSpan": true, "(*mheap).freeManual": true,
+	"freegc": true, "freeUserArenaChunk": true, "(*sweepLocked).sweep": true,
+	"(*mspan).moveInlineMarks": true, "(*mspan).markBitsForIndex": true,
+	"(*gcBits).bytep": true, "(*gcBits).bitp": true, "sysAlloc": true,
+	"(*sysMemStat).add": true, "(puintptr).ptr": true, "(*mSpanStateBox).get": true,
+	"getg": true,
+}
+
+var runtimeCalls = map[string]bool{
+	"countAlloc": true, "addReusableNoscan": true, "init": true,
+	"freeSpan": true, "freeManual": true, "freegc": true, "freeUserArenaChunk": true,
+}
+
+func runtimeNode(fset *token.FileSet, n any) string {
+	var b bytes.Buffer
+	if err := format.Node(&b, fset, n); err != nil {
+		panic(err)
+	}
+	return b.String()
+}
+
+func runtimeFunctionName(fset *token.FileSet, f *ast.FuncDecl) string {
+	if f.Recv == nil {
+		return f.Name.Name
+	}
+	return "(" + runtimeNode(fset, f.Recv.List[0].Type) + ")." + f.Name.Name
+}
+
+func runtimeSelectorName(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.Ident:
+		return e.Name
+	case *ast.SelectorExpr:
+		return e.Sel.Name
+	case *ast.ParenExpr:
+		return runtimeSelectorName(e.X)
+	case *ast.IndexExpr:
+		return runtimeSelectorName(e.X)
+	case *ast.IndexListExpr:
+		return runtimeSelectorName(e.X)
+	}
+	return ""
+}
+
+func runtimeSnapshot(root string) ([]string, error) {
+	paths, err := filepath.Glob(filepath.Join(root, "src", "runtime", "*.go"))
+	if err != nil {
+		return nil, err
+	}
+	if len(paths) == 0 {
+		return nil, fmt.Errorf("no runtime Go files in %s", root)
+	}
+	var records []string
+	found := make(map[string]bool)
+	for _, path := range paths {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		fset := token.NewFileSet()
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return nil, err
+		}
+		filename := filepath.Base(path)
+		for _, decl := range file.Decls {
+			switch d := decl.(type) {
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					switch s := spec.(type) {
+					case *ast.TypeSpec:
+						if s.Name.Name == "mspan" || s.Name.Name == "gcBits" || s.Name.Name == "markBits" {
+							records = append(records, "type "+filename+" "+runtimeNode(fset, s))
+						}
+					case *ast.ValueSpec:
+						for _, name := range s.Names {
+							if strings.HasPrefix(name.Name, "_KindSpecial") {
+								records = append(records, "special "+filename+" "+runtimeNode(fset, s))
+								break
+							}
+						}
+					}
+				}
+			case *ast.FuncDecl:
+				name := runtimeFunctionName(fset, d)
+				if runtimeFunctions[name] {
+					if d.Body == nil {
+						records = append(records, "declaration "+filename+" "+runtimeNode(fset, d))
+					} else {
+						hash := sha256.Sum256([]byte(runtimeNode(fset, d.Body)))
+						records = append(records, fmt.Sprintf("body %s %s %x", filename, name, hash))
+					}
+					found[name] = true
+				}
+				if d.Body == nil {
+					continue
+				}
+				order := 0
+				ast.Inspect(d.Body, func(n ast.Node) bool {
+					switch n := n.(type) {
+					case *ast.CallExpr:
+						called := runtimeSelectorName(n.Fun)
+						if runtimeCalls[called] {
+							records = append(records, "call "+filename+" "+name+" "+runtimeNode(fset, n))
+						}
+						if name == "(*sweepLocked).sweep" && (called == "newSpecialsIter" || called == "setMarkedNonAtomic" || called == "freeSpecial" || called == "spanHasNoSpecials" || called == "moveInlineMarks" || called == "countAlloc") {
+							order++
+							records = append(records, fmt.Sprintf("sweep order %03d %s", order, runtimeNode(fset, n)))
+						}
+					case *ast.Ident:
+						if n.Name == "freegc" || n.Name == "freeUserArenaChunk" {
+							records = append(records, "reference "+filename+" "+name+" "+n.Name)
+						}
+					case *ast.SelectorExpr:
+						if runtimeCalls[n.Sel.Name] {
+							records = append(records, "reference "+filename+" "+name+" "+runtimeNode(fset, n))
+						}
+						if name == "(*sweepLocked).sweep" && n.Sel.Name == "specials" {
+							order++
+							records = append(records, fmt.Sprintf("sweep order %03d %s", order, runtimeNode(fset, n)))
+						}
+					case *ast.AssignStmt:
+						for _, lhs := range n.Lhs {
+							sel, ok := lhs.(*ast.SelectorExpr)
+							if ok && (sel.Sel.Name == "freeindex" || sel.Sel.Name == "allocBits" || runtimeNode(fset, sel) == "h.spanalloc.zero") {
+								records = append(records, "write "+filename+" "+name+" "+runtimeNode(fset, n))
+							}
+						}
+					case *ast.IncDecStmt:
+						sel, ok := n.X.(*ast.SelectorExpr)
+						if ok && (sel.Sel.Name == "freeindex" || sel.Sel.Name == "allocBits") {
+							records = append(records, "write "+filename+" "+name+" "+runtimeNode(fset, n))
+						}
+					case *ast.UnaryExpr:
+						sel, ok := n.X.(*ast.SelectorExpr)
+						if n.Op == token.AND && ok && (sel.Sel.Name == "freeindex" || sel.Sel.Name == "allocBits") {
+							records = append(records, "address "+filename+" "+name+" "+runtimeNode(fset, n))
+						}
+					}
+					return true
+				})
+			}
+		}
+	}
+	for name := range runtimeFunctions {
+		if !found[name] {
+			return nil, fmt.Errorf("runtime function %s not found", name)
+		}
+	}
+	sort.Strings(records)
+	return records, nil
+}
+
+var runtimeMinorPattern = regexp.MustCompile(`go1\.[0-9]+`)
+
+func runtimeGoldenPath(version string) (string, error) {
+	minor := runtimeMinorPattern.FindString(version)
+	if minor == "" {
+		return "", fmt.Errorf("unknown Go version %q", version)
+	}
+	return filepath.Join("testdata", "runtime-"+minor+".golden"), nil
+}
+
+func compareRuntimeGolden(path string, records []string) error {
+	want, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	got := []byte(strings.Join(records, "\n") + "\n")
+	if !bytes.Equal(want, got) {
+		wantLines, gotLines := strings.Split(string(want), "\n"), strings.Split(string(got), "\n")
+		for i := 0; i < len(wantLines) && i < len(gotLines); i++ {
+			if wantLines[i] != gotLines[i] {
+				return fmt.Errorf("runtime snapshot differs from %s at line %d:\nwant: %s\ngot:  %s", path, i+1, wantLines[i], gotLines[i])
+			}
+		}
+		return fmt.Errorf("runtime snapshot differs from %s in length", path)
+	}
+	return nil
+}
+
+func changedRuntimeSnapshot(t *testing.T, file, old, replacement string) []string {
+	t.Helper()
+	root := t.TempDir()
+	dir := filepath.Join(root, "src", "runtime")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	paths, err := filepath.Glob(filepath.Join(runtime.GOROOT(), "src", "runtime", "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := false
+	for _, path := range paths {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if filepath.Base(path) == file {
+			if bytes.Count(data, []byte(old)) != 1 {
+				t.Fatalf("expected one occurrence of %q in %s", old, file)
+			}
+			data = bytes.Replace(data, []byte(old), []byte(replacement), 1)
+			changed = true
+		}
+		if err := os.WriteFile(filepath.Join(dir, filepath.Base(path)), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !changed {
+		t.Fatalf("runtime file %s not found", file)
+	}
+	records, err := runtimeSnapshot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return records
+}
+
+func containsRuntimeRecord(records []string, record string) bool {
+	for _, item := range records {
+		if item == record {
+			return true
+		}
+	}
+	return false
+}
+
+func TestRuntimeDrift(t *testing.T) {
+	path, err := runtimeGoldenPath(runtime.Version())
+	if err != nil {
+		t.Fatal(err)
+	}
+	records, err := runtimeSnapshot(runtime.GOROOT())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if *updateRuntimeGolden {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(strings.Join(records, "\n")+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := compareRuntimeGolden(path, records); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("changed body", func(t *testing.T) {
+		changed := changedRuntimeSnapshot(t, "mbitmap.go", "func (s *mspan) countAlloc() int {", "func (s *mspan) countAlloc() int { _ = 0;")
+		if compareRuntimeGolden(path, changed) == nil {
+			t.Fatal("changed body matched")
+		}
+	})
+	t.Run("missing call", func(t *testing.T) {
+		changed := changedRuntimeSnapshot(t, "mgcsweep.go", "s.countAlloc()", "0")
+		call := "call mgcsweep.go (*sweepLocked).sweep s.countAlloc()"
+		if !containsRuntimeRecord(records, call) || containsRuntimeRecord(changed, call) {
+			t.Fatal("call-site inventory did not detect the removed call")
+		}
+		if compareRuntimeGolden(path, changed) == nil {
+			t.Fatal("missing call matched")
+		}
+	})
+	t.Run("missing version", func(t *testing.T) {
+		missing, err := runtimeGoldenPath("go1.999")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if compareRuntimeGolden(missing, records) == nil {
+			t.Fatal("missing golden matched")
+		}
+	})
+}
