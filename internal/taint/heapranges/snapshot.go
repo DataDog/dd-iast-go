@@ -15,7 +15,7 @@ func AttachSnapshotArea(slot uint32, generation uint64) bool {
 	return runtimeAttachSnapshot != nil && runtimeAttachSnapshot(slot, generation)
 }
 
-// RetireSnapshotArea detaches the area of the given owner generation.
+// RetireSnapshotArea detaches the area if the owner generation is not live.
 func RetireSnapshotArea(slot uint32, generation uint64) bool {
 	return runtimeRetireSnapshot != nil && runtimeRetireSnapshot(slot, generation)
 }
