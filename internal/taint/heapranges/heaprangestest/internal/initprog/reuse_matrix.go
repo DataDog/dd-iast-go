@@ -74,8 +74,12 @@ func exerciseReuseMatrix(raw string) string {
 				return fmt.Sprintf("size %d: live object lost its entry", size)
 			}
 		}
-		allocations := make([][]byte, 0, batch)
-		for i := 0; i < batch; i++ {
+		attempts := batch
+		if size == 8 {
+			attempts *= 16
+		}
+		allocations := make([][]byte, 0, attempts)
+		for i := 0; i < attempts; i++ {
 			value := make([]byte, size)
 			allocations = append(allocations, value)
 			p := unsafe.Pointer(&value[0])

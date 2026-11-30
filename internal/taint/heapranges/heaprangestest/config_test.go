@@ -6,16 +6,12 @@
 package heaprangestest
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"reflect"
 	"runtime"
-	"strings"
 	"testing"
-	"time"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
@@ -30,7 +26,7 @@ func TestOffOnUnsupportedPlatforms(t *testing.T) {
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "2097152")
 	t.Setenv("GOMAXPROCS", "2")
-	output, err := exec.Command(initProgram(t), "platform").Output()
+	output, err := runInit(t, exec.Command(initProgram(t), "platform"))
 	if err != nil {
 		t.Fatalf("init program: %v", err)
 	}
@@ -84,7 +80,7 @@ func TestGateOnAfterProbe(t *testing.T) {
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "1048576")
 	t.Setenv("GOMAXPROCS", "2")
-	output, err := exec.Command(program).Output()
+	output, err := runInit(t, exec.Command(program))
 	if err != nil {
 		t.Fatalf("init program: %v", err)
 	}
@@ -115,29 +111,10 @@ func TestGateOffWhenProbeFails(t *testing.T) {
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "1048576")
 	t.Setenv("GOMAXPROCS", "2")
-	cache := t.TempDir()
 	for _, failure := range []string{"set", "may", "any", "ranges", "clear", "panic"} {
 		t.Run(failure, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-			defer cancel()
-			toolPath, err := exec.CommandContext(ctx, "go", "tool", "-n", build.Tool()).Output()
-			if err != nil {
-				t.Fatalf("find build tool: %v", err)
-			}
-			program := filepath.Join(t.TempDir(), "initprog")
-			args := []string{"go", "build"}
-			for _, flag := range []string{"-race", "-asan", "-msan"} {
-				if settings[flag] == "true" {
-					args = append(args, flag)
-				}
-			}
-			args = append(args, "-ldflags=-X=github.com/DataDog/dd-iast-go/internal/taint/heapranges.probeFailure="+failure, "-o", program, "./internal/initprog")
-			cmd := exec.CommandContext(ctx, strings.TrimSpace(string(toolPath)), args...)
-			cmd.Env = append(os.Environ(), "GOCACHE="+cache, "OTELC_WORK_DIR="+t.TempDir())
-			if output, err := cmd.CombinedOutput(); err != nil {
-				t.Fatalf("build init program: %v: %s", err, output)
-			}
-			output, err := exec.CommandContext(ctx, program, "platform").Output()
+			program := nestedProgram(t, "initprog", failure)
+			output, err := runInit(t, exec.Command(program, "platform"))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}
@@ -179,7 +156,7 @@ func TestGateOffByConfig(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			output, err := exec.Command(program).Output()
+			output, err := runInit(t, exec.Command(program))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}
