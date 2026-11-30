@@ -16,6 +16,7 @@ aspects:
             - github.com/DataDog/dd-iast-go/internal/taint/heapranges
           imports:
             ddheapatomic: internal/runtime/atomic
+            ddheapgc: internal/runtime/gc
             ddheapunsafe: unsafe
           template: |-
 __RUNTIME__
