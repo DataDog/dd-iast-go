@@ -60,7 +60,7 @@ func testRetirementProgram(t *testing.T, scenario, field string) {
 	t.Setenv("GOMAXPROCS", "2")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, program, scenario).Output()
+	output, err := runInit(t, exec.CommandContext(ctx, program, scenario))
 	if err != nil {
 		t.Fatalf("init program: %v", err)
 	}
