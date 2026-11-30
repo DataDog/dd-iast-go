@@ -58,8 +58,6 @@ jobs:
           fi
       - name: 'Linter: checklocks'
         run: go tool checklocks ./...
-      - name: 'Linter: overhead benchmarks vet'
-        run: go -C benchmarks/overhead vet ./...
 
   golangci-lint:
     runs-on: ubuntu-latest

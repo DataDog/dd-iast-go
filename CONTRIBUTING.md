@@ -158,7 +158,6 @@ Before you submit a pull request, run the same static checks as CI:
 
 ```console
 go tool checklocks ./...
-go -C benchmarks/overhead vet ./...
 ```
 
 CI also runs `golangci-lint` in each Go module of the repository. Install the
