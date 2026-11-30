@@ -21,6 +21,53 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
 
+func TestOffOnUnsupportedPlatforms(t *testing.T) {
+	if !build.Instrumented() {
+		t.Skip("requires a woven build")
+	}
+	settings := buildSettings()
+	t.Setenv("DD_IAST_ENABLED", "true")
+	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
+	t.Setenv(heapranges.EnvVarMemoryLimit, "2097152")
+	t.Setenv("GOMAXPROCS", "2")
+	output, err := exec.Command(initProgram(t), "platform").Output()
+	if err != nil {
+		t.Fatalf("init program: %v", err)
+	}
+	var got struct {
+		Enabled      bool              `json:"enabled"`
+		Gate         uint32            `json:"gate"`
+		Reason       string            `json:"reason"`
+		Settings     map[string]string `json:"settings"`
+		Mapped       uint64            `json:"mapped"`
+		PlatformHook bool              `json:"platform_hook"`
+		PlatformOK   bool              `json:"platform_ok"`
+		StatsHook    bool              `json:"stats_hook"`
+		SetValid     bool              `json:"set_valid"`
+	}
+	if err := json.Unmarshal(output, &got); err != nil {
+		t.Fatalf("init program output %q: %v", output, err)
+	}
+	if !reflect.DeepEqual(got.Settings, settings) {
+		t.Fatalf("build settings = %v, want %v", got.Settings, settings)
+	}
+	if !got.PlatformHook || !got.StatsHook {
+		t.Fatalf("missing runtime hooks: %+v", got)
+	}
+	sanitizerOK := settings["-asan"] != "true" && settings["-msan"] != "true"
+	if got.PlatformOK != sanitizerOK {
+		t.Fatalf("runtime platform check = %v, want %v", got.PlatformOK, sanitizerOK)
+	}
+	supported := (runtime.GOOS == "linux" || runtime.GOOS == "darwin") && (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") && sanitizerOK
+	if supported {
+		if !got.Enabled || got.Gate != 1 || got.Reason != "" || got.Mapped == 0 || !got.SetValid {
+			t.Fatalf("supported platform: %+v", got)
+		}
+	} else if got.Enabled || got.Gate != 2 || got.Reason != "unsupported platform" || got.Mapped != 0 || got.SetValid {
+		t.Fatalf("unsupported platform: %+v", got)
+	}
+}
+
 func TestGateOnAfterProbe(t *testing.T) {
 	if !build.Instrumented() {
 		t.Skip("requires a woven build")
