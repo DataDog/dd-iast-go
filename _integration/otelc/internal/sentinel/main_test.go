@@ -34,7 +34,7 @@ func TestRunFailsWithoutInstrumentation(t *testing.T) {
 	if build.Instrumented() {
 		t.Skip("the build is instrumented")
 	}
-	assert.ErrorContains(t, Run(""), "not built with")
+	require.ErrorContains(t, Run(""), "not built with")
 	assert.ErrorContains(t, Run("orchestrion"), "not built with")
 }
 
@@ -82,10 +82,10 @@ func TestRunWitnesses(t *testing.T) {
 
 	err := run("", manifest, witnesses)
 	require.Error(t, err)
-	assert.ErrorIs(t, err, errBroken, "a failing witness is reported")
-	assert.ErrorContains(t, err, "hook \"broken\":")
-	assert.ErrorContains(t, err, "hook \"also-broken\":", "all the failures are reported, not only the first")
-	assert.ErrorContains(t, err, "hook \"missing\" is in the manifest but has no witness")
+	require.ErrorIs(t, err, errBroken, "a failing witness is reported")
+	require.ErrorContains(t, err, "hook \"broken\":")
+	require.ErrorContains(t, err, "hook \"also-broken\":", "all the failures are reported, not only the first")
+	require.ErrorContains(t, err, "hook \"missing\" is in the manifest but has no witness")
 	assert.NotContains(t, err.Error(), "good")
 	assert.NotContains(t, err.Error(), "other-go-version", "a hook for another Go version is not checked")
 
