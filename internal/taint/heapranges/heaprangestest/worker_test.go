@@ -31,7 +31,7 @@ func TestRuntimeSlabPool(t *testing.T) {
 		t.Run(tc.scenario, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			output, err := exec.CommandContext(ctx, program, tc.scenario).Output()
+			output, err := runInit(t, exec.CommandContext(ctx, program, tc.scenario))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}
@@ -82,7 +82,7 @@ func TestSlabWorkerInitialization(t *testing.T) {
 			t.Setenv("GOMAXPROCS", tc.procs)
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			output, err := exec.CommandContext(ctx, program, tc.scenario, strconv.FormatUint(tc.limit, 10)).Output()
+			output, err := runInit(t, exec.CommandContext(ctx, program, tc.scenario, strconv.FormatUint(tc.limit, 10)))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}

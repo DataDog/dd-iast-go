@@ -34,7 +34,7 @@ func TestEntryTableBinding(t *testing.T) {
 	t.Setenv("GOMAXPROCS", "2")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, program, "table").Output()
+	output, err := runInit(t, exec.CommandContext(ctx, program, "table"))
 	if err != nil {
 		t.Fatalf("init program: %v", err)
 	}

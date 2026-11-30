@@ -34,7 +34,7 @@ func TestRecordLifetimeUnderConcurrency(t *testing.T) {
 		t.Run(scenario, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			output, err := exec.CommandContext(ctx, program, "reclaim", scenario).Output()
+			output, err := runInit(t, exec.CommandContext(ctx, program, "reclaim", scenario))
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}
