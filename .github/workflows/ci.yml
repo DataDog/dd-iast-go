@@ -234,6 +234,7 @@ jobs:
         env:
           TOOL: ${{ matrix.tool }}
           DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
+          DD_IAST_TAINT_TRACKING_ENABLED: 'true'
         run: |
           go tool "${TOOL}" go build -o "${RUNNER_TEMP}/sentinel" ./cmd/sentinel
           "${RUNNER_TEMP}/sentinel"
@@ -335,6 +336,7 @@ jobs:
         env:
           TOOL: ${{ matrix.tool }}
           DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
+          DD_IAST_TAINT_TRACKING_ENABLED: 'true'
         run: |
           go tool "${TOOL}" go build -o "${RUNNER_TEMP}/sentinel" ./cmd/sentinel
           "${RUNNER_TEMP}/sentinel"
