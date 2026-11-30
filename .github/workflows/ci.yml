@@ -560,10 +560,11 @@ jobs:
       - name: Build experiment compiler
         if: matrix.experiment == 'runtimefreegc'
         run: |
-          scripts/freegc-toolchain.sh "$RUNNER_TEMP/freegc-go"
-          echo "$RUNNER_TEMP/freegc-go/bin" >> "$GITHUB_PATH"
+          goroot=$(scripts/freegc-toolchain.sh "$RUNNER_TEMP/freegc-go")
+          test -x "$goroot/bin/go"
+          echo "$goroot/bin" >> "$GITHUB_PATH"
           {
-            echo "GOROOT=$RUNNER_TEMP/freegc-go"
+            echo "GOROOT=$goroot"
             echo 'GOTOOLCHAIN=local'
             echo 'DD_IAST_EXPECT_FREEGC_COMPILER=1'
           } >> "$GITHUB_ENV"
@@ -573,6 +574,12 @@ jobs:
           GOEXPERIMENT: ${{ matrix.experiment }}
         run: |
           set -o pipefail
+          if [[ "$GOEXPERIMENT" == runtimefreegc ]]; then
+            test "$(command -v go)" = "$GOROOT/bin/go"
+            test "$(go env GOROOT)" = "$GOROOT"
+            test "$(go tool -n compile)" = "$(go env GOTOOLDIR)/compile"
+            test -x "$(go tool -n compile)"
+          fi
           pattern='^(TestClearBeforeReuse|TestReservedEntryValues|TestClearBeforeFreegc)$'
           if [[ "$TOOL" == orchestrion ]]; then
             go tool orchestrion go test -timeout=20m -count=1 -v -o "$RUNNER_TEMP/heap.test" -run "$pattern" ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/experiment.txt"
