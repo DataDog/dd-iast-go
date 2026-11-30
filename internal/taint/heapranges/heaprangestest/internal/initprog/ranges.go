@@ -181,7 +181,7 @@ func exerciseRanges(scenario string) bool {
 				return false
 			}
 		}
-		return true
+		return slices.Equal(heapranges.Ranges(p, 128, buf[:0]), want)
 	case "maximum":
 		got := heapranges.Ranges(p, 65536+128, buf[:0])
 		return len(got) == heapranges.MaxRanges && got[64].Origin == 0 && got[64].Marks == 0 &&
