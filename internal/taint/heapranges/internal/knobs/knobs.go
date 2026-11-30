@@ -85,8 +85,12 @@ var (
 	ClearOnProcessor   func(unsafe.Pointer, uint32) bool
 	RecordDrops        func() uint64
 	RecordCounts       func() (uint64, uint64, uint64)
+	HeapSpanSize       func(unsafe.Pointer) uintptr
 	SpanIdentity       func(unsafe.Pointer) uintptr
 	SpanElements       func(unsafe.Pointer) uint32
 	FreedSpanState     func(uintptr) (bool, bool)
 	TablesCreated      func() uint64
+	StaleSpanTable     func(unsafe.Pointer, uint32) bool
+	ManualSpan         func() unsafe.Pointer
+	FreeManualSpan     func(unsafe.Pointer)
 )
