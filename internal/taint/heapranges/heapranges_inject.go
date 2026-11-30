@@ -346,6 +346,7 @@ var _ = func() bool {
 	ddheapknobs.Gate = runtimeGate
 	ddheapknobs.OffReason = func() string { return offReason }
 	ddheapknobs.MappedByOS = mappedByOS.Load
+	ddheapknobs.PlatformSupported = platformSupported
 	ddheapknobs.InitialWorkerStats = func() (uint32, uint64) {
 		return initialWorkerQueues.Load(), initialWorkerMapped.Load()
 	}
