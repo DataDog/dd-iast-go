@@ -89,11 +89,13 @@ func TestGateOnAfterProbe(t *testing.T) {
 		t.Fatalf("init program: %v", err)
 	}
 	var got struct {
-		Enabled bool   `json:"enabled"`
-		Gate    uint32 `json:"gate"`
-		Reason  string `json:"reason"`
+		Enabled     bool   `json:"enabled"`
+		Gate        uint32 `json:"gate"`
+		Reason      string `json:"reason"`
+		GateCountOK bool   `json:"gate_count_ok"`
+		LiveCount   uint32 `json:"live_count"`
 	}
-	if err := json.Unmarshal(output, &got); err != nil || !got.Enabled || got.Gate != 1 || got.Reason != "" {
+	if err := json.Unmarshal(output, &got); err != nil || !got.Enabled || got.Gate != 1 || got.Reason != "" || !got.GateCountOK || got.LiveCount != 1 {
 		t.Fatalf("gate = %s: %v", output, err)
 	}
 }
@@ -135,16 +137,19 @@ func TestGateOffWhenProbeFails(t *testing.T) {
 			if output, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("build init program: %v: %s", err, output)
 			}
-			output, err := exec.CommandContext(ctx, program).Output()
+			output, err := exec.CommandContext(ctx, program, "platform").Output()
 			if err != nil {
 				t.Fatalf("init program: %v", err)
 			}
 			var got struct {
-				Enabled bool   `json:"enabled"`
-				Gate    uint32 `json:"gate"`
-				Reason  string `json:"reason"`
+				Enabled     bool   `json:"enabled"`
+				Gate        uint32 `json:"gate"`
+				Reason      string `json:"reason"`
+				GateCountOK bool   `json:"gate_count_ok"`
+				LiveCount   uint32 `json:"live_count"`
+				SetValid    bool   `json:"set_valid"`
 			}
-			if err := json.Unmarshal(output, &got); err != nil || got.Enabled || got.Gate != 2 || got.Reason != "probe: "+failure {
+			if err := json.Unmarshal(output, &got); err != nil || got.Enabled || got.Gate != 2 || got.Reason != "probe: "+failure || !got.GateCountOK || got.LiveCount != 0 || got.SetValid {
 				t.Fatalf("gate = %s: %v", output, err)
 			}
 		})

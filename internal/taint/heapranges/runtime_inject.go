@@ -14,6 +14,7 @@ import (
 
 var (
 	ddiastHeapGate   ddheapatomic.Uint32
+	ddiastGateLive   ddheapatomic.Uint32
 	ddiastProbeStart ddheapatomic.Uintptr
 	ddiastProbeEnd   ddheapatomic.Uintptr
 	_                *sysMemStat                              = &memstats.other_sys
@@ -24,6 +25,7 @@ var (
 	_                func(*mspan, uintptr) uintptr            = (*mspan).objIndex
 	_                func(*mspan) uintptr                     = (*mspan).base
 	_                func() *g                                = getg
+	_                *bool                                    = &arm64HasATOMICS
 )
 
 var (
@@ -44,8 +46,20 @@ func ddiastHeapRangesGate() uint32 {
 
 //go:linkname ddiastGateCompareAndSwap github.com/DataDog/dd-iast-go/internal/taint/heapranges.gateCompareAndSwap
 func ddiastGateCompareAndSwap(old, next uint32) bool {
-	return ddiastHeapGate.CompareAndSwap(old, next)
+	if !ddiastHeapGate.CompareAndSwap(old, next) {
+		return false
+	}
+	if old == 0 && next == 1 {
+		ddiastGateLive.Add(1)
+	}
+	return true
 }
+
+//go:linkname ddiastGateLiveCount github.com/DataDog/dd-iast-go/internal/taint/heapranges.gateLiveCount
+func ddiastGateLiveCount() uint32 { return ddiastGateLive.Load() }
+
+//go:linkname ddiastArm64HasAtomics github.com/DataDog/dd-iast-go/internal/taint/heapranges.arm64HasAtomics
+func ddiastArm64HasAtomics() bool { return arm64HasATOMICS }
 
 var ddiastRuntimeTrip ddheapatomic.Uint32
 

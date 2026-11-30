@@ -21,6 +21,12 @@ func gateCompareAndSwap(uint32, uint32) bool
 //go:linkname platformSupported
 func platformSupported() bool
 
+//go:linkname gateLiveCount
+func gateLiveCount() uint32
+
+//go:linkname arm64HasAtomics
+func arm64HasAtomics() bool
+
 //go:linkname tripPending
 func tripPending() bool
 
@@ -344,6 +350,8 @@ var _ = func() bool {
 	runtimePlatformSupported = platformSupported
 	runtimeProbe = testSetProbe
 	ddheapknobs.Gate = runtimeGate
+	ddheapknobs.GateLiveCount = gateLiveCount
+	ddheapknobs.Arm64HasAtomics = arm64HasAtomics
 	ddheapknobs.OffReason = func() string { return offReason }
 	ddheapknobs.MappedByOS = mappedByOS.Load
 	ddheapknobs.PlatformSupported = platformSupported
