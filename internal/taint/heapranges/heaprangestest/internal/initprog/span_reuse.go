@@ -27,7 +27,7 @@ func checkFreedSpanStates[T any](spans map[uintptr]T) bool {
 }
 
 func createTableSpans() (map[uintptr]uint64, string) {
-	values := make([]*[256]byte, 0, 2048)
+	values := make([]*[256]byte, 0, 4096)
 	spans := make(map[uintptr]uint64)
 	for i := 0; i < cap(values); i++ {
 		value := new([256]byte)
@@ -178,7 +178,17 @@ func exerciseTableSpanReuse() string {
 	if !checkFreedSpanStates(spans) {
 		return "freed table spans were not detached or no freed span was observed"
 	}
-	reused, err := findTableOnLargeSpan(spans)
+	var reused map[uintptr]uint64
+	for attempt := 0; attempt < 8; attempt++ {
+		reused, err = findTableOnLargeSpan(spans)
+		if err == "" {
+			break
+		}
+		if err != "no small span struct was reused for a large object" {
+			return err
+		}
+		runtime.GC()
+	}
 	if err != "" {
 		return err
 	}
