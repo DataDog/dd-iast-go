@@ -8,7 +8,6 @@ package heaprangestest
 import (
 	"context"
 	"encoding/json"
-	"os/exec"
 	"runtime"
 	"testing"
 	"time"
@@ -39,7 +38,7 @@ func TestCircuitBreaker(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
-			output, err := runInit(t, exec.CommandContext(ctx, program, "breaker", mode))
+			output, err := runInit(t, initCommand(ctx, program, "breaker", mode))
 			if err != nil {
 				t.Fatalf("breaker program: %v", err)
 			}

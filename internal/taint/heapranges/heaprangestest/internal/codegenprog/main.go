@@ -15,7 +15,7 @@ var source, destination [64]byte
 var ranges [heapranges.MaxRanges]heapranges.Range
 
 func main() {
-	src, dst := unsafe.Pointer(&source[0]), unsafe.Pointer(&destination[0])
+	src, dst := unsafe.Pointer(&source[0]), unsafe.Pointer(&destination[0]) //nolint:gosec // This program calls the entry points for the assembly check.
 	heapranges.Set(src, 64, 1, heapranges.Immutable)
 	heapranges.Copy(dst, src, 64, heapranges.Immutable, heapranges.NoOwner)
 	heapranges.Map(dst, 64, nil, nil, heapranges.Immutable, heapranges.NoOwner)

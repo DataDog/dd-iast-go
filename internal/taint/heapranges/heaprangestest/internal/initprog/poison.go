@@ -27,7 +27,7 @@ func exercisePoison() bool {
 	large := new([65536]byte)
 	small := new([256]byte)
 	unbound := new([2048]byte)
-	for _, pointer := range []unsafe.Pointer{unsafe.Pointer(&large[0]), unsafe.Pointer(&small[0])} {
+	for _, pointer := range []unsafe.Pointer{addr(&large[0]), addr(&small[0])} {
 		record := knobs.MakeRecord(0, 1, 0)
 		if record == 0 || !knobs.CompareEntry(pointer, 0, record) {
 			return false
@@ -46,7 +46,7 @@ func exercisePoison() bool {
 			return false
 		}
 	}
-	pointer := unsafe.Pointer(&unbound[0])
+	pointer := addr(&unbound[0])
 	if knobs.SpanState(pointer) != 0 {
 		return false
 	}

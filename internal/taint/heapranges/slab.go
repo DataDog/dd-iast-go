@@ -19,9 +19,7 @@ var (
 	runtimeReadySlabs    func() uint32
 	runtimeTakeRefill    func() bool
 	runtimeAllocateUnits func(uint32) uint32
-	runtimeSlabAddress   func(uint32) uintptr
 	runtimeSetQueue      func(uint32, uint32) bool
-	runtimeQueueEntry    func(uint32) uint32
 )
 
 type slabAllocator struct {

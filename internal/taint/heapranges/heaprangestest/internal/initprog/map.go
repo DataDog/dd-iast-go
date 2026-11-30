@@ -19,7 +19,7 @@ import (
 //go:noinline
 func mapToStack(inputs []heapranges.Input, segs []heapranges.Segment, self heapranges.Owner) bool {
 	var dst [8]byte
-	return heapranges.Map(unsafe.Pointer(&dst[0]), uintptr(len(dst)), inputs, segs, heapranges.Immutable, self)
+	return heapranges.Map(unsafe.Pointer(&dst[0]), uintptr(len(dst)), inputs, segs, heapranges.Immutable, self) //nolint:gosec // The test needs a stack address without changing its lifetime.
 }
 
 func exerciseMap(scenario string) bool {
@@ -43,10 +43,10 @@ func exerciseMap(scenario string) bool {
 	defer runtime.KeepAlive(src)
 	defer runtime.KeepAlive(src2)
 	defer runtime.KeepAlive(dst)
-	sp, sp2, dp := unsafe.Pointer(&src[0]), unsafe.Pointer(&src2[0]), unsafe.Pointer(&dst[0])
+	sp, sp2, dp := addr(&src[0]), addr(&src2[0]), addr(&dst[0])
 	for i := range src {
-		src[i] = byte(i)
-		src2[i] = byte(i + 1)
+		src[i] = byte(i & 0xff)
+		src2[i] = byte((i + 1) & 0xff)
 	}
 	copy(dst[:], src[:])
 	a := setOrigin(3, 5, 1)
@@ -206,11 +206,12 @@ func exerciseMap(scenario string) bool {
 			return false
 		}
 		want := heapranges.Range{Len: 1}
-		if scenario == "exposed-self" {
+		switch scenario {
+		case "exposed-self":
 			want.Origin, want.Marks = a, 3
-		} else if scenario == "exposed-other" {
+		case "exposed-other":
 			want.Origin = 1 << 54
-		} else if scenario == "exposed-changed" {
+		case "exposed-changed":
 			want.Flags = 2
 		}
 		return slices.Equal(ranges(1), []heapranges.Range{want})

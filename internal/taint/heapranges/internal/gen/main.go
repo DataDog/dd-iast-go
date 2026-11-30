@@ -14,8 +14,8 @@ import (
 	"strings"
 )
 
-func declarations(path string) (string, error) {
-	source, err := os.ReadFile(path)
+func declarations(root *os.Root, path string) (string, error) {
+	source, err := root.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
@@ -51,15 +51,20 @@ func indent(s string) string {
 }
 
 func run() error {
-	template, err := os.ReadFile("orchestrion.yml.tmpl")
+	root, err := os.OpenRoot(".")
 	if err != nil {
 		return err
 	}
-	runtime, err := declarations("runtime_inject.go")
+	defer func() { _ = root.Close() }()
+	template, err := root.ReadFile("orchestrion.yml.tmpl")
 	if err != nil {
 		return err
 	}
-	pkg, err := declarations("heapranges_inject.go")
+	runtime, err := declarations(root, "runtime_inject.go")
+	if err != nil {
+		return err
+	}
+	pkg, err := declarations(root, "heapranges_inject.go")
 	if err != nil {
 		return err
 	}
@@ -70,7 +75,7 @@ func run() error {
 		}
 		result = strings.Replace(result, replacement[0], indent(replacement[1]), 1)
 	}
-	return os.WriteFile("orchestrion.yml", []byte(result), 0644)
+	return root.WriteFile("orchestrion.yml", []byte(result), 0o600)
 }
 
 func main() {

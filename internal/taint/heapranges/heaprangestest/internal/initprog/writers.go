@@ -21,7 +21,7 @@ func exercisePausedWriter() bool {
 	value, other := new([65536]byte), new([65536]byte)
 	defer runtime.KeepAlive(value)
 	defer runtime.KeepAlive(other)
-	p, q := unsafe.Pointer(&value[0]), unsafe.Pointer(&other[0])
+	p, q := addr(&value[0]), addr(&other[0])
 	origin := setOrigin(3, 5, 1)
 	if !heapranges.Set(p, 1, origin, heapranges.Immutable) {
 		return false
@@ -80,7 +80,7 @@ func exerciseTwoWriters() bool {
 	}
 	value := new([65536]byte)
 	defer runtime.KeepAlive(value)
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	origin := setOrigin(3, 5, 1)
 	if !heapranges.Set(p, 1, origin, heapranges.Immutable) {
 		return false
