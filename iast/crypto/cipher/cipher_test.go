@@ -9,8 +9,8 @@ import (
 	"context"
 	"crypto/aes"
 	stdcipher "crypto/cipher"
-	"crypto/des"
-	"crypto/rc4"
+	"crypto/des" //nolint:gosec // Deliberately exercise weak cipher detection.
+	"crypto/rc4" //nolint:gosec // Deliberately exercise weak cipher detection.
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
@@ -304,7 +304,7 @@ func assertWeakCipher(
 	spanList := mockTracer.FinishedSpans()
 	require.Len(t, spanList, 1)
 	span := spanList[0]
-	assert.Equal(t, 1.0, span.Tag(spans.SpanTagEnabled))
+	assert.InDelta(t, 1.0, span.Tag(spans.SpanTagEnabled), 0)
 	assert.Equal(t, "vulnerability", span.OperationName())
 	assert.Equal(t, "vulnerability", span.Tag(ext.SpanType))
 

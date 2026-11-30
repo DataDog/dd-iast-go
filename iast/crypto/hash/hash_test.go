@@ -8,8 +8,8 @@ package hash_test
 import (
 	"context"
 	"crypto"
-	"crypto/md5"
-	"crypto/sha1"
+	"crypto/md5"  //nolint:gosec // Deliberately exercise weak hash detection.
+	"crypto/sha1" //nolint:gosec // Deliberately exercise weak hash detection.
 	"encoding/json"
 	"testing"
 
@@ -27,7 +27,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	_ "golang.org/x/crypto/md4" //nolint:staticcheck // Deliberately exercise weak hash detection; registers MD4.
+	_ "golang.org/x/crypto/md4" //nolint:gosec,staticcheck // Deliberately exercise weak hash detection; registers MD4.
 )
 
 func init() {
@@ -50,7 +50,7 @@ func TestMD5(t *testing.T) {
 
 	spanList := mockTracer.FinishedSpans()
 	require.Len(t, spanList, 1)
-	assert.Equal(t, 1.0, spanList[0].Tag(spans.SpanTagEnabled))
+	assert.InDelta(t, 1.0, spanList[0].Tag(spans.SpanTagEnabled), 0)
 	var event model.Event
 	require.NoError(t, json.Unmarshal([]byte(spanList[0].Tag(spans.SpanTagJson).(string)), &event))
 	require.Equal(t, "vulnerability", spanList[0].OperationName())
@@ -133,7 +133,7 @@ func TestSHA1(t *testing.T) {
 
 	spanList := mockTracer.FinishedSpans()
 	require.Len(t, spanList, 1)
-	assert.Equal(t, 1.0, spanList[0].Tag(spans.SpanTagEnabled))
+	assert.InDelta(t, 1.0, spanList[0].Tag(spans.SpanTagEnabled), 0)
 	var event model.Event
 	require.NoError(t, json.Unmarshal([]byte(spanList[0].Tag(spans.SpanTagJson).(string)), &event))
 	require.Equal(t, "vulnerability", spanList[0].OperationName())
@@ -234,7 +234,7 @@ func TestHash(t *testing.T) {
 	}
 
 	require.Len(t, spanList, 1)
-	assert.Equal(t, 1.0, spanList[0].Tag(spans.SpanTagEnabled))
+	assert.InDelta(t, 1.0, spanList[0].Tag(spans.SpanTagEnabled), 0)
 	assert.Equal(t, "test", spanList[0].OperationName())
 	var event model.Event
 	require.NoError(t, json.Unmarshal([]byte(spanList[0].Tag(spans.SpanTagJson).(string)), &event))

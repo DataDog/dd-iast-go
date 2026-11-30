@@ -110,6 +110,9 @@ and Blowfish) on purpose. They verify that IAST detects these APIs.
 Before committing any change:
 
 - run `gofmt` on every modified Go file;
+- run `golangci-lint run ./...` (version `v2.15.0`, the version in
+  `.github/workflows/ci.yml`) in each Go module, and fix every finding (see
+  `CONTRIBUTING.md` and the exception above);
 - run all applicable linters and checkers and fix every reported issue
   (the only exception is described in "Intentional Insecure APIs in
   Tests" above); and
