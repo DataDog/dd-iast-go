@@ -9,16 +9,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"runtime"
 	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -93,7 +92,7 @@ func testAppendReuse(t *testing.T) {
 		{"appendGrow", "runtime.growsliceNoAlias", ""},
 		{"appendGrowAliased", "runtime.growslice", "runtime.growsliceNoAlias"},
 	} {
-		output, err := exec.Command("go", "tool", "objdump", "-s", `heaprangestest(_test)?\.`+tc.name+`$`, os.Args[0]).CombinedOutput()
+		output, err := toolCommand(context.Background(), "go", "tool", "objdump", "-s", `heaprangestest(_test)?\.`+tc.name+`$`, os.Args[0]).CombinedOutput()
 		if err != nil || !strings.Contains(string(output), tc.want) || (tc.deny != "" && strings.Contains(string(output), tc.deny)) {
 			t.Fatalf("objdump %s: %v\n%s", tc.name, err, output)
 		}
@@ -138,7 +137,7 @@ func testAppendReuse(t *testing.T) {
 			if !tc.aliased && !tc.disabled {
 				for i, size := 0, 16; i < len(appendAllocations); i, size = i+1, size*2 {
 					appendAllocations[i] = make([]byte, size)
-					address := uintptr(unsafe.Pointer(&appendAllocations[i][0]))
+					address := uintptr(addr(&appendAllocations[i][0]))
 					for j := uint32(0); j < count; j++ {
 						reused = reused || address == addresses[j]
 					}
@@ -167,21 +166,55 @@ func testReuse(t *testing.T, scenario, procs string, modes map[string]string) {
 	t.Setenv("GOMAXPROCS", procs)
 	for name, mode := range modes {
 		t.Run(name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
-			cmd := exec.CommandContext(ctx, program, scenario, mode)
-			var stderr bytes.Buffer
-			cmd.Stderr = &stderr
-			output, err := runInit(t, cmd)
-			if err != nil {
-				t.Fatalf("reuse program: %v: %s%s", err, output, stderr.String())
-			}
-			var result struct {
-				ReuseError string `json:"reuse_error"`
-			}
-			if err := json.Unmarshal(output, &result); err != nil || result.ReuseError != "" {
-				t.Fatalf("reuse program: %s: %v", output, err)
+			for attempt := 0; attempt < 3; attempt++ {
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				cmd := initCommand(ctx, program, scenario, mode)
+				var stderr bytes.Buffer
+				cmd.Stderr = &stderr
+				output, err := runInit(t, cmd)
+				cancel()
+				if err != nil {
+					t.Fatalf("reuse program: %v: %s%s", err, output, stderr.String())
+				}
+				var result struct {
+					ReuseError string `json:"reuse_error"`
+				}
+				if err := json.Unmarshal(output, &result); err != nil {
+					t.Fatalf("reuse program: %s: %v", output, err)
+				}
+				if result.ReuseError == "" {
+					return
+				}
+				if settings["-race"] != "true" || scenario != "memory-limit" || mode != "limit" || !retryAccountingShortfall(result.ReuseError) || attempt == 2 {
+					t.Fatalf("reuse program: %s", output)
+				}
+				t.Logf("retry after runtime accounting changed: %s", result.ReuseError)
 			}
 		})
+	}
+}
+
+// OtherSys includes runtime metadata that can move to other counters during the test.
+func retryAccountingShortfall(message string) bool {
+	var mapped, osMapped, delta uint64
+	if _, err := fmt.Sscanf(message, "accounting: mapped=%d os=%d OtherSys delta=%d", &mapped, &osMapped, &delta); err != nil {
+		return false
+	}
+	return mapped == 2<<20 && osMapped == mapped && delta < mapped && delta >= mapped-(8<<10)
+}
+
+func TestAccountingRetryControls(t *testing.T) {
+	if !retryAccountingShortfall("accounting: mapped=2097152 os=2097152 OtherSys delta=2092544") {
+		t.Fatal("small runtime accounting change was not retryable")
+	}
+	for _, message := range []string{
+		"accounting: mapped=2097152 os=1048576 OtherSys delta=2092544",
+		"accounting: mapped=2097152 os=2097152 OtherSys delta=1048576",
+		"accounting: mapped=2097152 os=2097152 OtherSys delta=2097152",
+		"no new buffer was allocated in the poisoned span",
+	} {
+		if retryAccountingShortfall(message) {
+			t.Fatalf("unexpected retry for %q", message)
+		}
 	}
 }

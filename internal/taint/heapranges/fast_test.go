@@ -6,22 +6,20 @@
 package heapranges
 
 import (
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"unsafe"
 )
 
 func TestFastCheckUnwoven(t *testing.T) {
 	var value [32]byte
-	if MayHaveTaint(unsafe.Pointer(&value[0]), uintptr(len(value))) || Any(unsafe.Pointer(&value[0]), uintptr(len(value))) || len(Ranges(unsafe.Pointer(&value[0]), uintptr(len(value)), nil)) != 0 {
+	if MayHaveTaint(addr(&value[0]), uintptr(len(value))) || Any(addr(&value[0]), uintptr(len(value))) || len(Ranges(addr(&value[0]), uintptr(len(value)), nil)) != 0 {
 		t.Fatal("unwoven check reported taint")
 	}
 }
 
 func TestFastCheckDoesNotEscape(t *testing.T) {
-	output, err := exec.Command("go", "build", "-gcflags=-m", "-o", filepath.Join(t.TempDir(), "escape"), "./testdata/escape").CombinedOutput()
+	output, err := testCommand("go", "build", "-gcflags=-m", "-o", filepath.Join(t.TempDir(), "escape"), "./testdata/escape").CombinedOutput()
 	if err != nil {
 		t.Fatalf("build escape test: %v\n%s", err, output)
 	}

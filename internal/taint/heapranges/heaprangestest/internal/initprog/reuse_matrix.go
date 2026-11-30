@@ -11,7 +11,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"strconv"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 )
@@ -25,7 +24,7 @@ func prepareReuseBatch(size, count int) (map[uintptr]bool, [][]byte, string) {
 		}
 		value := make([]byte, size)
 		value[0] = 1
-		p := unsafe.Pointer(&value[0])
+		p := addr(&value[0])
 		if knobs.ReadEntry(p) == 0 {
 			entry := knobs.MakeRecord(0, 1, 0)
 			if entry == 0 || !knobs.CompareEntry(p, 0, entry) {
@@ -70,7 +69,7 @@ func exerciseReuseMatrix(raw string) string {
 		}
 		runtime.GC()
 		for _, value := range live {
-			if knobs.ReadEntry(unsafe.Pointer(&value[0])) == 0 {
+			if knobs.ReadEntry(addr(&value[0])) == 0 {
 				return fmt.Sprintf("size %d: live object lost its entry", size)
 			}
 		}
@@ -82,7 +81,7 @@ func exerciseReuseMatrix(raw string) string {
 		for i := 0; i < attempts; i++ {
 			value := make([]byte, size)
 			allocations = append(allocations, value)
-			p := unsafe.Pointer(&value[0])
+			p := addr(&value[0])
 			if dead[uintptr(p)] {
 				reused++
 				if entry := knobs.ReadEntry(p); entry != 0 {

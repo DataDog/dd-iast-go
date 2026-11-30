@@ -11,7 +11,6 @@ import (
 	"runtime/debug"
 	"sync"
 	"sync/atomic"
-	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 )
@@ -27,7 +26,7 @@ func exercisePublish() bool {
 		return false
 	}
 	value := new([65536]byte)
-	p := unsafe.Pointer(&value[0])
+	p := addr(&value[0])
 	old := knobs.MakeRecord(0, 1, 0)
 	if old == 0 || !knobs.CompareEntry(p, 0, old) {
 		return false

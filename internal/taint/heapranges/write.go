@@ -58,7 +58,7 @@ func Set(p unsafe.Pointer, n uintptr, origin Origin, kind Kind) bool {
 		return false
 	}
 	var work [64]writeRange
-	return runtimeSet(noescape(p), n, origin, kind, noescape(unsafe.Pointer(&work[0])))
+	return runtimeSet(noescape(p), n, origin, kind, noescape(unsafe.Pointer(&work[0]))) //nolint:gosec // The runtime uses scratch space only during the call.
 }
 
 // Copy propagates ranges after the bytes have been copied to dst.
@@ -67,7 +67,7 @@ func Copy(dst, src unsafe.Pointer, n uintptr, kind Kind, self Owner) bool {
 		return false
 	}
 	var work [4][65]writeRange
-	ok := runtimeCopy(noescape(dst), noescape(src), n, kind, self, noescape(unsafe.Pointer(&work[0][0])))
+	ok := runtimeCopy(noescape(dst), noescape(src), n, kind, self, noescape(unsafe.Pointer(&work[0][0]))) //nolint:gosec // The runtime uses scratch space only during the call.
 	runtime.KeepAlive(dst)
 	runtime.KeepAlive(src)
 	return ok
@@ -79,5 +79,5 @@ func Clear(p unsafe.Pointer, n uintptr) {
 		return
 	}
 	var work [64]writeRange
-	runtimeClear(noescape(p), n, noescape(unsafe.Pointer(&work[0])))
+	runtimeClear(noescape(p), n, noescape(unsafe.Pointer(&work[0]))) //nolint:gosec // The runtime uses scratch space only during the call.
 }

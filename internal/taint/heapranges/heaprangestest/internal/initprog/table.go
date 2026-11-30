@@ -61,7 +61,7 @@ func exerciseAny() bool {
 		return false
 	}
 	value := new([65536]byte)
-	pointer := unsafe.Pointer(&value[0])
+	pointer := addr(&value[0])
 	second := knobs.MakeRecord(32, 10, 0)
 	first := knobs.MakeRecord(0, 5, second)
 	if first == 0 || second == 0 || !knobs.Snapshot(0, 1, pointer, 64) ||
@@ -131,7 +131,7 @@ func exerciseEntryState() bool {
 	debug.SetGCPercent(-1)
 	debug.SetMemoryLimit(math.MaxInt64)
 	large := new([65536]byte)
-	largePointer := unsafe.Pointer(&large[0])
+	largePointer := addr(&large[0])
 	if knobs.SpanState(largePointer) != 0 || !knobs.CompareEntry(largePointer, 0, 7) ||
 		knobs.SpanState(largePointer) != uint64(7)<<32|2 || knobs.ReadEntry(largePointer) != 7 ||
 		knobs.CompareEntry(largePointer, 0, 8) || heapranges.MayHaveTaint(largePointer, 1) {
@@ -162,7 +162,7 @@ func exerciseEntryState() bool {
 		return false
 	}
 	small := new([256]byte)
-	smallPointer := unsafe.Pointer(&small[0])
+	smallPointer := addr(&small[0])
 	var wins atomic.Uint32
 	var group sync.WaitGroup
 	for i := 0; i < 32; i++ {

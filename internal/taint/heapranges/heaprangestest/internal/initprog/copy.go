@@ -7,7 +7,6 @@ package main
 
 import (
 	"math"
-	"math/rand"
 	"runtime"
 	"runtime/debug"
 	"slices"
@@ -20,7 +19,7 @@ import (
 //go:noinline
 func copyToStack(src unsafe.Pointer, self heapranges.Owner) bool {
 	var dst [8]byte
-	return heapranges.Copy(unsafe.Pointer(&dst[0]), src, 8, heapranges.Immutable, self)
+	return heapranges.Copy(unsafe.Pointer(&dst[0]), src, 8, heapranges.Immutable, self) //nolint:gosec // The test needs a stack address without changing its lifetime.
 }
 
 func exerciseCopy(scenario string) bool {
@@ -41,7 +40,7 @@ func exerciseCopy(scenario string) bool {
 		return false
 	}
 	src, dst := new([65536]byte), new([65536]byte)
-	sp, dp := unsafe.Pointer(&src[0]), unsafe.Pointer(&dst[0])
+	sp, dp := addr(&src[0]), addr(&dst[0])
 	defer runtime.KeepAlive(src)
 	defer runtime.KeepAlive(dst)
 	a := setOrigin(3, 5, 1)
@@ -109,9 +108,10 @@ func exerciseCopy(scenario string) bool {
 			return false
 		}
 		want := heapranges.Range{Len: 8, Origin: a, Flags: 2}
-		if scenario == "changed-bytes" || scenario == "ended-source" {
+		switch scenario {
+		case "changed-bytes", "ended-source":
 			want.Origin = 0
-		} else if scenario == "sensitive-mismatch" {
+		case "sensitive-mismatch":
 			want.Origin = 1 << 54
 		}
 		if !slices.Equal(ranges(dp, 8), []heapranges.Range{want}) {
@@ -215,7 +215,7 @@ func exerciseCopy(scenario string) bool {
 		for i := 0; i < 6; i++ {
 			model[i], model[i+12] = a, b
 		}
-		random := rand.New(rand.NewSource(24680))
+		random := modelRand(24680)
 		for step := 0; step < 300; step++ {
 			n := 1 + random.Intn(8)
 			from := random.Intn(len(model) - n + 1)
@@ -272,7 +272,7 @@ func exerciseCopy(scenario string) bool {
 		largeSrc, largeDst := new([1 << 20]byte), new([1 << 20]byte)
 		defer runtime.KeepAlive(largeSrc)
 		defer runtime.KeepAlive(largeDst)
-		lp, lq := unsafe.Pointer(&largeSrc[0]), unsafe.Pointer(&largeDst[0])
+		lp, lq := addr(&largeSrc[0]), addr(&largeDst[0])
 		if !heapranges.Set(lp, 1<<20, a, heapranges.Immutable) || !heapranges.Copy(lq, lp, 1<<20, heapranges.Exposed, self) {
 			return false
 		}
@@ -290,7 +290,7 @@ func exerciseCopy(scenario string) bool {
 		first, second := new([256]byte), new([1024]byte)
 		defer runtime.KeepAlive(first)
 		defer runtime.KeepAlive(second)
-		firstPtr, secondPtr := unsafe.Pointer(&first[0]), unsafe.Pointer(&second[0])
+		firstPtr, secondPtr := addr(&first[0]), addr(&second[0])
 		if !heapranges.Set(firstPtr, 4, a, heapranges.Immutable) || !source(0, false) ||
 			!knobs.CloneSpanTable(secondPtr, firstPtr) {
 			return false
@@ -299,7 +299,7 @@ func exerciseCopy(scenario string) bool {
 	case "span-poison-failure":
 		small := new([3072]byte)
 		defer runtime.KeepAlive(small)
-		p := unsafe.Pointer(&small[0])
+		p := addr(&small[0])
 		if knobs.SpanState(p) != 0 || !source(0, false) {
 			return false
 		}
@@ -350,7 +350,7 @@ func exerciseCopy(scenario string) bool {
 		return slices.Equal(ranges(dp, 8), []heapranges.Range{{Len: 8, Flags: 2}})
 	case "stack-source":
 		var value [8]byte
-		if !heapranges.Set(dp, 8, a, heapranges.Immutable) || !heapranges.Copy(dp, unsafe.Pointer(&value[0]), 8, heapranges.Immutable, self) {
+		if !heapranges.Set(dp, 8, a, heapranges.Immutable) || !heapranges.Copy(dp, unsafe.Pointer(&value[0]), 8, heapranges.Immutable, self) { //nolint:gosec // The test needs a stack address without changing its lifetime.
 			return false
 		}
 		return len(ranges(dp, 8)) == 0
