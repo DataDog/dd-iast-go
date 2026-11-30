@@ -19,7 +19,7 @@ import (
 func exerciseClear() bool {
 	if knobs.InitSlabWorker == nil || knobs.SetGate == nil || knobs.MakeRecord == nil || knobs.RecordDetails == nil ||
 		knobs.RecordRange == nil || knobs.CompareEntry == nil || knobs.ReadEntry == nil || knobs.SpanState == nil ||
-		knobs.ClearFailures == nil || knobs.Retirement == nil || knobs.Snapshot == nil {
+		knobs.ClearFailures == nil || knobs.SetFailures == nil || knobs.Retirement == nil || knobs.Snapshot == nil {
 		return false
 	}
 	debug.SetGCPercent(-1)
@@ -103,6 +103,8 @@ func exerciseClear() bool {
 	}
 	before := queueCount()
 	knobs.ClearFailures(4)
+	knobs.SetFailures(4)
+	knobs.SetFailures(0)
 	heapranges.Clear(unsafe.Add(p, 4), 1)
 	if knobs.ReadEntry(p) != entry || queueCount()-before != 4 {
 		return false

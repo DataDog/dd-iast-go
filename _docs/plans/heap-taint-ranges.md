@@ -43,6 +43,8 @@ adjustments to the feature PR:
 
 ### 0.0 Changes in v4 (answers to the third critic round)
 
+Implementation adjustment: the codegen check covers three default ABI builds and two `runtimefreegc` ABI builds. Runtime test controls use one knob word, with a bit for the range limit and independent bits for the four failure counts. An unwoven guard test checks payload access and helper guards.
+
 Implementation adjustment: `freegc` witnesses A and B, and the experiment compiler of the `runtimefreegc` job.
 
 Implementation adjustment: caller owner, segment format and real-write rules
@@ -430,9 +432,15 @@ whether their explicit caller owner is usable.
 
 When the segments end before `dstLen`, or `Map` stops early, the bytes **from the end of the last processed segment to `dstLen`** are unknown (`:1259-1261`). With `len(srcs) > MaxMapInputs`, the whole output is unknown. With `dstLen == 0`, nothing happens, and the result is true.
 
-8. **Test knobs (choice).** One runtime-side `uint32` knob word, read only on
-   slow paths (never on the `MayHaveTaint` fast path; the generated-code test
-   checks this). The knobs and the test-only inspection functions (queue
+8. **Test knobs (choice).** One runtime-side `uint32` knob word,
+   `ddiastTestKnobs`: a bit mask of the armed test knobs, 0 in production.
+   Each operation (each entry point, each clear-hook call, each free-list pop,
+   each reclaimer round) loads it once, after the gate check. The payload of a
+   knob (a failure count, a pause state, the watched M, the C/C mode) is read
+   only in a `ddiastKnob…` helper, after its bit is set. The word is never
+   read on the `MayHaveTaint` fast path or in the classifier. The generated-code
+   test and `TestKnobWordGuardsEveryKnob` check this. The knobs and the test-only
+   inspection functions (queue
    contents, free-list size, entry value, field value, table base address,
    bump counters, per-P counters) are function variables of the package
    `internal/taint/heapranges/internal/knobs` (only variables, no logic). The
@@ -831,7 +839,10 @@ GOOS=linux GOARCH=386 "$tool" go build -o "$out" ./cmd/sentinel
     `-update` flag rewrites the goldens.
 12. **Generated-code check and CI.**
     - New `heaprangestest/codegen_test.go` (`TestCompileTimeLayoutChecks`,
-      section 4.1).
+      section 4.1): use the stock toolchain for three default ABI builds and
+      two `runtimefreegc` ABI builds in one shared cache. Check at most one
+      knob-word load per operation, including both hooks in freegc builds.
+      Run `TestKnobWordGuardsEveryKnob` unwoven with its two negative controls.
     - Normalize Windows separators in `scripts/otelc-test.sh` before the
       `/internal/build/otelc.yml` path match.
     - `.github/workflows/ci.yml`: the jobs of section 4.2; add them to
@@ -868,7 +879,7 @@ description uses `'-run=^<Name>$'`.)
 | AC-P4 | CI jobs "Platform tests" on linux/arm64, darwin/arm64 (both tools, oldstable and stable) and darwin/amd64 (`macos-15-intel`, both tools, stable) | Run every woven unit test (`go tool orchestrion go test ./...`, `scripts/otelc-test.sh`) and the `_integration/otelc` tests. A "tests ran" step runs `TestClearBeforeReuse` with `-count=1 -v` and greps `--- PASS: TestClearBeforeReuse `. darwin/amd64 is in CI; if the runner is not available, a recorded manual run, labeled "manual", is linked in the PR. |
 | AC-P5 | `TestOffOnUnsupportedPlatforms`; CI jobs "Feature off" (windows/amd64, linux/amd64 `-asan`, linux/amd64 `-msan`, both tools) and "Cross-build (build only)" (linux/386, freebsd/amd64, both tools) | The test runs `initprog` with `DD_IAST_TAINT_TRACKING_ENABLED=true`. `initprog` is built with the `-asan`, `-msan` and `-race` flags of the test binary (2.1 item 16), and the test first checks that the settings that `initprog` prints are equal to those of the test binary (else it fails: the flags were not passed). On an unsupported build, `Enabled()` is false, the gate is Off with the reason "platform", `Set` returns false, the internal mapped counter is 0. On a supported build it checks the platform table function, and that the same subprocess is On (positive control). "Cross-build" uses the host binary of each tool (`go tool -n`), and builds one woven program for each target: `_integration/otelc/cmd/sentinel` for linux/386 and freebsd/amd64. |
 | AC-P6 | `TestRuntimeDrift` (unwoven: `go test -count=1 -run '^TestRuntimeDrift$' ./internal/taint/heapranges/`) | Golden match for go1.26 and go1.27. Negative controls in the test: a changed body hash fails, a missing call site fails, a minor with no golden file fails. |
-| AC-P7 | `TestCompileTimeLayoutChecks` (runs only when `DD_IAST_CODEGEN_CHECK=1`, in the "Codegen check" job; else it skips with a message) | (1) Every runtime identifier that `runtime_inject.go` uses has a `var _ T = sym` check (parsed with `go/ast`); a copy of the file with one check removed fails the test. (2) For linux/amd64, linux/arm64 and darwin/arm64: the host binary of **the tool that runs the test** (`build.Tool()`, then `go tool -n`), the target `GOOS`/`GOARCH`, **one fresh `GOCACHE`** (`t.TempDir()`, shared by the 3 ABIs), `-gcflags=runtime=-S`, on `codegenprog` (otelc with `OTELC_RULES` set to the `heapranges` rule file, and a fresh `OTELC_WORK_DIR`). Positive control: each expected symbol (each entry point, the classifier, the 2 clear hooks) is in the output; a missing symbol fails. Each entry point and the classifier is `STEXT nosplit`; every function that the classifier calls, directly or indirectly, is `STEXT nosplit`. The 2 clear hooks and all their callees: `STEXT nosplit`, and no `CALL` to `runtime.gcWriteBarrier*`, `runtime.panicIndex*`, `runtime.panicBounds*`, `runtime.panicdivide*`, `runtime.panicshift`, `runtime.panicunsafe*`, `runtime.panicmem*`, `runtime.throw`, `runtime.mallocgc*` or `runtime.lock*`. The `MayHaveTaint` fast path has no load of the knob word. |
+| AC-P7 | `TestCompileTimeLayoutChecks` (runs only when `DD_IAST_CODEGEN_CHECK=1`, in the "Codegen check" job; else it skips with a message), `TestKnobWordGuardsEveryKnob` (unwoven) | (1) Every runtime identifier that `runtime_inject.go` uses has a typed compile-time check (parsed with `go/ast`); a copy of the file with one check removed fails the test. (2) Build three default ABIs (linux/amd64, linux/arm64, darwin/arm64) and two `GOEXPERIMENT=runtimefreegc` ABIs (linux/amd64, linux/arm64) with the stock toolchain and the host binary of **the tool that runs the test** (`build.Tool()`, then `go tool -n`), one fresh `GOCACHE` shared by all five builds, and `-gcflags=runtime=-S` on `codegenprog`. For otelc use the `heapranges` rule file and a fresh `OTELC_WORK_DIR`. Positive control: each expected symbol (each entry point, the classifier, the 2 clear hooks) is in the output; a missing symbol fails. In the two `runtimefreegc` builds `ddiastReusableTaint` is at least 64 bytes and loads `runtime.ddiastTestKnobs`. In the three default builds it is folded (size ≤ 8), because `runtimeFreegcEnabled` is false. Each entry point and the classifier is `STEXT nosplit`; every function that the classifier calls, directly or indirectly, is `STEXT nosplit`. The 2 clear hooks and all their callees are `STEXT nosplit`, and make no calls to `runtime.gcWriteBarrier*`, `runtime.panicIndex*`, `runtime.panicBounds*`, `runtime.panicdivide*`, `runtime.panicshift`, `runtime.panicunsafe*`, `runtime.panicmem*`, `runtime.throw`, `runtime.mallocgc*` or `runtime.lock*`. Each operation loads the knob word at most once; `ddiastMayHaveTaint` and the classifier reference neither the knob word nor any payload. The unwoven guard test rejects an unguarded payload read and an unguarded helper call. |
 | AC-P8 | CI job "Generated template" | `go generate ./internal/taint/heapranges/...` then `git diff --exit-code`. |
 | AC-P11 | CI job "arm64 baseline" (`ubuntu-24.04-arm`, `GOARM64=v8.0`, `GODEBUG=cpu.atomics=off`, both tools) | Runs the positive heap range tests (`TestSetCopyClear`, `TestClearBeforeReuse`, `TestConcurrentNeighbours`) with `-count=1 -v`, and greps `--- PASS:` for each. A test asserts that the runtime sees `arm64HasATOMICS == false` (proof that the retry loops ran). |
 | AC-S4 | `TestTaintMemoryLimitAndNoWaiting` | **Limit:** `initprog` with a 2 MiB limit taints until drops. The internal mapped counter is ≤ the limit; the `OtherSys` delta is **≥** the mapped bytes; the internal mapped counter **==** the bytes that the allocator mapped (counted in `slab_unix.go`). **Queues in the budget:** `initprog` with `GOMAXPROCS=128` and the default limit: the gate is Live, 128 queues exist, and the init mapped 3 slabs. `initprog` with `GOMAXPROCS=128` and a 1 MiB limit: the gate is Live, 16 queues exist (the cap), and a retirement on a P index of 16 or more (knob) counts lost capacity while the entry is cleared. **Reuse:** round 1 taints, frees (a GC) and reclaims many objects; then the refiller is paused (the **Go-side flag**, not a spin pause, because the next rounds need a GC); rounds 2 to 10 taint, free and reclaim again: after each round the records in use go back to the round-1 baseline, and no record comes from a bump (the bump counters of records do not change). Tables are reported, and the test checks that the table count is ≤ the number of distinct `mspan` structs that held a tainted object. **No waiting:** refiller paused, ready list and free list empty: `Set` returns false in less than 100 ms, the slab count does not change (no `mmap`), the drop counter grows; after resume, a slab is mapped. **Lost capacity:** full queue knob, P index above the maximum knob, and an unpublished chain with a full queue: entries are cleared, lost capacity grows, live memory is a separate number. |
@@ -877,6 +888,7 @@ description uses `'-run=^<Name>$'`.)
 | AC-S13 | `TestReservedEntryValues` | `PRIVATE` and `POISON` never followed and never in a queue (queues inspected); `PRIVATE` kept across a sweep, a clear of the last range and a refill; reset to 0 when the object dies (sweep and `addReusableNoscan`); `SPAN_POISON` stored with the budget full before the first table, for an ordinary range, a sensitive range and an unknown range; every object of the span poisoned; a failed source label in place only dropped; a buffer allocated in that span never private; reset only when no object is live; a large object uses its inline entry; `Clear` and a clean `Copy` on a 1-object span give field `0` (`INLINE(e) → 0`); the table of another span (knob) trips the breaker. **`mspan` struct reuse:** one struct is reused small (many objects, gets a table) → 1-object (size class 67, 32 KiB: uses entry 0 of the existing table, never `INLINE`) → small again: the table count does not grow, and no stale inline value or entry is read. A struct first used with `INLINE`, then reused for a small span: the field is `0` after the sweep, and the small span gets a table. At each sweep that frees a span, the field is `0` or a detached table. |
 
 Other tests (not mapped to a criterion of this PR):
+independent failure-control resets and the range-limit enable and reset paths,
 `TestCopyContract`, `TestMapContract`, `TestCopyAndMapWhenNotWoven`,
 `TestOwnerLifecycle`, `TestSetRespectsOwnerLiveness`,
 `TestOwnerFunctionsWhenNotWoven`,
@@ -906,7 +918,7 @@ Every "tests ran" step uses `-count=1 -v` and greps `--- PASS: <Name> `.
 | Cross-build (build only) | `ubuntu-latest` | tool × (linux/386, freebsd/amd64) | `tool=$(go tool -n <tool>)` (no `GOOS`/`GOARCH`); then `GOOS=… GOARCH=… "$tool" go build` of `_integration/otelc/cmd/sentinel` |
 | Runtime experiments | `ubuntu-latest` | tool × (`runtimefreegc`, `nogreenteagc`, `arenas`) | `GOEXPERIMENT=<value>`; `TestClearBeforeReuse` and `TestReservedEntryValues`, "tests ran" step. For `runtimefreegc`, use `scripts/freegc-toolchain.sh`: copy the pinned Go and build both `cmd/go` and `cmd/compile` with `GOEXPERIMENT=runtimefreegc` so their versions match; set `DD_IAST_EXPECT_FREEGC_COMPILER=1`. Pass `-o=<test-binary>` to `go test` so the test binary retains its symbols for `objdump`. |
 | Stack move | `ubuntu-latest` | tool | `-gcflags=all=-d=maymorestack=runtime.mayMoreStackMove`; `TestClearBeforeReuse`, "tests ran" step |
-| Codegen check | `ubuntu-latest` | tool × Go | `DD_IAST_CODEGEN_CHECK=1`; `TestCompileTimeLayoutChecks`, "tests ran" step |
+| Codegen check | `ubuntu-latest` | tool × Go | `DD_IAST_CODEGEN_CHECK=1`; five builds: three default ABIs and two `runtimefreegc` ABIs; the "tests ran" step greps each subtest |
 | Generated template | `ubuntu-latest` | – | `go generate` and `git diff --exit-code` |
 
 The existing jobs also run the new tests: "Unit Tests" (both tools, both Go
@@ -1085,7 +1097,7 @@ only the license header and imports, each one explained).
 | Flaky GC tests | Red CI with no defect | Reuse loops with a bound and a clear failure message; seeded random tests that print the seed; 1 MiB objects in batches; 100 ms (not 1 ms) for "no waiting". |
 | macOS and Windows runners are slow or not available | Long CI | `macos-15-intel` on stable only; manual darwin/amd64 evidence as the documented fallback. |
 | `-asan` or `-msan` builds fail with a tool for a reason that is not ours | Red "Feature off" job | Spike item 6; a tool defect is reported to Romain with the error, not hidden. |
-| `TestCompileTimeLayoutChecks` is slow (3 fresh woven builds of the runtime) | Longer CI | It runs only in the "Codegen check" job (4 jobs); one fresh cache for the 3 ABIs; it skips in every other job. |
+| `TestCompileTimeLayoutChecks` is slow (5 woven builds of the runtime) | Longer CI | It runs only in the "Codegen check" job (4 jobs); one fresh cache is shared by the five builds; it skips in every other job. |
 | The clean-room scan reports nothing because it is broken | A copy is not found | The positive control (in a file of more than 1 000 lines) must be found first; the scan fails when `jscpd` did not read every input file; no file size limit. |
 | A nested build from inside a woven test hangs, or builds another variant than the test binary | otelc tests time out; a sanitizer test tests a normal build | A fresh `OTELC_WORK_DIR` for each nested otelc command; the `-asan`, `-msan` and `-race` flags passed on and checked in the output of `initprog`; a 5-minute timeout on each nested build; spike item 9. |
 
