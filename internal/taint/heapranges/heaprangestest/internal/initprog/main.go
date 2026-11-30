@@ -55,6 +55,10 @@ func main() {
 	result := struct {
 		Enabled      bool              `json:"enabled"`
 		Gate         uint32            `json:"gate"`
+		LiveCount    uint32            `json:"live_count"`
+		GateCountOK  bool              `json:"gate_count_ok"`
+		Atomics      bool              `json:"atomics"`
+		AtomicsOK    bool              `json:"atomics_ok"`
 		Reason       string            `json:"reason"`
 		Settings     map[string]string `json:"settings"`
 		Mapped       uint64            `json:"mapped"`
@@ -81,6 +85,7 @@ func main() {
 		ClearValid   bool              `json:"clear_valid"`
 		OwnerValid   bool              `json:"owner_valid"`
 		SetValid     bool              `json:"set_valid"`
+		OperationsOK bool              `json:"operations_ok"`
 		CopyValid    bool              `json:"copy_valid"`
 		MappingValid bool              `json:"mapping_valid"`
 		ReuseError   string            `json:"reuse_error"`
@@ -90,6 +95,20 @@ func main() {
 	}
 	if knobs.OffReason != nil {
 		result.Reason = knobs.OffReason()
+	}
+	if knobs.GateLiveCount != nil {
+		result.GateCountOK = true
+		result.LiveCount = knobs.GateLiveCount()
+	}
+	if knobs.Arm64HasAtomics != nil {
+		result.AtomicsOK = true
+		result.Atomics = knobs.Arm64HasAtomics()
+	}
+	if len(os.Args) > 1 && os.Args[1] == "set-copy-clear" {
+		result.OperationsOK = exerciseSetCopyClear()
+	}
+	if len(os.Args) > 1 && os.Args[1] == "concurrent-neighbours" {
+		result.OperationsOK = exerciseConcurrentNeighbours()
 	}
 	if len(os.Args) > 1 && os.Args[1] == "platform" {
 		result.PlatformHook = knobs.PlatformSupported != nil

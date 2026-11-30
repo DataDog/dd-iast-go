@@ -28,6 +28,8 @@ var (
 	PauseTimeout    func() bool
 	SnapshotEntry   func(uint32) uint32
 	Gate            func() uint32
+	GateLiveCount   func() uint32
+	Arm64HasAtomics func() bool
 	SetGate         func(uint32)
 	SetProbe        func(unsafe.Pointer, uintptr)
 	OffReason       func() string
