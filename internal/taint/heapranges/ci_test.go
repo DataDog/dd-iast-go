@@ -50,7 +50,23 @@ func TestFreegcWorkflowToolchain(t *testing.T) {
 	workflow := string(data)
 	build := workflowRun(t, workflow, "Build experiment compiler", "")
 	verify := workflowRun(t, workflow, "Run reuse tests", "          pattern=")
-	dir := t.TempDir()
+	for _, tc := range []struct {
+		name   string
+		parent bool
+	}{{"normal", false}, {"parent_component", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			temp := t.TempDir()
+			if tc.parent {
+				temp += string(os.PathSeparator) + "child" + string(os.PathSeparator) + ".."
+			}
+			testFreegcWorkflowToolchain(t, build, verify, temp)
+		})
+	}
+}
+
+func testFreegcWorkflowToolchain(t *testing.T, build, verify, temp string) {
+	t.Helper()
+	dir := filepath.Clean(temp)
 	if err := os.MkdirAll(filepath.Join(dir, "scripts"), 0o750); err != nil {
 		t.Fatal(err)
 	}

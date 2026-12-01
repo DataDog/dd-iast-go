@@ -57,10 +57,16 @@ func exerciseMemoryAccounting(scenario string) string {
 	if !heapranges.StartOwner(3, 1) {
 		return "owner setup failed"
 	}
-	if scenario == "retire_publish_interleaving" {
+	switch scenario {
+	case "retire_publish_interleaving":
 		return exerciseRetireInterleaving()
+	case "slab_reservation_interleaving":
+		return exerciseSlabInterleaving(false)
+	case "slab_rollover_interleaving":
+		return exerciseSlabInterleaving(true)
+	default:
+		return exerciseMemoryQueue()
 	}
-	return exerciseMemoryQueue()
 }
 
 func exerciseMemoryQueue() string {
@@ -163,6 +169,57 @@ func exerciseMemoryQueue() string {
 		if got[name] != value {
 			return fmt.Sprintf("reporter %s = %d, want %d", name, got[name], value)
 		}
+	}
+	return ""
+}
+
+func exerciseSlabInterleaving(rollover bool) string {
+	runtime.GOMAXPROCS(4)
+	if knobs.PauseSlab == nil || knobs.SlabPaused == nil || knobs.SlabRemaining == nil || knobs.SlabBump == nil || knobs.AllocateLost == nil {
+		return "slab accounting controls unavailable"
+	}
+	remaining := knobs.SlabRemaining()
+	if remaining <= 100 {
+		return fmt.Sprintf("not enough slab space: %d", remaining)
+	}
+	old := knobs.AllocateLost(remaining - 100)
+	if old == 0 || knobs.SlabRemaining() != 100 {
+		return "slab setup failed"
+	}
+	tail := knobs.TailUnits()
+	done := make(chan uint32, 1)
+	go func() {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		knobs.PauseSlab(true)
+		done <- knobs.AllocateLost(65)
+	}()
+	if !waitFor(knobs.SlabPaused) {
+		knobs.PauseSlab(false)
+		<-done
+		return "slab reservation did not pause"
+	}
+	first := knobs.AllocateLost(65)
+	second := uint32(0)
+	if rollover {
+		second = knobs.AllocateLost(65)
+	}
+	knobs.PauseSlab(false)
+	paused := <-done
+	if first == 0 || (rollover && (second == 0 || paused != 0)) || (!rollover && paused == 0) {
+		return fmt.Sprintf("reservation results: first=%d second=%d paused=%d rollover=%t", first, second, paused, rollover)
+	}
+	if knobs.PauseTimeout() || knobs.TailUnits() != tail+35 || knobs.SlabBump(old) != 1<<14 {
+		return fmt.Sprintf("rollover: tail=%d/%d bump=%d timeout=%t", tail, knobs.TailUnits(), knobs.SlabBump(old), knobs.PauseTimeout())
+	}
+	if !waitFor(func() bool { return knobs.ReadySlabs() >= 2 }) {
+		return "slab worker did not refill"
+	}
+	s := heapranges.ReadMemoryStats()
+	free, ok := knobs.FreeUnits()
+	total := s.Live.Records + s.Live.Tables + s.Live.Queues + s.Live.Snapshots + s.PendingBytes + s.Lost.Retirement + s.Lost.Reclaim + s.Lost.Table + s.Lost.SlabTail + free*64
+	if !ok || total != s.MappedBytes || knobs.ClampedSamples() != 0 {
+		return fmt.Sprintf("rollover identity: mapped=%d total=%d free=%d stats=%+v clamps=%d", s.MappedBytes, total, free, s, knobs.ClampedSamples())
 	}
 	return ""
 }
