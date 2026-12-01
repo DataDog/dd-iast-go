@@ -502,8 +502,10 @@ When the segments end before `dstLen`, or `Map` stops early, the bytes **from th
    contents, free-list size, entry value, field value, table base address,
    bump counters, per-P counters) are function variables of the package
    `internal/taint/heapranges/internal/knobs` (only variables, no logic). The
-   injected `heapranges` file sets them, so only the woven build has them,
-   and only packages below `internal/taint/heapranges` can import them.
+   ordinary `heapranges` package imports it so Go resolves the dependency
+   before otelc injects its imports. The injected file sets the variables, so
+   only the woven build has them, and only packages below
+   `internal/taint/heapranges` can import them.
    `WatchReusable` and the test-only `freegc` caller provide the reuse
    witnesses. The ring of `WatchReusable` is written only by the watched M
    (plain stores); it is in the `addReusableNoscan` prologue, which runs only
@@ -969,6 +971,7 @@ quiet-state identity, reporter, retire-publication interleaving and stress,
 slab reservation and rollover interleavings),
 `TestReportHeapTaintMemory` (gauge type, names, tags and Off behavior),
 `TestHookPauseReachability` (negative controls for transitive pause paths),
+`TestHeaprangesKnobDependency` (direct and downstream dependency graphs),
 `TestSweepFixture`, independent failure-control resets and the range-limit enable and reset paths,
 `TestCopyContract`, `TestMapContract`, `TestCopyAndMapWhenNotWoven`,
 `TestOwnerLifecycle`, `TestSetRespectsOwnerLiveness`,
