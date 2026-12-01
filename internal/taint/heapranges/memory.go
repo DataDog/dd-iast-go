@@ -29,7 +29,42 @@ type MemoryStats struct {
 	}
 }
 
-var ddiastClampedSamples atomic.Uint64
+var (
+	ddiastClampedSamples      atomic.Uint64
+	runtimeReadMemoryCounters func(*[14]uint64)
+)
+
+// ReadMemoryStats returns a concurrent sample of heap taint memory in bytes.
+func ReadMemoryStats() MemoryStats {
+	if runtimeReadMemoryCounters == nil {
+		return MemoryStats{}
+	}
+	var raw [14]uint64
+	runtimeReadMemoryCounters(&raw)
+	return composeMemoryStats(memoryCounters{
+		reclaimedRecords: raw[0], reclaimedSnapshots: raw[1],
+		reclaimLostRecords: raw[2], reclaimLostSnapshots: raw[3],
+		retiredRecords: raw[4], retiredSnapshots: raw[5],
+		lostRecords: raw[6], lostSnapshots: raw[7],
+		allocatedRecords: raw[8], allocatedSnapshots: raw[9],
+		tables: raw[10], queues: raw[11], tableLost: raw[12], slabTailLost: raw[13],
+		mappedBytes: mappedByOS.Load(),
+	})
+}
+
+func reportMemory(yield func(name, tag string, bytes uint64)) {
+	s := ReadMemoryStats()
+	yield("taint.memory.mapped_bytes", "", s.MappedBytes)
+	yield("taint.memory.live_bytes", "kind:records", s.Live.Records)
+	yield("taint.memory.live_bytes", "kind:tables", s.Live.Tables)
+	yield("taint.memory.live_bytes", "kind:queues", s.Live.Queues)
+	yield("taint.memory.live_bytes", "kind:snapshots", s.Live.Snapshots)
+	yield("taint.memory.pending_bytes", "", s.PendingBytes)
+	yield("taint.memory.lost_bytes", "reason:retirement", s.Lost.Retirement)
+	yield("taint.memory.lost_bytes", "reason:reclaim", s.Lost.Reclaim)
+	yield("taint.memory.lost_bytes", "reason:table", s.Lost.Table)
+	yield("taint.memory.lost_bytes", "reason:slab_tail", s.Lost.SlabTail)
+}
 
 func subtractMemory(a, b uint64) uint64 {
 	if a < b {

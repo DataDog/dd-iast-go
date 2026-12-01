@@ -183,6 +183,9 @@ func main() {
 			result.ReuseError = exerciseMemoryLimit()
 		}
 	}
+	if len(os.Args) > 2 && os.Args[1] == "memory-accounting" {
+		result.ReuseError = exerciseMemoryAccounting(os.Args[2])
+	}
 	if len(os.Args) > 1 && os.Args[1] == "reserved-breaker" {
 		result.ReuseError = exerciseBreaker("invariant")
 	}
