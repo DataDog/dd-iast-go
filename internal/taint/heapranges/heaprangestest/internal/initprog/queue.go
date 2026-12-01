@@ -52,7 +52,7 @@ func exerciseFullQueue() bool {
 	knobs.SetFailures(0)
 	_, _, _, producer, lost = knobs.Retirement(0, 0)
 	bumps, pops, recycled := knobs.RecordCounts()
-	if producer != 1024 || lost != 5 || bumps+pops != recycled+6 || knobs.ReadEntry(livePtr) != liveEntry {
+	if producer != 1024 || lost != 5 || bumps+pops != recycled+1030 || knobs.ReadEntry(livePtr) != liveEntry {
 		return false
 	}
 	runtime.KeepAlive(other)

@@ -226,11 +226,12 @@ type ddiastRange struct {
 }
 
 type ddiastRecord struct {
-	next   ddheapatomic.Uint32
-	count  uint8
-	kind   uint8
-	_      [26]byte
-	ranges [4]ddiastRange
+	next    ddheapatomic.Uint32
+	count   uint8
+	kind    uint8
+	records uint8
+	_       [25]byte
+	ranges  [4]ddiastRange
 }
 
 type ddiastTable struct {
@@ -664,6 +665,8 @@ var (
 	_ [ddheapunsafe.Offsetof(ddiastRange{}.flags) - 21]byte
 	_ [128 - ddheapunsafe.Sizeof(ddiastRecord{})]byte
 	_ [ddheapunsafe.Sizeof(ddiastRecord{}) - 128]byte
+	_ [6 - ddheapunsafe.Offsetof(ddiastRecord{}.records)]byte
+	_ [ddheapunsafe.Offsetof(ddiastRecord{}.records) - 6]byte
 	_ [4160 - ddheapunsafe.Sizeof(ddiastTable{})]byte
 	_ [ddheapunsafe.Sizeof(ddiastTable{}) - 4160]byte
 )
@@ -1129,6 +1132,7 @@ func ddiastPrepareClear(entry uint32, start, end, extent uint32, work *[64]ddias
 //go:nosplit
 func ddiastBuildWriteChain(work *[64]ddiastRange, count uint32, kind uint8, processor uint32) (uint32, bool) {
 	var next uint32
+	var records uint8
 	for count != 0 {
 		first := uint32(0)
 		if count > 4 {
@@ -1146,6 +1150,8 @@ func ddiastBuildWriteChain(work *[64]ddiastRange, count uint32, kind uint8, proc
 		record.next.Store(next)
 		record.count = uint8(count - first)
 		record.kind = kind
+		records++
+		record.records = records
 		for i := first; i < count; i++ {
 			record.ranges[i-first] = work[i]
 		}
@@ -2346,7 +2352,12 @@ func ddiastRetireSnapshot(slot uint32, generation uint64) bool {
 
 //go:linkname ddiastTestRecord github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRecord
 func ddiastTestRecord(offset, length, next uint32) uint32 {
-	entry := ddiastAllocateUnits(2)
+	mp, processor := ddiastEnter()
+	if mp == nil {
+		return 0
+	}
+	entry := ddiastAllocateRecord(processor)
+	ddiastLeave(mp, processor)
 	if entry == 0 {
 		return 0
 	}
@@ -2357,6 +2368,14 @@ func ddiastTestRecord(offset, length, next uint32) uint32 {
 	record := (*ddiastRecord)(ddheapunsafe.Pointer(address))
 	record.next.Store(next)
 	record.count = 1
+	record.kind = 0
+	record.records = 1
+	if next != 0 {
+		if nextAddress := ddiastSlabAddress(next); nextAddress != 0 {
+			record.records += (*ddiastRecord)(ddheapunsafe.Pointer(nextAddress)).records
+		}
+	}
+	record.ranges = [4]ddiastRange{}
 	record.ranges[0].offset = offset
 	record.ranges[0].length = length
 	return entry
@@ -2775,6 +2794,7 @@ func ddiastTestSweepFixtureReset() bool {
 		record.next.Store(0)
 		record.count = 1
 		record.kind = 0
+		record.records = 1
 		record.ranges[0] = ddiastRange{length: 1, origin: 1}
 		table.entries[i].Store(entry)
 	}
