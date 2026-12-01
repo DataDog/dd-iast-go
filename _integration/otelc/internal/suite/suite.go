@@ -173,7 +173,7 @@ func checkMatchedRules(t *testing.T, cfg Config) {
 
 	// matched.json is a list of rule sets: one for each package that has a
 	// matched rule. Each rule set has one "<kind>_rules" field for each kind of
-	// rule (8 kinds in otelc v1.2.1-0: raw, func, struct, call, lit, directive,
+	// rule (8 kinds in otelc v1.3.0: raw, func, struct, call, lit, directive,
 	// decl and file). All the fields are a map from source file to rules,
 	// except "file_rules", which is a list. All the "*_rules" fields are read,
 	// also the fields of kinds that this module does not use and of kinds that

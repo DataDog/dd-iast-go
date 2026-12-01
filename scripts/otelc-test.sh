@@ -117,7 +117,7 @@ if [[ ! " ${packages[*]} " == *" ${build_pkg} "* ]]; then
 fi
 
 # otelc does not always remove the otelc.runtime.go file that it adds to a
-# package of the command line (seen with otelc v1.2.1-0.20261017145842). A file
+# package of the command line (seen with otelc versions before v1.3.0). A file
 # that stays makes import cycles in the next run, and it also breaks the builds
 # without otelc. Remove the files that otelc made (they start with its
 # "generated" header) before each run and when the script stops.
