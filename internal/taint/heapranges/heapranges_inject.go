@@ -84,6 +84,9 @@ func testSlabPaused() bool
 //go:linkname testSlabRemaining
 func testSlabRemaining() uint32
 
+//go:linkname testPublishedReady
+func testPublishedReady() uint32
+
 //go:linkname testSlabBump
 func testSlabBump(uint32) uint32
 
@@ -396,6 +399,7 @@ var _ = func() bool {
 	ddheapknobs.PauseSlab = testPauseSlab
 	ddheapknobs.SlabPaused = testSlabPaused
 	ddheapknobs.SlabRemaining = testSlabRemaining
+	ddheapknobs.PublishedReady = testPublishedReady
 	ddheapknobs.SlabBump = testSlabBump
 	ddheapknobs.AllocateLost = testAllocateLost
 	ddheapknobs.ClampedSamples = ddiastClampedSamples.Load

@@ -6,6 +6,7 @@
 package heapranges
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -37,6 +38,44 @@ func workflowRun(t *testing.T, workflow, step, end string) string {
 		lines = append(lines, strings.TrimPrefix(line, "          "))
 	}
 	return strings.Join(lines, "\n")
+}
+
+func TestHeaprangesKnobDependency(t *testing.T) {
+	root, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	source := filepath.Join(dir, "consumer.go")
+	if err := os.WriteFile(source, []byte("package saturation\nimport _ \"github.com/DataDog/dd-iast-go/internal/taint/heapranges\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(root, "internal", "spans", "regression", "saturation", "zz_heapranges_dependency.go")
+	data, err := json.Marshal(map[string]map[string]string{"Replace": {target: source}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	overlay := filepath.Join(dir, "overlay.json")
+	if err := os.WriteFile(overlay, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, pkg := range []string{"./internal/taint/heapranges", "./internal/spans/regression/saturation"} {
+		t.Run(pkg, func(t *testing.T) {
+			cmd := testCommand("go", "list", "-overlay="+overlay, "-deps", "-test", pkg)
+			cmd.Dir = root
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("list dependencies: %v: %s", err, out)
+			}
+			const dependency = "github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
+			for _, line := range strings.Split(string(out), "\n") {
+				if line == dependency {
+					return
+				}
+			}
+			t.Fatalf("%s is missing from dependencies", dependency)
+		})
+	}
 }
 
 func TestFreegcWorkflowToolchain(t *testing.T) {

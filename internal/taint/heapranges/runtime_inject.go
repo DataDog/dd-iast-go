@@ -3530,6 +3530,15 @@ func ddiastPublishSlab(base uintptr) bool {
 //go:linkname ddiastReadySlabs github.com/DataDog/dd-iast-go/internal/taint/heapranges.readySlabs
 func ddiastReadySlabs() uint32 { return ddiastReadyCount.Load() }
 
+//go:linkname ddiastTestPublishedReady github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPublishedReady
+func ddiastTestPublishedReady() uint32 {
+	count := uint32(0)
+	for head := ddiastReadyHead.Load(); head != 0 && head <= ddiastSlabCount && count < ddiastSlabCount; head = ddiastSlabs[head-1].next {
+		count++
+	}
+	return count
+}
+
 //go:linkname ddiastTakeRefill github.com/DataDog/dd-iast-go/internal/taint/heapranges.takeRefill
 func ddiastTakeRefill() bool { return ddiastRefill.Swap(0) != 0 }
 
