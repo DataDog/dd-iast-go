@@ -99,11 +99,8 @@ func exerciseMemoryReuse() string {
 		runtime.GC()
 		runtime.GC()
 		knobs.ReclaimRound()
-		bumps, pops, recycled := knobs.RecordCounts()
-		if bumps+pops < recycled {
-			return "recycled record count exceeds allocations"
-		}
-		live := bumps + pops - recycled
+		bumps, _, _ := knobs.RecordCounts()
+		live := heapranges.ReadMemoryStats().Live.Records
 		if round == 0 {
 			firstBumps, baseline = bumps, live
 			knobs.PauseRefiller(true)

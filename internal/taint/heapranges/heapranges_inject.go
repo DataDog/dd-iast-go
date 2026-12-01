@@ -39,6 +39,10 @@ func accountSlab()
 //go:linkname initEpoch
 func initEpoch()
 
+//go:linkname readMemoryCounters
+//go:noescape
+func readMemoryCounters(*[14]uint64)
+
 //go:linkname testEpoch
 func testEpoch() bool
 
@@ -58,6 +62,18 @@ func testPausePop(uint32)
 
 //go:linkname testPopPaused
 func testPopPaused() bool
+
+//go:linkname testQueueDepth
+func testQueueDepth(uint32) uint32
+
+//go:linkname testFreeUnits
+func testFreeUnits() (uint64, bool)
+
+//go:linkname testPauseRetire
+func testPauseRetire(bool)
+
+//go:linkname testRetirePaused
+func testRetirePaused() bool
 
 //go:linkname testPauseTimeout
 func testPauseTimeout() bool
@@ -121,6 +137,9 @@ func wovenMap(ddheapunsafe.Pointer, uintptr, []Input, []Segment, Kind, Owner, dd
 
 //go:linkname testRecord
 func testRecord(uint32, uint32, uint32) uint32
+
+//go:linkname testChainLengths
+func testChainLengths(uint32) (uint32, uint32)
 
 //go:linkname testRecordDetails
 func testRecordDetails(uint32, uint64, uint8, uint8, uint8, uint32) bool
@@ -337,6 +356,7 @@ func queueEntry(uint32) uint32
 var _ = func() bool {
 	needWovenRuntime()
 	initEpoch()
+	runtimeReadMemoryCounters = readMemoryCounters
 	ddheapknobs.CheckEpoch = testEpoch
 	runtimeTakeReclaimBatch = takeReclaimBatch
 	runtimeReclaimBatch = reclaimBatch
@@ -356,6 +376,12 @@ var _ = func() bool {
 	ddheapknobs.PausePop = testPausePop
 	ddheapknobs.PopPaused = testPopPaused
 	ddheapknobs.PauseTimeout = testPauseTimeout
+	ddheapknobs.PauseRetire = testPauseRetire
+	ddheapknobs.RetirePaused = testRetirePaused
+	ddheapknobs.ClampedSamples = ddiastClampedSamples.Load
+	ddheapknobs.ReadMemoryCounters = readMemoryCounters
+	ddheapknobs.QueueDepth = testQueueDepth
+	ddheapknobs.FreeUnits = testFreeUnits
 	ddheapknobs.SnapshotEntry = testSnapshotEntry
 	runtimeGateCAS = gateCompareAndSwap
 	runtimeGateState = runtimeGate
@@ -404,6 +430,7 @@ var _ = func() bool {
 	runtimeAttachSnapshot = wovenAttachSnapshot
 	runtimeRetireSnapshot = wovenRetireSnapshot
 	ddheapknobs.MakeRecord = testRecord
+	ddheapknobs.ChainLengths = testChainLengths
 	ddheapknobs.RecordDetails = testRecordDetails
 	ddheapknobs.RecordRange = testRecordRange
 	ddheapknobs.SpanPoison = testSpanPoison

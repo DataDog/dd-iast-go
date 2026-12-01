@@ -19,6 +19,13 @@ const reuseModelSeed = 20261130
 
 func verifyReuseModel(values [8]*[256]byte, model [8][32]bool, origin heapranges.Origin) bool {
 	for i, value := range values {
+		entry := knobs.ReadEntry(addr(value))
+		if entry != 0 {
+			want, got := knobs.ChainLengths(entry)
+			if want == 0 || want != got {
+				return false
+			}
+		}
 		var buffer [heapranges.MaxRanges]heapranges.Range
 		ranges := heapranges.Ranges(addr(value), 32, buffer[:0])
 		var got [32]bool
