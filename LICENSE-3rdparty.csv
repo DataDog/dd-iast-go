@@ -66,6 +66,7 @@
 "github.com/philhofer/fwd","https://github.com/philhofer/fwd","['MIT']","['Philip Hofer']"
 "github.com/pkg/errors","https://github.com/pkg/errors","['BSD-2-Clause']","['Dave Cheney']"
 "github.com/planetscale/vtprotobuf","https://github.com/planetscale/vtprotobuf","['BSD-3-Clause']","['Bob Matcuk', 'PlanetScale Inc.', 'The Go Authors', 'The GoGo Authors']"
+"github.com/pmezard/go-difflib","https://github.com/pmezard/go-difflib","['BSD-3-Clause']","['Patrick Mezard']"
 "github.com/polyfloyd/go-errorlint","https://github.com/polyfloyd/go-errorlint","['MIT']","['polyfloyd']"
 "github.com/puzpuzpuz/xsync/v4","https://github.com/puzpuzpuz/xsync","['Apache-2.0']","['puzpuzpuz']"
 "github.com/rivo/uniseg","https://github.com/rivo/uniseg","['MIT']","['Oliver Kuederle']"
