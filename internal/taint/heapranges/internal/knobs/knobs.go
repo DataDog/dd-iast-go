@@ -99,6 +99,16 @@ var (
 )
 
 var (
+	PauseRetire        func(bool)
+	RetirePaused       func() bool
+	ClampedSamples     func() uint64
+	ReadMemoryCounters func(*[14]uint64)
+	QueueDepth         func(uint32) uint32
+	FreeUnits          func() (uint64, bool)
+	ChainLengths       func(uint32) (uint32, uint32)
+)
+
+var (
 	SweepFixtureReset   func() bool
 	SweepFixtureRun     func()
 	SweepFixtureEntries func(*[1024]uint32) uint64
