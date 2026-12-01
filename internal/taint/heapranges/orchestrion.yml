@@ -78,6 +78,7 @@ aspects:
             	ddiastKnobNoSnapshots
             	ddiastKnobRangeLimit
             	ddiastKnobPauseRetire
+            	ddiastKnobPauseSlab
             )
             
             var (
@@ -107,6 +108,9 @@ aspects:
             	ddiastPauseRetire   ddheapatomic.Uint64
             	ddiastRetirePaused  ddheapatomic.Uint32
             	ddiastRetireRelease ddheapatomic.Uint32
+            	ddiastPauseSlab     ddheapatomic.Uint64
+            	ddiastSlabPaused    ddheapatomic.Uint32
+            	ddiastSlabRelease   ddheapatomic.Uint32
             )
             
             //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
@@ -3161,6 +3165,31 @@ aspects:
             //go:linkname ddiastTestRetirePaused github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRetirePaused
             func ddiastTestRetirePaused() bool { return ddiastRetirePaused.Load() != 0 }
             
+            //go:nosplit
+            func ddiastKnobWaitSlab() {
+            	if watched := ddiastPauseSlab.Load(); watched != 0 && uint64(getg().m.id)+1 == watched {
+            		ddiastSlabPaused.Store(1)
+            		ddiastWaitPause(&ddiastSlabRelease, true)
+            		ddiastSlabPaused.Store(0)
+            	}
+            }
+            
+            //go:linkname ddiastTestPauseSlab github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPauseSlab
+            func ddiastTestPauseSlab(on bool) {
+            	if on {
+            		ddiastSlabRelease.Store(0)
+            		ddiastPauseSlab.Store(uint64(getg().m.id) + 1)
+            		ddiastTestKnobs.Or(ddiastKnobPauseSlab)
+            	} else {
+            		ddiastSlabRelease.Store(1)
+            		ddiastPauseSlab.Store(0)
+            		ddiastTestKnobs.And(^ddiastKnobPauseSlab)
+            	}
+            }
+            
+            //go:linkname ddiastTestSlabPaused github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSlabPaused
+            func ddiastTestSlabPaused() bool { return ddiastSlabPaused.Load() != 0 }
+            
             //go:linkname ddiastTestPauseTimeout github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPauseTimeout
             func ddiastTestPauseTimeout() bool { return ddiastPauseTimeout.Load() != 0 }
             
@@ -3513,9 +3542,59 @@ aspects:
             //go:linkname ddiastTailUnits github.com/DataDog/dd-iast-go/internal/taint/heapranges.tailUnits
             func ddiastTailUnits() uint64 { return ddiastSlabTailLost.Load() }
             
+            //go:linkname ddiastTestSlabRemaining github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSlabRemaining
+            func ddiastTestSlabRemaining() uint32 {
+            	current := ddiastCurrentSlab.Load()
+            	if current == 0 || current > ddiastSlabCount {
+            		return 0
+            	}
+            	return ddiastSlabUnits - ddiastSlabs[current-1].bump.Load()
+            }
+            
+            //go:linkname ddiastTestSlabBump github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSlabBump
+            func ddiastTestSlabBump(entry uint32) uint32 {
+            	if entry == 0 || (entry-1)>>14 >= ddiastSlabCount {
+            		return ^uint32(0)
+            	}
+            	return ddiastSlabs[(entry-1)>>14].bump.Load()
+            }
+            
+            //go:linkname ddiastTestAllocateLost github.com/DataDog/dd-iast-go/internal/taint/heapranges.testAllocateLost
+            func ddiastTestAllocateLost(units uint32) uint32 {
+            	mp := acquirem()
+            	entry := ddiastAllocateUnitsWithKnobs(units, ddiastTestKnobs.Load())
+            	releasem(mp)
+            	if entry != 0 {
+            		ddiastTableUnitsLost.Add(int64(units))
+            	}
+            	return entry
+            }
+            
+            //go:nosplit
+            func ddiastReserveSlab(slab *ddiastSlab, units uint32, knobs uint32) (uint32, bool, bool) {
+            	for attempt := 0; attempt < 4; attempt++ {
+            		start := slab.bump.Load()
+            		if start > ddiastSlabUnits-units {
+            			return 0, false, true
+            		}
+            		if knobs&ddiastKnobPauseSlab != 0 {
+            			ddiastKnobWaitSlab()
+            		}
+            		if slab.bump.CompareAndSwap(start, start+units) {
+            			return start, true, false
+            		}
+            	}
+            	return 0, false, false
+            }
+            
             //go:linkname ddiastAllocateUnits github.com/DataDog/dd-iast-go/internal/taint/heapranges.allocateUnits
             //go:nosplit
             func ddiastAllocateUnits(units uint32) uint32 {
+            	return ddiastAllocateUnitsWithKnobs(units, 0)
+            }
+            
+            //go:nosplit
+            func ddiastAllocateUnitsWithKnobs(units, knobs uint32) uint32 {
             	if units == 0 || units > ddiastSlabUnits {
             		return 0
             	}
@@ -3524,12 +3603,12 @@ aspects:
             		return 0
             	}
             	if current != 0 {
-            		slab := &ddiastSlabs[current-1]
-            		if slab.bump.Load() <= ddiastSlabUnits-units {
-            			start := slab.bump.Add(int32(units)) - units
-            			if start <= ddiastSlabUnits-units {
-            				return ((current-1)<<14 | start) + 1
-            			}
+            		start, ok, full := ddiastReserveSlab(&ddiastSlabs[current-1], units, knobs)
+            		if ok {
+            			return ((current-1)<<14 | start) + 1
+            		}
+            		if !full {
+            			return 0
             		}
             	}
             	if !ddiastCurrentSlab.CompareAndSwap(current, ddiastSlabBusy) {
@@ -3551,8 +3630,8 @@ aspects:
             	}
             	ddiastCurrentSlab.Store(head)
             	ddiastRefill.Store(1)
-            	start := ddiastSlabs[head-1].bump.Add(int32(units)) - units
-            	if start > ddiastSlabUnits-units {
+            	start, ok, _ := ddiastReserveSlab(&ddiastSlabs[head-1], units, knobs)
+            	if !ok {
             		return 0
             	}
             	return ((head-1)<<14 | start) + 1
@@ -3693,6 +3772,21 @@ aspects:
             
             //go:linkname testRetirePaused
             func testRetirePaused() bool
+            
+            //go:linkname testPauseSlab
+            func testPauseSlab(bool)
+            
+            //go:linkname testSlabPaused
+            func testSlabPaused() bool
+            
+            //go:linkname testSlabRemaining
+            func testSlabRemaining() uint32
+            
+            //go:linkname testSlabBump
+            func testSlabBump(uint32) uint32
+            
+            //go:linkname testAllocateLost
+            func testAllocateLost(uint32) uint32
             
             //go:linkname testPauseTimeout
             func testPauseTimeout() bool
@@ -3997,6 +4091,11 @@ aspects:
             	ddheapknobs.PauseTimeout = testPauseTimeout
             	ddheapknobs.PauseRetire = testPauseRetire
             	ddheapknobs.RetirePaused = testRetirePaused
+            	ddheapknobs.PauseSlab = testPauseSlab
+            	ddheapknobs.SlabPaused = testSlabPaused
+            	ddheapknobs.SlabRemaining = testSlabRemaining
+            	ddheapknobs.SlabBump = testSlabBump
+            	ddheapknobs.AllocateLost = testAllocateLost
             	ddheapknobs.ClampedSamples = ddiastClampedSamples.Load
             	ddheapknobs.ReadMemoryCounters = readMemoryCounters
             	ddheapknobs.QueueDepth = testQueueDepth

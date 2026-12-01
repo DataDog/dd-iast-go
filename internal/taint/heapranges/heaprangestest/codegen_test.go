@@ -200,7 +200,7 @@ func checkAssembly(functions map[string]assemblyFunction, freegc bool, arch stri
 }
 
 func knobPayloadReference(line string) bool {
-	for _, name := range []string{"ddiastRangeLimit", "ddiastSnapshotsOff", "ddiastClearFailures", "ddiastSetFailures", "ddiastCopyFailures", "ddiastMapFailures", "ddiastClearHooksOff", "ddiastWatchM", "ddiastWatchCount", "ddiastWatchPointers", "ddiastPauseReader", "ddiastReaderPaused", "ddiastSkipAnnounce", "ddiastPausePublish", "ddiastPublishPaused", "ddiastPauseBatch", "ddiastBatchPaused", "ddiastHoldStarted", "ddiastHoldRelease", "ddiastPausePop", "ddiastPopPaused", "ddiastPauseTimeout", "ddiastPauseRetire", "ddiastRetirePaused", "ddiastRetireRelease"} {
+	for _, name := range []string{"ddiastRangeLimit", "ddiastSnapshotsOff", "ddiastClearFailures", "ddiastSetFailures", "ddiastCopyFailures", "ddiastMapFailures", "ddiastClearHooksOff", "ddiastWatchM", "ddiastWatchCount", "ddiastWatchPointers", "ddiastPauseReader", "ddiastReaderPaused", "ddiastSkipAnnounce", "ddiastPausePublish", "ddiastPublishPaused", "ddiastPauseBatch", "ddiastBatchPaused", "ddiastHoldStarted", "ddiastHoldRelease", "ddiastPausePop", "ddiastPopPaused", "ddiastPauseTimeout", "ddiastPauseRetire", "ddiastRetirePaused", "ddiastRetireRelease", "ddiastPauseSlab", "ddiastSlabPaused", "ddiastSlabRelease"} {
 		if strings.Contains(line, "runtime."+name+"(SB)") {
 			return true
 		}
