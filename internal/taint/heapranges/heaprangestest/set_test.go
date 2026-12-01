@@ -28,7 +28,7 @@ func TestSetRespectsOwnerLiveness(t *testing.T) {
 	}
 	program := initProgram(t)
 	t.Setenv("GOMAXPROCS", "2")
-	for _, scenario := range []string{"unregistered", "live", "reverse", "absorbing", "ended", "reused", "same", "unknown", "no-snapshot", "exposed", "exposed-cc", "pool-empty", "cas-failed", "drop-on-failure", "limit", "model", "end-race"} {
+	for _, scenario := range []string{"sensitive-conflict", "sensitive-no-snapshot", "unregistered", "live", "reverse", "absorbing", "ended", "reused", "same", "unknown", "no-snapshot", "exposed", "exposed-cc", "pool-empty", "cas-failed", "drop-on-failure", "limit", "model", "end-race"} {
 		t.Run(scenario, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()

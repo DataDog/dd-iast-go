@@ -106,7 +106,11 @@ func exerciseClear() bool {
 	knobs.SetFailures(4)
 	knobs.SetFailures(0)
 	heapranges.Clear(unsafe.Add(p, 4), 1)
-	if knobs.ReadEntry(p) != entry || queueCount()-before != 4 {
+	if knobs.ReadEntry(p) != ^uint32(0) || queueCount()-before != 5 || !knobs.CompareEntry(p, ^uint32(0), 0) {
+		return false
+	}
+	entry = knobs.MakeRecord(2, 8, 0)
+	if entry == 0 || !knobs.RecordDetails(entry, 1, 0, 0, 0, 0) || !knobs.CompareEntry(p, 0, entry) {
 		return false
 	}
 	before = queueCount()
@@ -127,7 +131,7 @@ func exerciseClear() bool {
 	heapranges.Clear(unsafe.Add(p, 3), 1)
 	got = heapranges.Ranges(p, uintptr(len(value)), buffer[:0])
 	if len(got) != 64 || got[0].Off != 2 || got[0].Len != 1 || got[1].Off != 4 || got[1].Len != 2 ||
-		got[63].Off != 250 || got[63].Len != 65536-250 || got[63].Origin != 0 || got[63].Marks != 0 {
+		got[63].Off != 250 || got[63].Len != 65536-250 || got[63].Origin != 1<<54 || got[63].Marks != 0 {
 		return false
 	}
 	heapranges.Clear(p, uintptr(len(value)))
@@ -138,12 +142,23 @@ func exerciseClear() bool {
 	if entry == 0 || !knobs.RecordDetails(entry, 1, 0, 0, 0, 0) || !knobs.CompareEntry(p, 0, entry) {
 		return false
 	}
-	for knobs.MakeRecord(0, 1, 0) != 0 {
-	}
-	heapranges.Clear(unsafe.Add(p, 4), 4)
-	if knobs.ReadEntry(p) != entry {
+	other := new([65536]byte)
+	q := addr(&other[0])
+	otherEntry := knobs.MakeRecord(2, 10, 0)
+	if otherEntry == 0 || !knobs.RecordDetails(otherEntry, 1, 0, 0, 0, 0) || !knobs.CompareEntry(q, 0, otherEntry) {
 		return false
 	}
+	for knobs.MakeRecord(0, 1, 0) != 0 {
+	}
+	heapranges.Clear(q, 16)
+	if knobs.ReadEntry(q) != 0 {
+		return false
+	}
+	heapranges.Clear(unsafe.Add(p, 4), 4)
+	if knobs.ReadEntry(p) != ^uint32(0) {
+		return false
+	}
+	runtime.KeepAlive(other)
 	runtime.KeepAlive(value)
 	return true
 }

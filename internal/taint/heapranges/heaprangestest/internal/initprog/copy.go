@@ -63,6 +63,26 @@ func exerciseCopy(scenario string) bool {
 		return knobs.CompareEntry(sp, 0, entry)
 	}
 	switch scenario {
+	case "retry-exposed-source", "retry-exposed-destination":
+		sourceKind, destinationKind := heapranges.Exposed, heapranges.Immutable
+		if scenario == "retry-exposed-destination" {
+			sourceKind, destinationKind = heapranges.Immutable, heapranges.Exposed
+		}
+		if !heapranges.Set(sp, 40000, a, sourceKind) {
+			return false
+		}
+		knobs.CopyFailures(1)
+		ok := heapranges.Copy(dp, sp, 40000, destinationKind, self)
+		knobs.CopyFailures(0)
+		want := heapranges.Range{Len: 40000, Origin: a}
+		if sourceKind == heapranges.Exposed {
+			want.Flags = 2
+		}
+		if !ok || !slices.Equal(ranges(dp, 40000), []heapranges.Range{want}) {
+			return false
+		}
+		offset, ok := knobs.StoreSnapshot(3, 5, dp, 1)
+		return ok && offset == 40000
 	case "immutable-origins":
 		if !source(0, true) || !heapranges.Copy(dp, sp, 8, heapranges.Immutable, heapranges.NoOwner) {
 			return false
@@ -140,7 +160,7 @@ func exerciseCopy(scenario string) bool {
 		if !heapranges.Copy(unsafe.Add(dp, 4), sp, 4, heapranges.Immutable, self) {
 			return false
 		}
-		return slices.Equal(ranges(dp, 12), []heapranges.Range{{Len: 4, Flags: 1}, {Off: 8, Len: 4, Flags: 1}})
+		return slices.Equal(ranges(dp, 12), []heapranges.Range{{Len: 4, Origin: 1 << 54, Flags: 1}, {Off: 8, Len: 4, Origin: 1 << 54, Flags: 1}})
 	case "poison-destination":
 		_, _, ok := knobs.PoisonEntry(dp)
 		return ok && !heapranges.Copy(dp, sp, 4, heapranges.Immutable, self) && knobs.ReadEntry(dp) == ^uint32(0)

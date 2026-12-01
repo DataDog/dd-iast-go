@@ -70,6 +70,26 @@ func exerciseMap(scenario string) bool {
 	}
 	segment := []heapranges.Segment{{DstLen: 1, SrcLen: 3}}
 	switch scenario {
+	case "retry-exposed-source", "retry-exposed-destination":
+		sourceKind, destinationKind := heapranges.Exposed, heapranges.Immutable
+		if scenario == "retry-exposed-destination" {
+			sourceKind, destinationKind = heapranges.Immutable, heapranges.Exposed
+		}
+		if !heapranges.Set(sp, 40000, a, sourceKind) {
+			return false
+		}
+		knobs.MapFailures(1)
+		ok := mapTo(40000, []heapranges.Segment{{DstLen: 40000, SrcLen: 40000, Flags: heapranges.SegmentExact}}, destinationKind)
+		knobs.MapFailures(0)
+		want := heapranges.Range{Len: 40000, Origin: a}
+		if sourceKind == heapranges.Exposed {
+			want.Flags = 2
+		}
+		if !ok || !slices.Equal(ranges(40000), []heapranges.Range{want}) {
+			return false
+		}
+		offset, ok := knobs.StoreSnapshot(3, 5, dp, 1)
+		return ok && offset == 40000
 	case "exact":
 		return one(a, 0) && mapTo(1, []heapranges.Segment{{DstLen: 1, SrcLen: 1, Flags: heapranges.SegmentExact}}, heapranges.Immutable) &&
 			slices.Equal(ranges(1), []heapranges.Range{{Len: 1, Origin: a, Marks: 3}})
