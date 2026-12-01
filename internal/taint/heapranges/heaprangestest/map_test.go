@@ -29,7 +29,7 @@ func TestMapContract(t *testing.T) {
 	program := initProgram(t)
 	t.Setenv("GOMAXPROCS", "2")
 	for _, scenario := range []string{
-		"exact", "contributors-same", "contributors-different", "contributors-unknown", "contributors-conflict", "contributors-poison",
+		"retry-exposed-source", "retry-exposed-destination", "exact", "contributors-same", "contributors-different", "contributors-unknown", "contributors-conflict", "contributors-poison",
 		"clean-contributors", "all-clean", "bits", "exposed-input", "constant-unknown",
 		"early-end", "early-gap", "early-overlap", "early-bounds", "early-source", "early-input-bounds", "early-exact", "early-flags", "early-count", "early-budget", "early-partial-scan", "early-snapshot", "early-partial-snapshot",
 		"two-inputs", "same-object-inputs", "too-many-inputs", "exposed-self", "exposed-other", "exposed-no-owner", "exposed-ended-owner", "exposed-no-area", "exposed-changed", "exposed-reuse", "exposed-full", "observed-writes", "private-to-exposed",

@@ -51,6 +51,14 @@ func exerciseSet(scenario string) bool {
 	var buffer [heapranges.MaxRanges]heapranges.Range
 	ranges := func(n uintptr) []heapranges.Range { return heapranges.Ranges(p, n, buffer[:0]) }
 	switch scenario {
+	case "sensitive-conflict":
+		if !heapranges.Set(p, 8, a, heapranges.Immutable) || heapranges.Set(p, 8, b|1<<54, heapranges.Immutable) {
+			return false
+		}
+		return slices.Equal(ranges(8), []heapranges.Range{{Len: 8, Origin: 1 << 54, Flags: 1}})
+	case "sensitive-no-snapshot":
+		return !heapranges.Set(p, 8, a|1<<54, heapranges.Exposed) &&
+			slices.Equal(ranges(8), []heapranges.Range{{Len: 8, Origin: 1 << 54}})
 	case "unregistered":
 		return heapranges.Set(p, 8, a, heapranges.Immutable) && heapranges.Set(p, 8, b, heapranges.Immutable) &&
 			slices.Equal(ranges(8), []heapranges.Range{{Len: 8, Origin: b}})
@@ -143,7 +151,7 @@ func exerciseSet(scenario string) bool {
 		got := ranges(uintptr(len(value)))
 		return len(got) == 64 && got[0].Off == 2 && got[0].Len == 1 && got[0].Origin == 1 &&
 			got[1].Off == 3 && got[1].Len == 1 && got[1].Origin == b && got[63].Off == 250 &&
-			got[63].Len == 65536-250 && got[63].Origin == 0
+			got[63].Len == 65536-250 && got[63].Origin == 1<<54
 	case "model":
 		var origins [32]heapranges.Origin
 		var conflicts [32]bool

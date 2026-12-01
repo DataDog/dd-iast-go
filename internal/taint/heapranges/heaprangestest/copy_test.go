@@ -29,7 +29,7 @@ func TestCopyContract(t *testing.T) {
 	program := initProgram(t)
 	t.Setenv("GOMAXPROCS", "2")
 	for _, scenario := range []string{
-		"immutable-origins", "exposed-self", "no-owner", "ended-owner", "no-area", "snapshot-reference",
+		"retry-exposed-source", "retry-exposed-destination", "immutable-origins", "exposed-self", "no-owner", "ended-owner", "no-area", "snapshot-reference",
 		"changed-bytes", "sensitive-mismatch", "ended-source", "exposed-to-immutable", "clean-source", "clean-inline", "conflict", "poison-destination",
 		"span-poison-destination", "poison-source", "private", "expose-private", "unmarked-private",
 		"overlap-left", "overlap-right", "overlap-exposed", "model", "private-kept-ranges", "recorded-exposed",

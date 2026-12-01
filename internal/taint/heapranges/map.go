@@ -65,7 +65,7 @@ func Map(dst unsafe.Pointer, dstLen uintptr, srcs []Input, segs []Segment, kind 
 	if runtimeMap == nil {
 		return false
 	}
-	var work [MaxMapInputs + 4][65]writeRange
+	var work [MaxMapInputs + 5][65]writeRange
 	inputs := unsafe.Slice((*Input)(noescape(unsafe.Pointer(unsafe.SliceData(srcs)))), len(srcs))                //nolint:gosec // The runtime needs non-escaping pointers; KeepAlive retains the inputs.
 	segments := unsafe.Slice((*Segment)(noescape(unsafe.Pointer(unsafe.SliceData(segs)))), len(segs))            //nolint:gosec // The runtime needs non-escaping pointers; KeepAlive retains the segments.
 	ok := runtimeMap(noescape(dst), dstLen, inputs, segments, kind, self, noescape(unsafe.Pointer(&work[0][0]))) //nolint:gosec // The runtime uses scratch space only during the call.
