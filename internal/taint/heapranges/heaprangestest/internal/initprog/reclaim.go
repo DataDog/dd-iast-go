@@ -244,6 +244,8 @@ func exerciseReclaim(scenario string) bool {
 		return exercisePausedReader(true)
 	case "two-writers":
 		return exerciseTwoWriters()
+	case "two-writers-poison":
+		return exerciseTwoWritersPoison()
 	case "writer-paused":
 		return exercisePausedWriter()
 	case "full-queue":

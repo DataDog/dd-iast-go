@@ -506,7 +506,7 @@ jobs:
 
   cross-build:
     runs-on: ubuntu-latest
-    name: Cross-build (${{ matrix.tool }}, ${{ matrix.target }})
+    name: Cross-build (build only) (${{ matrix.tool }}, ${{ matrix.target }})
     strategy:
       fail-fast: false
       matrix:
@@ -592,6 +592,8 @@ jobs:
             grep -q -- '--- PASS: TestClearBeforeFreegc/append_path_reaches_the_hook ' "$RUNNER_TEMP/experiment.txt"
             grep -q -- '--- PASS: TestClearBeforeFreegc/aliased_append_does_not_free ' "$RUNNER_TEMP/experiment.txt"
             grep -q -- '--- PASS: TestClearBeforeFreegc/hook_off_records_nothing ' "$RUNNER_TEMP/experiment.txt"
+          elif [[ "$GOEXPERIMENT" == arenas ]]; then
+            grep -q -- '--- PASS: TestClearBeforeReuse/arena_memory ' "$RUNNER_TEMP/experiment.txt"
           fi
 
   stack-move:
