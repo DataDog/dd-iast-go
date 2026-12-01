@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -53,12 +54,19 @@ func buildSettings() map[string]string {
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, setting := range info.Settings {
 			switch setting.Key {
-			case "-race", "-asan", "-msan":
+			case "-race", "-asan", "-msan", "-gcflags":
 				settings[setting.Key] = setting.Value
 			}
 		}
 	}
 	return settings
+}
+
+func executableName(name, goos string) string {
+	if goos == "windows" {
+		return name + ".exe"
+	}
+	return name
 }
 
 func initProgram(t *testing.T) string {
@@ -85,13 +93,17 @@ func nestedProgram(t *testing.T, name, failure string) string {
 			entry.err = err
 			return
 		}
-		entry.path = filepath.Join(dir, name)
+		entry.path = filepath.Join(dir, executableName(name, runtime.GOOS))
 		args := []string{"go", "build"}
 		if name == "initprog" {
+			settings := buildSettings()
 			for _, flag := range []string{"-race", "-asan", "-msan"} {
-				if buildSettings()[flag] == "true" {
+				if settings[flag] == "true" {
 					args = append(args, flag)
 				}
+			}
+			if flags := settings["-gcflags"]; flags != "" {
+				args = append(args, "-gcflags="+flags)
 			}
 		}
 		if failure != "" {
@@ -155,12 +167,20 @@ func TestNestedCodegenBuild(t *testing.T) {
 	}
 }
 
+func TestExecutableName(t *testing.T) {
+	for _, tc := range []struct{ goos, want string }{{"windows", "initprog.exe"}, {"linux", "initprog"}} {
+		if got := executableName("initprog", tc.goos); got != tc.want {
+			t.Errorf("executableName(%q) = %q, want %q", tc.goos, got, tc.want)
+		}
+	}
+}
+
 func TestNestedBuildSettings(t *testing.T) {
-	want := map[string]string{"-race": "true"}
-	if err := checkBuildSettings([]byte(`{"settings":{"-race":"true"}}`), want); err != nil {
+	want := map[string]string{"-race": "true", "-gcflags": "all=-d=maymorestack=runtime.mayMoreStackMove"}
+	if err := checkBuildSettings([]byte(`{"settings":{"-race":"true","-gcflags":"all=-d=maymorestack=runtime.mayMoreStackMove"}}`), want); err != nil {
 		t.Fatal(err)
 	}
-	for _, output := range []string{`{"settings":{}}`, `{}`, `invalid`} {
+	for _, output := range []string{`{"settings":{"-race":"true"}}`, `{"settings":{}}`, `{}`, `invalid`} {
 		if err := checkBuildSettings([]byte(output), want); err == nil {
 			t.Fatalf("accepted settings %s", output)
 		}

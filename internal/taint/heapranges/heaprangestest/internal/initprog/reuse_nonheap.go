@@ -25,6 +25,12 @@ func cleanStackReads() bool {
 		return false
 	}
 	heapranges.Clear(p, 1)
+	inputs := []heapranges.Input{{P: p, N: 1}}
+	segments := []heapranges.Segment{{DstLen: 1, SrcLen: 1, Flags: heapranges.SegmentExact}}
+	if heapranges.Copy(p, p, 1, heapranges.Immutable, heapranges.NoOwner) ||
+		heapranges.Map(p, 1, inputs, segments, heapranges.Immutable, heapranges.NoOwner) {
+		return false
+	}
 	runtime.KeepAlive(value)
 	return true
 }
