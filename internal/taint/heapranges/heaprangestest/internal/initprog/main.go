@@ -46,7 +46,7 @@ func main() {
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, setting := range info.Settings {
 			switch setting.Key {
-			case "-race", "-asan", "-msan":
+			case "-race", "-asan", "-msan", "-gcflags":
 				settings[setting.Key] = setting.Value
 			}
 		}
