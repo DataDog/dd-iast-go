@@ -178,6 +178,9 @@ func checkAssembly(functions map[string]assemblyFunction, freegc bool, arch stri
 				continue
 			}
 			seen[name] = true
+			if root != "runtime.ddiastClassify" && (name == "runtime.ddiastRetireWriter" || strings.HasPrefix(name, "runtime.ddiastKnobWait")) {
+				return fmt.Errorf("%s reaches test pause path %s", root, name)
+			}
 			for _, prefix := range denied {
 				if root != "runtime.ddiastClassify" && strings.HasPrefix(name, prefix) {
 					return fmt.Errorf("%s calls denied function %s", root, name)
@@ -203,6 +206,34 @@ func knobPayloadReference(line string) bool {
 		}
 	}
 	return false
+}
+
+func TestHookPauseReachability(t *testing.T) {
+	functions := make(map[string]assemblyFunction)
+	for _, name := range []string{
+		wovenPrefix + "MayHaveTaint", wovenPrefix + "Any", wovenPrefix + "Ranges",
+		wovenPrefix + "Clear", wovenPrefix + "Set", wovenPrefix + "Copy", wovenPrefix + "Map",
+		"runtime.ddiastClassify", "runtime.ddiastSweepTaint", "runtime.ddiastReusableTaint",
+	} {
+		functions[name] = assemblyFunction{attributes: "nosplit"}
+	}
+	functions["runtime.ddiastReusableTaint"] = assemblyFunction{attributes: "nosplit", size: 64, lines: []string{"runtime.ddiastTestKnobs(SB)"}}
+	if err := checkAssembly(functions, true, "arm64"); err != nil {
+		t.Fatal(err)
+	}
+	for _, root := range []string{"runtime.ddiastSweepTaint", "runtime.ddiastReusableTaint"} {
+		for _, target := range []string{"runtime.ddiastRetireWriter", "runtime.ddiastKnobWaitRetire", "runtime.ddiastKnobWaitFuture"} {
+			fn := functions[root]
+			fn.calls = []string{"runtime.bridge"}
+			functions[root] = fn
+			functions["runtime.bridge"] = assemblyFunction{attributes: "nosplit", calls: []string{target}}
+			if err := checkAssembly(functions, true, "arm64"); err == nil || !strings.Contains(err.Error(), "reaches test pause path "+target) {
+				t.Fatalf("%s reaching %s: %v", root, target, err)
+			}
+			fn.calls = nil
+			functions[root] = fn
+		}
+	}
 }
 
 func TestFoldedHookControls(t *testing.T) {

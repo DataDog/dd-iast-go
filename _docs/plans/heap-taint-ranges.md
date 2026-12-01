@@ -45,6 +45,8 @@ adjustments to the feature PR:
 
 Review fixes: start the worker only after the gate is Live; refuse snapshot retirement while its owner is live; verify the experiment toolchain path; filter drift checks by the receiver type.
 
+Implementation adjustment: memory accounting in 64-byte units (live, pending, lost), with the chain length in the head record and the units in the queue slot; heartbeat gauges through the heartbeat client.
+
 Implementation adjustment: test-only fixture span for the sweep benchmark; the scan check lists inputs shorter than 8 lines, and fails for any other unread input.
 
 Implementation adjustment: lint findings are fixed in code, or suppressed line by line in a few helpers; `.golangci.yml` is unchanged.
@@ -297,6 +299,41 @@ At most 64 stored ranges plus one split at the snapshot scan budget gives
      for each use, the units taken: records in use, records free, tables,
      queues, snapshot areas, units lost in a full slab tail or by a lost
      table CAS, and lost capacity.
+   - **Accounting:** counters use 64-byte slab units; the API and telemetry
+     report bytes. Records use 2 units, tables 65, queues 256, and snapshot
+     areas 1 026. Mapped covers every mapped slab. Live covers records in a
+     published or writer-owned chain, attached tables and snapshot areas, and
+     allocated queues. Pending covers retired records and areas not yet
+     consumed. Lost covers failed retirement and reclaim, table CAS losers,
+     and slab tails. Free covers the free lists and unbumped slab remainder;
+     it is computed directly by tests, not reported. The head record holds the
+     chain length; the retirement slot holds its units.
+
+     **How a sample is read.** `ReadMemoryStats` takes no lock and stops
+     nothing. Each counter only grows, and is read once, in this order: the
+     reclaimer counters, then the producer counters (retired and lost) of
+     every P and of the no-P words, then the allocation counters, then the
+     mapped bytes.
+
+     **Guarantees:** these require review for concurrent no-P updates, which
+     can lose counts as described in item 6.
+     1. **No underflow.** Live and Pending are never negative. Every unit
+        consumed by the reclaimer was retired before publication, and every
+        unit retired or lost was allocated before. The Go side clamps each
+        difference at 0; a test-only counter shows that the clamp never happens.
+     2. **Lost only grows.**
+     3. **Exact when quiet.** When no operation runs, `Mapped == Live + Pending + Lost + Free`
+        holds exactly; the test computes Free directly.
+
+     **Not guaranteed:**
+     - A sample taken while operations run is not a consistent snapshot. Live
+       can be too large by the units allocated and retired during the sample.
+       Pending can be too large by the units consumed during the sample.
+     - These errors have no fixed bound. They are limited only by the work
+       done during the sample, which lasts a few microseconds (one pass over
+       the counter blocks).
+     - The heartbeat gauges are such samples: they are for trends, not exact
+       accounting.
 
 6. **Retirement queues, counters and unpublished chains (choice).**
    - **Queue count:** `Q = min(GOMAXPROCS, 1 024, floor(limit / 4 / 16 KiB))`
@@ -315,13 +352,18 @@ At most 64 stored ranges plus one split at the snapshot scan budget gives
      cleared. The sweep hook never allocates.
    - **The queue producer index is written with a store** (one producer: the
      P, with preemption disabled), not with an atomic add. An append is
-     2 stores for the slot and 1 store of the index: no read-modify-write.
+     3 stores for the slot and 1 store of the index: no read-modify-write.
+     The `kind` store also holds the units. Retired units are counted before
+     the producer index is published. Writers can pause between these stores
+     for a test; clear hooks use a separate caller that cannot reach the pause.
    - **Per-P counter blocks:** a BSS array of 1 024 blocks, one for each P
      index (cache-line padded). Each block has the counters that the clear
      hooks and the writers change: tainted slots cleared by the sweep hook,
      tainted slots cleared by the `addReusableNoscan` hook, lost capacity,
-     drops by reason. One writer for each block (its P, with preemption
-     disabled): a load and a store, no read-modify-write. The Go side adds
+     drops by reason, and retired and lost units of records and snapshot areas.
+     Each block is 128 bytes; no-P words count the same units. One writer for
+     each block (its P, with preemption disabled): a load and a store, no
+     read-modify-write. The Go side adds
      them up for telemetry and tests. **No-P word:** an operation with no P
      uses one shared block, written with a load and a store. Two Ms with no
      P at the same time can lose one count. This is documented. The case
@@ -550,10 +592,18 @@ When the segments end before `dstLen`, or `Map` stops early, the bytes **from th
       "probe: any"), with `instrumentation.Instance`. It is ready at that
       time: `heapranges` imports `internal/instrumentation`, so its `init`
       ran first.
-    - Counters (drops by reason, lost capacity, live memory, trips) are read
-      from the per-P blocks and from Go-side atomics, and exported through
-      `internal/instrumentation/telemetry` (a leaf package). The existing
-      heartbeat (`internal/instrumentation/heartbeat`) reports them.
+    - After the gate becomes Live, `heapranges` registers a memory reporter
+      through `telemetry.SetHeapTaintMemory`. The heartbeat reads one sample
+      and submits these byte gauges through `c.Gauge` of its callback client,
+      never through the global telemetry wrapper. No reporter is registered
+      when the gate is Off.
+
+      | Gauge | Tag | Value |
+      |---|---|---|
+      | `taint.memory.mapped_bytes` | none | mapped |
+      | `taint.memory.live_bytes` | `kind:records`, `kind:tables`, `kind:queues`, `kind:snapshots` | each live part |
+      | `taint.memory.pending_bytes` | none | pending |
+      | `taint.memory.lost_bytes` | `reason:retirement`, `reason:reclaim`, `reason:table`, `reason:slab_tail` | each cumulative lost part |
 
 12. **Init order of `heapranges` and the gate.** At init:
     1. Read the env vars (item 11).
@@ -677,6 +727,8 @@ When the segments end before `dstLen`, or `Map` stops early, the bytes **from th
 | `export_test.go` for the knobs | Only the tests of `heapranges` itself could use them, and those tests must stay unwoven. |
 | An env var that makes a probe fail | Production code would read a test-only env var. A link-time variable has no runtime cost. |
 | Shared atomic counters in the clear hooks | A shared read-modify-write is a retry loop on arm64 without LSE. |
+| Walking a lost chain to count it | The sweep hook would make up to 16 reads, including reads after a lost retirement no longer owns the chain. |
+| Shared atomic unit counters in the clear hooks | Read-modify-write can retry on arm64 without LSE; per-P load and store stay bounded. |
 | An `unsafe.Pointer` field on `mspan` for the table | Stores of a pointer field can need write barriers, which the clear hooks must not run. |
 | A plain `uint64` field | Not always 8-byte aligned on 32-bit platforms; `Load64` would panic if it ever ran. |
 | Separate fields for the table pointer and the inline entry | 12 bytes, not 8. One field with the state machine of item 3 is enough. |
@@ -894,15 +946,19 @@ description uses `'-run=^<Name>$'`.)
 | AC-P4 | CI jobs "Platform tests" on linux/arm64, darwin/arm64 (both tools, oldstable and stable) and darwin/amd64 (`macos-15-intel`, both tools, stable) | Run every woven unit test (`go tool orchestrion go test ./...`, `scripts/otelc-test.sh`) and the `_integration/otelc` tests. A "tests ran" step runs `TestClearBeforeReuse` with `-count=1 -v` and greps `--- PASS: TestClearBeforeReuse `. darwin/amd64 is in CI; if the runner is not available, a recorded manual run, labeled "manual", is linked in the PR. |
 | AC-P5 | `TestOffOnUnsupportedPlatforms`; CI jobs "Feature off" (windows/amd64, linux/amd64 `-asan`, linux/amd64 `-msan`, both tools) and "Cross-build (build only)" (linux/386, freebsd/amd64, both tools) | The test runs `initprog` with `DD_IAST_TAINT_TRACKING_ENABLED=true`. `initprog` is built with the `-asan`, `-msan` and `-race` flags of the test binary (2.1 item 16), and the test first checks that the settings that `initprog` prints are equal to those of the test binary (else it fails: the flags were not passed). On an unsupported build, `Enabled()` is false, the gate is Off with the reason "platform", `Set` returns false, the internal mapped counter is 0. On a supported build it checks the platform table function, and that the same subprocess is On (positive control). "Cross-build" uses the host binary of each tool (`go tool -n`), and builds one woven program for each target: `_integration/otelc/cmd/sentinel` for linux/386 and freebsd/amd64. |
 | AC-P6 | `TestRuntimeDrift` (unwoven: `go test -count=1 -run '^TestRuntimeDrift$' ./internal/taint/heapranges/`) | Golden match for go1.26 and go1.27. Negative controls in the test: a changed body hash fails, a missing call site fails, a minor with no golden file fails. |
-| AC-P7 | `TestCompileTimeLayoutChecks` (runs only when `DD_IAST_CODEGEN_CHECK=1`, in the "Codegen check" job; else it skips with a message), `TestKnobWordGuardsEveryKnob` (unwoven) | (1) Every runtime identifier that `runtime_inject.go` uses has a typed compile-time check (parsed with `go/ast`); a copy of the file with one check removed fails the test. (2) Build three default ABIs (linux/amd64, linux/arm64, darwin/arm64) and two `GOEXPERIMENT=runtimefreegc` ABIs (linux/amd64, linux/arm64) with the stock toolchain and the host binary of **the tool that runs the test** (`build.Tool()`, then `go tool -n`), one fresh `GOCACHE` shared by all five builds, and `-gcflags=runtime=-S` on `codegenprog`. For otelc use the `heapranges` rule file and a fresh `OTELC_WORK_DIR`. Positive control: each expected symbol (each entry point, the classifier, the 2 clear hooks) is in the output; a missing symbol fails. In the two `runtimefreegc` builds `ddiastReusableTaint` is at least 64 bytes and loads `runtime.ddiastTestKnobs`. In the three default builds it is folded because `runtimeFreegcEnabled` is false: it contains only `RET` and zero alignment padding, makes no calls or knob-word references, and its `STEXT` size is ≤ 16 bytes. Each entry point and the classifier is `STEXT nosplit`; every function that the classifier calls, directly or indirectly, is `STEXT nosplit`. The 2 clear hooks and all their callees are `STEXT nosplit`, and make no calls to `runtime.gcWriteBarrier*`, `runtime.panicIndex*`, `runtime.panicBounds*`, `runtime.panicdivide*`, `runtime.panicshift`, `runtime.panicunsafe*`, `runtime.panicmem*`, `runtime.throw`, `runtime.mallocgc*` or `runtime.lock*`. Each operation loads the knob word at most once; `ddiastMayHaveTaint` and the classifier reference neither the knob word nor any payload. The unwoven guard test rejects an unguarded payload read and an unguarded helper call. |
+| AC-P7 | `TestCompileTimeLayoutChecks` (runs only when `DD_IAST_CODEGEN_CHECK=1`, in the "Codegen check" job; else it skips with a message), `TestKnobWordGuardsEveryKnob` (unwoven) | (1) Every runtime identifier that `runtime_inject.go` uses has a typed compile-time check (parsed with `go/ast`); a copy of the file with one check removed fails the test. (2) Build three default ABIs (linux/amd64, linux/arm64, darwin/arm64) and two `GOEXPERIMENT=runtimefreegc` ABIs (linux/amd64, linux/arm64) with the stock toolchain and the host binary of **the tool that runs the test** (`build.Tool()`, then `go tool -n`), one fresh `GOCACHE` shared by all five builds, and `-gcflags=runtime=-S` on `codegenprog`. For otelc use the `heapranges` rule file and a fresh `OTELC_WORK_DIR`. Positive control: each expected symbol (each entry point, the classifier, the 2 clear hooks) is in the output; a missing symbol fails. In the two `runtimefreegc` builds `ddiastReusableTaint` is at least 64 bytes and loads `runtime.ddiastTestKnobs`. In the three default builds it is folded because `runtimeFreegcEnabled` is false: it contains only `RET` and zero alignment padding, makes no calls or knob-word references, and its `STEXT` size is ≤ 16 bytes. Each entry point and the classifier is `STEXT nosplit`; every function that the classifier calls, directly or indirectly, is `STEXT nosplit`. The 2 clear hooks and all their callees are `STEXT nosplit`, cannot reach `ddiastRetireWriter` or any `ddiastKnobWait…` helper, and make no calls to `runtime.gcWriteBarrier*`, `runtime.panicIndex*`, `runtime.panicBounds*`, `runtime.panicdivide*`, `runtime.panicshift`, `runtime.panicunsafe*`, `runtime.panicmem*`, `runtime.throw`, `runtime.mallocgc*` or `runtime.lock*`. Each operation loads the knob word at most once; `ddiastMayHaveTaint` and the classifier reference neither the knob word nor any payload. The unwoven guard test rejects an unguarded payload read and an unguarded helper call. |
 | AC-P8 | CI job "Generated template" | `go generate ./internal/taint/heapranges/...` then `git diff --exit-code`. |
 | AC-P11 | CI job "arm64 baseline" (`ubuntu-24.04-arm`, `GOARM64=v8.0`, `GODEBUG=cpu.atomics=off`, both tools) | Runs the positive heap range tests (`TestSetCopyClear`, `TestClearBeforeReuse`, `TestConcurrentNeighbours`) with `-count=1 -v`, and greps `--- PASS:` for each. A test asserts that the runtime sees `arm64HasATOMICS == false` (proof that the retry loops ran). |
-| AC-S4 | `TestTaintMemoryLimitAndNoWaiting` | **Limit:** `initprog` with a 2 MiB limit taints until drops. The internal mapped counter is ≤ the limit; the `OtherSys` delta is **≥** the mapped bytes; the internal mapped counter **==** the bytes that the allocator mapped (counted in `slab_unix.go`). **Queues in the budget:** `initprog` with `GOMAXPROCS=128` and the default limit: the gate is Live, 128 queues exist, and the init mapped 3 slabs. `initprog` with `GOMAXPROCS=128` and a 1 MiB limit: the gate is Live, 16 queues exist (the cap), and a retirement on a P index of 16 or more (knob) counts lost capacity while the entry is cleared. **Reuse:** round 1 taints, frees (a GC) and reclaims many objects; then the refiller is paused (the **Go-side flag**, not a spin pause, because the next rounds need a GC); rounds 2 to 10 taint, free and reclaim again: after each round the records in use go back to the round-1 baseline, and no record comes from a bump (the bump counters of records do not change). Tables are reported, and the test checks that the table count is ≤ the number of distinct `mspan` structs that held a tainted object. **No waiting:** refiller paused, ready list and free list empty: `Set` returns false in less than 100 ms, the slab count does not change (no `mmap`), the drop counter grows; after resume, a slab is mapped. **Lost capacity:** full queue knob, P index above the maximum knob, and an unpublished chain with a full queue: entries are cleared, lost capacity grows, live memory is a separate number. |
+| AC-S4 | `TestTaintMemoryLimitAndNoWaiting` | **Limit:** `initprog` with a 2 MiB limit taints until drops. The internal mapped counter is ≤ the limit; the `OtherSys` delta is **≥** the mapped bytes; the internal mapped counter **==** the bytes that the allocator mapped (counted in `slab_unix.go`). **Queues in the budget:** `initprog` with `GOMAXPROCS=128` and the default limit: the gate is Live, 128 queues exist, and the init mapped 3 slabs. `initprog` with `GOMAXPROCS=128` and a 1 MiB limit: the gate is Live, 16 queues exist (the cap), and a retirement on a P index of 16 or more (knob) counts lost capacity while the entry is cleared. **Reuse:** round 1 taints, frees (a GC) and reclaims many objects; then the refiller is paused (the **Go-side flag**, not a spin pause, because the next rounds need a GC); rounds 2 to 10 taint, free and reclaim again: after each round the records in use go back to the round-1 baseline, and no record comes from a bump (the bump counters of records do not change). Tables are reported, and the test checks that the table count is ≤ the number of distinct `mspan` structs that held a tainted object. **No waiting:** refiller paused, ready list and free list empty: `Set` returns false in less than 100 ms, the slab count does not change (no `mmap`), the drop counter grows; after resume, a slab is mapped. **Lost capacity:** a filled real queue, P index above the maximum knob, and an unpublished chain with a full queue: entries are cleared, lost capacity grows. Lost, pending and live units are separate numbers (`TestTaintMemoryAccounting`). |
 | AC-S7 | `TestClearBeforeReuse`; CI jobs "Runtime experiments" (`runtimefreegc`, `nogreenteagc`, `arenas`; both tools) and "Stack move" (both tools) | Sweep reuse for 10 sizes from 8 B to 1 MiB, 2 000 objects each, with proof of reuse (equal addresses). The 1 MiB objects are made in batches of 64 (bounded CI memory). **`freegc`** (only in `runtimefreegc`), `TestClearBeforeFreegc`: witness A (the real `freegc` through a test-only function: a tainted slot is cleared and reused clean at the same address; hook off: tainted; a refused free clears nothing, and a tainted neighbour keeps its ranges) and witness B (`appendGrow` has `growsliceNoAlias` in the test binary and `appendGrowAliased` does not; `keep(s)` inside its loop prevents the optimization; ring of the hook for the watched M: entries for the unaliased loop, none for the aliased loop or with the hook off; an allocation reuses a ring address). Tiny block with an interior finalizer that revives: every object keeps its ranges (same block, checked by address; non-race build). 10 000 cleanups on a live object: it keeps its ranges, a dead neighbour is cleared. Detached table on a reused `mspan`; forced stale table (knob): clean for readers and writers, reset by the next sweep. 4 GiB object refused by `Set` and `Copy` (a lazy allocation; skipped on 32-bit and under `-race`). Reads on stack, static and manual-span memory: clean, no table touched. **User-arena memory** (only in `arenas`): `Set` refuses, reads are clean, no table touched. **Stack buffer** (only in "Stack move", built with `-gcflags=all=-d=maymorestack=runtime.mayMoreStackMove`): refused for reads and writes. Green Tea inline mark bits: live and dead tainted objects in one small-object span (and the same in `nogreenteagc`). Random model test (seeded; the seed is in the failure message). Negative controls: with each clear hook off (knob), the matching subtest fails. |
 | AC-S10 | `TestRecordLifetimeUnderConcurrency` | With pause knobs (2.1 item 8), and reclaimer rounds from `knobs.ReclaimRound` (synchronous, same code path; the background reclaimer is paused by its Go-side flag during these cases): (1) reader paused mid-chain while the chain is replaced, retired and the pool is cycled; (2) writer paused before its CAS while its old chain is retired and its record indexes would be reused **more than 256 times** (300 synchronous rounds, well inside the 2 s bound); (3) 2 writers on one entry (each chain retired exactly once, no record in 2 chains after the pool cycles); (4) a retirement after the batch was taken is not freed in that round; (5) full queue; (6) concurrent `Set`, `Copy`, `Clear` and sweeps under load (no pause knob in this case; the background reclaimer runs; the free list stays consistent); (7) an unpublished chain (CAS lost 4 times, and a pop failed in the middle of a chain): its records are in the retirement queue of the P, are freed only after a reclaimer round, and are never in 2 chains; (8) the free-list ABA case: a writer paused between its read of the head and its CAS, while other writers pop and the reclaimer pushes: its CAS fails. Negative control: with a knob that skips the announcement, case 1 detects the reuse. Each case fails when a pause timed out. |
 | AC-S13 | `TestReservedEntryValues` | `PRIVATE` and `POISON` never followed and never in a queue (queues inspected); `PRIVATE` kept across a sweep, a clear of the last range and a refill; reset to 0 when the object dies (sweep and `addReusableNoscan`); `SPAN_POISON` stored with the budget full before the first table, for an ordinary range, a sensitive range and an unknown range; every object of the span poisoned; a failed source label in place only dropped; a buffer allocated in that span never private; reset only when no object is live; a large object uses its inline entry; `Clear` and a clean `Copy` on a 1-object span give field `0` (`INLINE(e) → 0`); the table of another span (knob) trips the breaker. **`mspan` struct reuse:** one struct is reused small (many objects, gets a table) → 1-object (size class 67, 32 KiB: uses entry 0 of the existing table, never `INLINE`) → small again: the table count does not grow, and no stale inline value or entry is read. A struct first used with `INLINE`, then reused for a small span: the field is `0` after the sweep, and the small span gets a table. At each sweep that frees a span, the field is `0` or a detached table. |
 
 Other tests (not mapped to a criterion of this PR):
+`TestTaintMemoryAccounting` (real full queue, chain sizes, snapshot area,
+quiet-state identity, reporter, retire-publication interleaving and stress),
+`TestReportHeapTaintMemory` (gauge type, names, tags and Off behavior),
+`TestHookPauseReachability` (negative controls for transitive pause paths),
 `TestSweepFixture`, independent failure-control resets and the range-limit enable and reset paths,
 `TestCopyContract`, `TestMapContract`, `TestCopyAndMapWhenNotWoven`,
 `TestOwnerLifecycle`, `TestSetRespectsOwnerLiveness`,
