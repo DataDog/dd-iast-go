@@ -10,6 +10,7 @@ import (
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
+	_ "github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs" // otelc injects this import after Go resolves dependencies.
 )
 
 var (

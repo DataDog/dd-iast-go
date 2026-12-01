@@ -47,11 +47,11 @@ func accountingDrain() bool {
 func exerciseMemoryAccounting(scenario string) string {
 	debug.SetGCPercent(-1)
 	debug.SetMemoryLimit(math.MaxInt64)
-	if !heapranges.Enabled() || knobs.PauseRetire == nil || knobs.QueueDepth == nil || knobs.ReadMemoryCounters == nil {
+	if !heapranges.Enabled() || knobs.PauseRetire == nil || knobs.QueueDepth == nil || knobs.ReadMemoryCounters == nil || knobs.PublishedReady == nil {
 		return "accounting controls unavailable"
 	}
 	knobs.PauseReclaimer(true)
-	if !waitFor(func() bool { return knobs.ReadySlabs() >= 2 }) {
+	if !waitFor(func() bool { return knobs.PublishedReady() >= 2 }) {
 		return "slab worker did not reach its ready target"
 	}
 	if !heapranges.StartOwner(3, 1) {
@@ -212,7 +212,7 @@ func exerciseSlabInterleaving(rollover bool) string {
 	if knobs.PauseTimeout() || knobs.TailUnits() != tail+35 || knobs.SlabBump(old) != 1<<14 {
 		return fmt.Sprintf("rollover: tail=%d/%d bump=%d timeout=%t", tail, knobs.TailUnits(), knobs.SlabBump(old), knobs.PauseTimeout())
 	}
-	if !waitFor(func() bool { return knobs.ReadySlabs() >= 2 }) {
+	if !waitFor(func() bool { return knobs.PublishedReady() >= 2 }) {
 		return "slab worker did not refill"
 	}
 	s := heapranges.ReadMemoryStats()
