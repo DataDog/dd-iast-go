@@ -15,10 +15,4 @@
 //     main package of the test binary, and the build fails.
 //
 // Use a separate GOCACHE for each tool (for example in CI).
-//
-// Known difference (temporary): with the otelc version in go.mod, a report
-// whose location is inside a package that otelc changes (the PKCS#12 reports
-// of golang.org/x/crypto/pkcs12) has a file name with no directory and lines
-// that are moved down. Orchestrion gives the original path and line. otelc
-// PR #1499 fixes it. See knownOtelcPKCS12Gap in internal/suite.
 package otelc
