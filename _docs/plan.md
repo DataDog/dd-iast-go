@@ -1,12 +1,20 @@
-# Plan — revision 1
+# Plan — revision 2
 
-**Tier:** Small (1 pull request, 6 commits, about 15 files, no production Go code).
+### Changes from revision 1
+
+- Step 2: the new rule-file comments do not use the words "pseudo-version" or "main branch", so the check for acceptance criterion 2 can stay strict (no match).
+- License step (step 5 in revision 1, now step 6): the `go-difflib` row goes after `github.com/planetscale/vtprotobuf` and before `github.com/polyfloyd/go-errorlint`. This is the sorted position.
+- New step 4: the check for acceptance criterion 1 also matched 2 old comments (`scripts/otelc-test.sh:120` and `_integration/otelc/internal/suite/suite.go:176`). The plan now updates these 2 comments. The script behavior does not change.
+- Step 1 is already done in local commit `7c69d8e741469102f1ba69dbd4ba27e67f113742`. Keep it, and continue from step 2.
+- Steps 4 to 6 of revision 1 are now steps 5 to 7.
+
+**Tier:** Small (1 pull request, 7 commits, about 17 files, no production Go code).
 
 ## Brief
 
 - **Goal:** do the approved design (`_docs/design.md`, revision 1): all 5 Go modules use `go.opentelemetry.io/otelc v1.3.0`, and the tests show the two-import fix and the PKCS#12 location fix.
-- **First action:** on the branch of draft pull request `DataDog/dd-iast-go#111`, run step 1 (the `go get` and `go mod tidy` commands in the 5 modules).
-- **Main risk:** if step 1 is pushed without step 3, the integration tests fail with `known gap closed`. Push steps 1 to 5 together.
+- **First action:** on the local commit of step 1 (`7c69d8e7`), do step 2 (the 4 rule files). If you start again from the pull request head, do step 1 first.
+- **Main risk:** if step 1 is pushed without step 3, the integration tests fail with `known gap closed`. Push steps 1 to 6 together.
 - **Base:** `main` at `caf48b7` (no new commit on `main` when this plan was written). All line numbers are on this commit.
 
 ## Approach
@@ -54,10 +62,12 @@ In each file, replace `version: v1.2.1-0` with `version: v1.3.0`, and rewrite th
 
 | File | Lines | New comment content |
 | --- | --- | --- |
-| `iast/crypto/cipher/otelc.yml` | 16-23 | The minimum is the first otelc tag that loads a rule file one time only (otelc #1483). An application that imports the root package and this package reaches this file two times, so an older otelc loads it twice and the build fails. Remove the "No tagged otelc release" and "pseudo-version ... main branch" sentences. |
+| `iast/crypto/cipher/otelc.yml` | 16-23 | Keep the first 3 sentences ("The minimum version is ... the build fails."), and change "The minimum version is the first one" to "The minimum version is the first tag". Delete the last sentence ("No tagged otelc release ... (see go.mod)."). |
 | `iast/crypto/hash/otelc.yml` | 14-20 | Same as above. |
-| `instrumentation/spans/otelc.yml` | 13-17 | Keep the first 2 sentences. Replace "A version of otelc that is built from the main branch always passes this check." with "otelc skips this check when it is built from a pseudo-version." |
+| `instrumentation/spans/otelc.yml` | 13-17 | Keep the first 2 sentences. Replace "A version of otelc that is built from the main branch always passes this check." with "otelc does not do this check when its own version is not a release tag." |
 | `internal/build/otelc.yml` | 14-18 | Same change as `instrumentation/spans/otelc.yml`. |
+
+The new comments must not contain the words "pseudo-version", "main branch" or "no tagged" (acceptance criterion 2 searches for them). Reason for the replacement sentence: otelc skips the minimum-version check when its own version is not a release (`CheckVersion` in `tool/internal/rule/file.go` of otelc `v1.3.0`).
 
 Also change `otel.instrumentation.go:18`: `otelc >= v1.2.1-0` → `otelc >= v1.3.0`. Change nothing else in that file.
 
@@ -73,13 +83,26 @@ File: `_integration/otelc/internal/suite/cipher.go`.
 
 Also edit `_integration/otelc/doc.go:18-23`: delete the "Known difference (temporary)" paragraph and the empty `//` line above it.
 
-### 4. Update the README (commit `docs: require otelc v1.3.0`)
+### 4. Update 2 old version comments (commit `chore(otelc): update otelc version comments`)
 
-File: `README.md:14-18`. Replace the `[!IMPORTANT]` block content with: "otelc support requires otelc `v1.3.0` or later." Delete the pseudo-version sentences.
+These 2 comments match the check of acceptance criterion 1. Change only the comment text.
 
-### 5. Add the license row (commit `chore(license): add go-difflib to LICENSE-3rdparty.csv`)
+| File | Line | Old text | New text |
+| --- | --- | --- | --- |
+| `scripts/otelc-test.sh` | 120 | `(seen with otelc v1.2.1-0.20261017145842)` | `(seen with otelc versions before v1.3.0)` |
+| `_integration/otelc/internal/suite/suite.go` | 176 | `8 kinds in otelc v1.2.1-0:` | `8 kinds in otelc v1.3.0:` |
 
-File: `LICENSE-3rdparty.csv`. Add this row after line 65 (sorted order, before `github.com/philhofer/fwd`):
+Reason for the first line: the clean-up in the script stays (design decision 6), but the old version text makes criterion 1 fail. Reason for the second line: otelc `v1.3.0` still has the same 8 rule kinds (`newRule` in `tool/internal/rule/file.go` of otelc `v1.3.0`). If the line wraps differently after the edit, keep the comment lines at 80 columns or less.
+
+The design lists `scripts/otelc-test.sh` as "Not changed". This comment-only edit is necessary for design criterion 1. It does not change the script behavior or design decision 6.
+
+### 5. Update the README (commit `docs: require otelc v1.3.0`)
+
+File: `README.md:14-18`. Replace the `[!IMPORTANT]` block content with: "otelc support requires otelc `v1.3.0` or later." Delete the other sentences of the block.
+
+### 6. Add the license row (commit `chore(license): add go-difflib to LICENSE-3rdparty.csv`)
+
+File: `LICENSE-3rdparty.csv`. Add this row after line 68 (`github.com/planetscale/vtprotobuf`) and before line 69 (`github.com/polyfloyd/go-errorlint`). This is the sorted position: `philhofer` < `pkg` < `planetscale` < `pmezard` < `polyfloyd`.
 
 ```
 "github.com/pmezard/go-difflib","https://github.com/pmezard/go-difflib","['BSD-3-Clause']","['Patrick Mezard']"
@@ -87,11 +110,11 @@ File: `LICENSE-3rdparty.csv`. Add this row after line 65 (sorted order, before `
 
 After the push, if the "Validate LICENSE-3rdparty.csv" check fails, download its `LICENSE-3rdparty.csv` artifact (`gh run download <run-id> -R DataDog/dd-iast-go -n LICENSE-3rdparty.csv`). Copy the generated go-difflib row, or the full generated file if other rows differ. Amend this commit.
 
-### 6. Run the local checks, then push
+### 7. Run the local checks, then push
 
 1. Run the commands in "Local checks" below. All must pass.
 2. Run the `[review]` greps in "Acceptance criteria" below. Each must give the expected output.
-3. Push steps 1 to 5 together to the branch of `DataDog/dd-iast-go#111` (`jj git push`, signed commits).
+3. Push steps 1 to 6 together to the branch of `DataDog/dd-iast-go#111` (`jj git push`, signed commits).
 4. Reply to the Delivery Lead with the head SHA, the last lines of each `[local]` command, and the output of each grep.
 
 The workflow step "Remove the design and plan files" removes `_docs/design.md` and `_docs/plan.md` later. This plan does not remove them.
@@ -130,7 +153,7 @@ Each line maps one criterion of the design (same number) to the check that prove
 
 | Design criterion | Tag | Check | Pass when |
 | --- | --- | --- | --- |
-| 1. No pseudo-version; 5 `go.mod` on `v1.3.0` | `[review]` | `rg -n '4ffef19ce088\|v1\.2\.1-0' --glob '!*.sum'` and `rg -c '^\s+go\.opentelemetry\.io/otelc v1\.3\.0' -g go.mod` | First command prints nothing. Second command prints 5 files, each with count 1. |
+| 1. No pseudo-version; 5 `go.mod` on `v1.3.0` | `[review]` | `rg -n '4ffef19ce088\|v1\.2\.1-0' --glob '!*.sum' --glob '!_docs/design.md' --glob '!_docs/plan.md'` and `rg -c '^\s+go\.opentelemetry\.io/otelc v1\.3\.0' -g go.mod` | First command prints nothing. Second command prints 5 files, each with count 1. |
 | 2. Rule files on `v1.3.0`, no pseudo-version advice | `[review]` | `rg -n '^version:' -g 'otelc.yml'` and `rg -n -i 'pseudo-version\|main branch\|no tagged' -g 'otelc.yml' -g README.md` | First command prints 4 lines with `version: v1.3.0`. Second command prints nothing. |
 | 3. Two-import duplicate-rule-loading check | `[local]` `[ci]` | `rootandhash` command in "Local checks"; CI job "Integration Tests (_integration/otelc/setups/rootandhash, otelc)" | Output ends with `ok  github.com/DataDog/dd-iast-go/_integration/otelc/setups/rootandhash`; the CI job is green. |
 | 4. PKCS#12 report locations, same for both tools | `[local]` `[ci]` `[review]` | `rg -n 'knownOtelcPKCS12Gap\|cipherGap' _integration/`; the 2 `_integration/otelc` commands in "Local checks"; CI jobs "Integration Tests (_integration/otelc, otelc)" and "Integration Tests (_integration/otelc, orchestrion)" | `rg` prints nothing. `TestSuite/PKCS12` passes with both tools. The diff has no tool-specific branch in the PKCS#12 test. |
@@ -152,9 +175,9 @@ Get the CI results with one command: `gh pr checks 111 -R DataDog/dd-iast-go`.
 
 | Risk | Step that reduces it |
 | --- | --- |
-| The tripwire fails the integration tests. | Step 3 is pushed with step 1 (step 6). |
+| The tripwire fails the integration tests. | Step 3 is pushed with step 1 (step 7). |
 | `go mod tidy` adds an unexpected change. | Step 1 has a list of expected changes, and it stops on any other change. |
-| The license row is not the row that the CI check generates. | Step 5 copies the generated row from the CI artifact. |
+| The license row is not the row that the CI check generates. | Step 6 copies the generated row from the CI artifact. |
 | CI uses Go `oldstable` (1.26); the design probe used Go 1.27.4. | Criteria 5 and 6 run on the CI Go version. otelc `v1.3.0` requires Go 1.26.0 or later. |
 | Open pull requests `DataDog/dd-iast-go#93` and `DataDog/dd-iast-go#100` change `_integration/otelc/internal/suite/*.go`. | This plan does not change CI files. The pull request that merges second updates its branch. |
 
@@ -162,5 +185,5 @@ Get the CI results with one command: `gh pr checks 111 -R DataDog/dd-iast-go`.
 
 - Build-system compatibility (Jira `APPSEC-70850`).
 - `otelc pin` and `opentelemetry-go-compile-contrib` instrumentations.
-- Changes to `scripts/otelc-test.sh`, `.github/workflows/ci.yml`, `.github/dependabot.yml` and `.ddla-overrides`.
+- Changes to the behavior of `scripts/otelc-test.sh` (step 4 changes 1 comment only), and changes to `.github/workflows/ci.yml`, `.github/dependabot.yml` and `.ddla-overrides`.
 - The otelc system-test weblog.
