@@ -71,6 +71,7 @@ const (
 	ddiastKnobWatchReusable
 	ddiastKnobNoSnapshots
 	ddiastKnobRangeLimit
+	ddiastKnobPauseRetire
 )
 
 var (
@@ -97,6 +98,9 @@ var (
 	ddiastPausePop      ddheapatomic.Uint32
 	ddiastPopPaused     ddheapatomic.Uint32
 	ddiastPauseTimeout  ddheapatomic.Uint32
+	ddiastPauseRetire   ddheapatomic.Uint64
+	ddiastRetirePaused  ddheapatomic.Uint32
+	ddiastRetireRelease ddheapatomic.Uint32
 )
 
 //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
@@ -373,7 +377,7 @@ func ddiastPublishEntry(span *mspan, index, old, next, processor, knobs uint32) 
 		return false
 	}
 	if old != next && ddiastRecordEntry(old) {
-		ddiastRetire(processor, old, ddiastRetireRecord)
+		ddiastRetire(processor, old, ddiastRetireRecord, knobs)
 	}
 	return true
 }
@@ -396,11 +400,12 @@ func ddiastTestPublishEntry(p ddheapunsafe.Pointer, old, next uint32) bool {
 
 //go:linkname ddiastTestRetireOwn github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRetireOwn
 func ddiastTestRetireOwn(entry uint32) bool {
+	knobs := ddiastTestKnobs.Load()
 	mp, processor := ddiastEnter()
 	if mp == nil {
-		return ddiastRetire(ddiastSlabCount, entry, ddiastRetireRecord)
+		return ddiastRetire(ddiastSlabCount, entry, ddiastRetireRecord, knobs)
 	}
-	ok := ddiastRetire(processor, entry, ddiastRetireRecord)
+	ok := ddiastRetire(processor, entry, ddiastRetireRecord, knobs)
 	ddiastLeave(mp, processor)
 	return ok
 }
@@ -444,6 +449,7 @@ func ddiastPoisonEntry(span *mspan, index uint32) (uint32, bool) {
 
 //go:linkname ddiastTestPoisonEntry github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPoisonEntry
 func ddiastTestPoisonEntry(p ddheapunsafe.Pointer) (uint32, uint32, bool) {
+	knobs := ddiastTestKnobs.Load()
 	span, _, index := ddiastClassify(p, 1)
 	if span == nil {
 		return 0, 0, false
@@ -452,9 +458,9 @@ func ddiastTestPoisonEntry(p ddheapunsafe.Pointer) (uint32, uint32, bool) {
 	old, ok := ddiastPoisonEntry(span, index)
 	if ddiastRecordEntry(old) {
 		if mp == nil {
-			ddiastRetire(ddiastSlabCount, old, ddiastRetireRecord)
+			ddiastRetire(ddiastSlabCount, old, ddiastRetireRecord, knobs)
 		} else {
-			ddiastRetire(processor, old, ddiastRetireRecord)
+			ddiastRetire(processor, old, ddiastRetireRecord, knobs)
 		}
 	}
 	if mp != nil {
@@ -1130,7 +1136,7 @@ func ddiastPrepareClear(entry uint32, start, end, extent uint32, work *[64]ddias
 }
 
 //go:nosplit
-func ddiastBuildWriteChain(work *[64]ddiastRange, count uint32, kind uint8, processor uint32) (uint32, bool) {
+func ddiastBuildWriteChain(work *[64]ddiastRange, count uint32, kind uint8, processor, knobs uint32) (uint32, bool) {
 	var next uint32
 	var records uint8
 	for count != 0 {
@@ -1142,7 +1148,7 @@ func ddiastBuildWriteChain(work *[64]ddiastRange, count uint32, kind uint8, proc
 		address := ddiastSlabAddress(entry)
 		if entry == 0 || address == 0 || (entry-1)&(ddiastSlabUnits-1) > ddiastSlabUnits-2 {
 			if next != 0 {
-				ddiastRetire(processor, next, ddiastRetireRecord)
+				ddiastRetire(processor, next, ddiastRetireRecord, knobs)
 			}
 			return 0, false
 		}
@@ -1192,7 +1198,7 @@ func ddiastClear(p ddheapunsafe.Pointer, n uintptr, scratch ddheapunsafe.Pointer
 		if !ok || !changed {
 			break
 		}
-		next, ok := ddiastBuildWriteChain(work, count, kind, processor)
+		next, ok := ddiastBuildWriteChain(work, count, kind, processor, knobs)
 		if !ok {
 			break
 		}
@@ -1207,7 +1213,7 @@ func ddiastClear(p ddheapunsafe.Pointer, n uintptr, scratch ddheapunsafe.Pointer
 			break
 		}
 		if ddiastRecordEntry(next) {
-			ddiastRetire(processor, next, ddiastRetireRecord)
+			ddiastRetire(processor, next, ddiastRetireRecord, knobs)
 		}
 	}
 	ddiastLeave(mp, processor)
@@ -1374,10 +1380,10 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 }
 
 //go:nosplit
-func ddiastPoisonAndRetire(span *mspan, index, processor uint32) {
+func ddiastPoisonAndRetire(span *mspan, index, processor, knobs uint32) {
 	old, ok := ddiastPoisonEntry(span, index)
 	if ok && ddiastRecordEntry(old) {
-		ddiastRetire(processor, old, ddiastRetireRecord)
+		ddiastRetire(processor, old, ddiastRetireRecord, knobs)
 	}
 }
 
@@ -1404,7 +1410,7 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 	if mp == nil {
 		old := ddiastReadEntry(span, index)
 		if ddiastRecordEntry(old) {
-			ddiastPoisonAndRetire(span, index, ddiastSlabCount)
+			ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
 		}
 		KeepAlive(p)
 		return false
@@ -1426,17 +1432,17 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 			}
 		} else if old != 0 {
 			if (old-1)&(ddiastSlabUnits-1) > ddiastSlabUnits-2 {
-				ddiastPoisonAndRetire(span, index, processor)
+				ddiastPoisonAndRetire(span, index, processor, knobs)
 				break
 			}
 			address := ddiastSlabAddress(old)
 			if address == 0 {
-				ddiastPoisonAndRetire(span, index, processor)
+				ddiastPoisonAndRetire(span, index, processor, knobs)
 				break
 			}
 			kind = (*ddiastRecord)(ddheapunsafe.Pointer(address)).kind
 			if kind > 2 || (kind != 2 && requestedKind == 2) {
-				ddiastPoisonAndRetire(span, index, processor)
+				ddiastPoisonAndRetire(span, index, processor, knobs)
 				break
 			}
 		}
@@ -1464,11 +1470,11 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 		ctx := ddiastSetWork{work: work, start: uint32(offset), end: uint32(offset + n), extent: uint32(span.elemsize),
 			kind: kind, origin: origin, snapshot: snapshotForWrite, known: known, complete: true}
 		if !ddiastPrepareSet(chain, &ctx) {
-			ddiastPoisonAndRetire(span, index, processor)
+			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}
 		conflict = conflict || ctx.conflict
-		next, ok := ddiastBuildWriteChain(work, ctx.count, kind, processor)
+		next, ok := ddiastBuildWriteChain(work, ctx.count, kind, processor, knobs)
 		if !ok {
 			if processor < ddiastSlabCount {
 				state := &ddiastRetireState[processor]
@@ -1477,7 +1483,7 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 				ddiastNoPDrop.Store(ddiastNoPDrop.Load() + 1)
 			}
 			if conflict {
-				ddiastPoisonAndRetire(span, index, processor)
+				ddiastPoisonAndRetire(span, index, processor, knobs)
 			}
 			break
 		}
@@ -1490,10 +1496,10 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 			break
 		}
 		if ddiastRecordEntry(next) {
-			ddiastRetire(processor, next, ddiastRetireRecord)
+			ddiastRetire(processor, next, ddiastRetireRecord, knobs)
 		}
 		if attempt == 3 && conflict {
-			ddiastPoisonAndRetire(span, index, processor)
+			ddiastPoisonAndRetire(span, index, processor, knobs)
 		}
 	}
 	ddiastLeave(mp, processor)
@@ -1797,7 +1803,7 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 	}
 	mp, processor := ddiastEnter()
 	if mp == nil {
-		ddiastPoisonAndRetire(span, index, ddiastSlabCount)
+		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
 		KeepAlive(dst)
 		KeepAlive(src)
 		return false
@@ -1831,7 +1837,7 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 			var ok bool
 			oldCount, oldKind, ok = ddiastCopyLoad(old, uint32(span.elemsize), destination)
 			if !ok {
-				ddiastPoisonAndRetire(span, index, processor)
+				ddiastPoisonAndRetire(span, index, processor, knobs)
 				break
 			}
 			kind = oldKind
@@ -1873,13 +1879,13 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 				break
 			}
 			if attempt == 3 {
-				ddiastPoisonAndRetire(span, index, processor)
+				ddiastPoisonAndRetire(span, index, processor, knobs)
 			}
 			continue
 		}
-		next, ok := ddiastBuildWriteChain(output, ctx.count, kind, processor)
+		next, ok := ddiastBuildWriteChain(output, ctx.count, kind, processor, knobs)
 		if !ok {
-			ddiastPoisonAndRetire(span, index, processor)
+			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}
 		if ctx.count == 0 && kind == 1 {
@@ -1890,10 +1896,10 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 			break
 		}
 		if ddiastRecordEntry(next) {
-			ddiastRetire(processor, next, ddiastRetireRecord)
+			ddiastRetire(processor, next, ddiastRetireRecord, knobs)
 		}
 		if attempt == 3 {
-			ddiastPoisonAndRetire(span, index, processor)
+			ddiastPoisonAndRetire(span, index, processor, knobs)
 		}
 	}
 	ddiastLeave(mp, processor)
@@ -2136,7 +2142,7 @@ func ddiastMap(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInput, 
 func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInput, segs []ddiastMapSegment, requestedKind uint8, self uint64, scratch ddheapunsafe.Pointer, span *mspan, offset uintptr, index, knobs uint32) bool {
 	mp, processor := ddiastEnter()
 	if mp == nil {
-		ddiastPoisonAndRetire(span, index, ddiastSlabCount)
+		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
 		KeepAlive(dst)
 		return false
 	}
@@ -2172,7 +2178,7 @@ func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInp
 			var ok bool
 			oldCount, oldKind, ok = ddiastCopyLoad(old, uint32(span.elemsize), destination)
 			if !ok {
-				ddiastPoisonAndRetire(span, index, processor)
+				ddiastPoisonAndRetire(span, index, processor, knobs)
 				break
 			}
 			kind = oldKind
@@ -2194,13 +2200,13 @@ func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInp
 				break
 			}
 			if attempt == 3 {
-				ddiastPoisonAndRetire(span, index, processor)
+				ddiastPoisonAndRetire(span, index, processor, knobs)
 			}
 			continue
 		}
-		next, ok := ddiastBuildWriteChain(output, ctx.count, kind, processor)
+		next, ok := ddiastBuildWriteChain(output, ctx.count, kind, processor, knobs)
 		if !ok {
-			ddiastPoisonAndRetire(span, index, processor)
+			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}
 		if ctx.count == 0 && kind == 1 {
@@ -2211,10 +2217,10 @@ func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInp
 			break
 		}
 		if ddiastRecordEntry(next) {
-			ddiastRetire(processor, next, ddiastRetireRecord)
+			ddiastRetire(processor, next, ddiastRetireRecord, knobs)
 		}
 		if attempt == 3 {
-			ddiastPoisonAndRetire(span, index, processor)
+			ddiastPoisonAndRetire(span, index, processor, knobs)
 		}
 	}
 	ddiastLeave(mp, processor)
@@ -2329,6 +2335,7 @@ func ddiastTestStoreSnapshot(slot uint32, generation uint64, data ddheapunsafe.P
 
 //go:linkname ddiastRetireSnapshot github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenRetireSnapshot
 func ddiastRetireSnapshot(slot uint32, generation uint64) bool {
+	knobs := ddiastTestKnobs.Load()
 	if slot >= uint32(len(ddiastSnapshotAreas)) || generation == 0 || generation > ddiastOriginGenerationMask || ddiastOwnerLive(slot, generation) {
 		return false
 	}
@@ -2339,9 +2346,9 @@ func ddiastRetireSnapshot(slot uint32, generation uint64) bool {
 	if ok {
 		entry := uint32(descriptor & ddiastSnapshotEntryMask)
 		if mp == nil {
-			ddiastRetire(ddiastSlabCount, entry, ddiastRetirementSnapshot)
+			ddiastRetire(ddiastSlabCount, entry, ddiastRetirementSnapshot, knobs)
 		} else {
-			ddiastRetire(processor, entry, ddiastRetirementSnapshot)
+			ddiastRetire(processor, entry, ddiastRetirementSnapshot, knobs)
 		}
 	}
 	if mp != nil {
@@ -2379,6 +2386,31 @@ func ddiastTestRecord(offset, length, next uint32) uint32 {
 	record.ranges[0].offset = offset
 	record.ranges[0].length = length
 	return entry
+}
+
+//go:linkname ddiastTestChainLengths github.com/DataDog/dd-iast-go/internal/taint/heapranges.testChainLengths
+func ddiastTestChainLengths(entry uint32) (uint32, uint32) {
+	if entry == 0 {
+		return 0, 0
+	}
+	address := ddiastSlabAddress(entry)
+	if address == 0 {
+		return 0, ^uint32(0)
+	}
+	want := uint32((*ddiastRecord)(ddheapunsafe.Pointer(address)).records)
+	var count uint32
+	for entry != 0 && count <= 16 {
+		address = ddiastSlabAddress(entry)
+		if address == 0 {
+			return want, ^uint32(0)
+		}
+		count++
+		entry = (*ddiastRecord)(ddheapunsafe.Pointer(address)).next.Load()
+	}
+	if entry != 0 {
+		return want, ^uint32(0)
+	}
+	return want, count
 }
 
 //go:linkname ddiastTestRecordDetails github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRecordDetails
@@ -2506,6 +2538,13 @@ var (
 )
 
 var (
+	ddiastNoPLostRecordUnits     ddheapatomic.Uint64
+	ddiastNoPLostSnapshotUnits   ddheapatomic.Uint64
+	ddiastSnapshotUnitsAllocated ddheapatomic.Uint64
+	ddiastQueueUnitsAllocated    ddheapatomic.Uint64
+)
+
+var (
 	ddiastNoPDrop         ddheapatomic.Uint64
 	ddiastNoPRecordBump   ddheapatomic.Uint64
 	ddiastNoPRecordPop    ddheapatomic.Uint64
@@ -2513,15 +2552,19 @@ var (
 )
 
 type ddiastRetirementState struct {
-	producer ddheapatomic.Uint32
-	consumer ddheapatomic.Uint32
-	lost     ddheapatomic.Uint64
-	swept    ddheapatomic.Uint64
-	reusable ddheapatomic.Uint64
-	dropped  ddheapatomic.Uint64
-	bumped   ddheapatomic.Uint64
-	popped   ddheapatomic.Uint64
-	_        [8]byte
+	producer             ddheapatomic.Uint32
+	consumer             ddheapatomic.Uint32
+	lost                 ddheapatomic.Uint64
+	swept                ddheapatomic.Uint64
+	reusable             ddheapatomic.Uint64
+	dropped              ddheapatomic.Uint64
+	bumped               ddheapatomic.Uint64
+	popped               ddheapatomic.Uint64
+	retiredRecordUnits   ddheapatomic.Uint64
+	retiredSnapshotUnits ddheapatomic.Uint64
+	lostRecordUnits      ddheapatomic.Uint64
+	lostSnapshotUnits    ddheapatomic.Uint64
+	_                    [40]byte
 }
 
 //go:linkname ddiastTestRecordDrops github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRecordDrops
@@ -2542,8 +2585,8 @@ type ddiastRetirement struct {
 var (
 	_ [16 - ddheapunsafe.Sizeof(ddiastRetirement{})]byte
 	_ [ddheapunsafe.Sizeof(ddiastRetirement{}) - 16]byte
-	_ [64 - ddheapunsafe.Sizeof(ddiastRetirementState{})]byte
-	_ [ddheapunsafe.Sizeof(ddiastRetirementState{}) - 64]byte
+	_ [128 - ddheapunsafe.Sizeof(ddiastRetirementState{})]byte
+	_ [ddheapunsafe.Sizeof(ddiastRetirementState{}) - 128]byte
 )
 
 const (
@@ -2558,12 +2601,25 @@ func ddiastRecordEntry(entry uint32) bool {
 }
 
 //go:nosplit
-func ddiastRetire(index, entry, kind uint32) bool {
+func ddiastRetire(index, entry, kind, knobs uint32) bool {
 	if !ddiastRecordEntry(entry) {
 		return false
 	}
+	units := uint32(1026)
+	if kind == ddiastRetireRecord {
+		address := ddiastSlabAddress(entry)
+		if address == 0 || (entry-1)&(ddiastSlabUnits-1) > ddiastSlabUnits-2 {
+			return false
+		}
+		units = uint32((*ddiastRecord)(ddheapunsafe.Pointer(address)).records) * 2
+	}
 	if index >= uint32(len(ddiastRetireState)) {
 		ddiastNoPLost.Store(ddiastNoPLost.Load() + 1)
+		counter := &ddiastNoPLostRecordUnits
+		if kind == ddiastRetirementSnapshot {
+			counter = &ddiastNoPLostSnapshotUnits
+		}
+		counter.Store(counter.Load() + uint64(units))
 		return false
 	}
 	state := (*ddiastRetirementState)(ddheapunsafe.Pointer(uintptr(ddheapunsafe.Pointer(&ddiastRetireState[0])) + uintptr(index)*ddheapunsafe.Sizeof(ddiastRetirementState{})))
@@ -2571,18 +2627,36 @@ func ddiastRetire(index, entry, kind uint32) bool {
 	queue := queueWord.Load()
 	if queue == 0 || (queue-1)&(ddiastSlabUnits-1) > ddiastSlabUnits-256 {
 		state.lost.Store(state.lost.Load() + 1)
+		counter := &state.lostRecordUnits
+		if kind == ddiastRetirementSnapshot {
+			counter = &state.lostSnapshotUnits
+		}
+		counter.Store(counter.Load() + uint64(units))
 		return false
 	}
 	address := ddiastSlabAddress(queue)
 	producer, consumer := state.producer.Load(), state.consumer.Load()
 	if address == 0 || producer-consumer >= ddiastRetirementCapacity {
 		state.lost.Store(state.lost.Load() + 1)
+		counter := &state.lostRecordUnits
+		if kind == ddiastRetirementSnapshot {
+			counter = &state.lostSnapshotUnits
+		}
+		counter.Store(counter.Load() + uint64(units))
 		return false
 	}
 	slot := (*ddiastRetirement)(ddheapunsafe.Pointer(address + uintptr(producer%ddiastRetirementCapacity)*16))
 	slot.entry = entry
-	slot.kind = kind
+	slot.kind = kind | units<<8
 	slot.epoch = ddiastEpoch.Load()
+	counter := &state.retiredRecordUnits
+	if kind == ddiastRetirementSnapshot {
+		counter = &state.retiredSnapshotUnits
+	}
+	counter.Store(counter.Load() + uint64(units))
+	if knobs&ddiastKnobPauseRetire != 0 {
+		ddiastKnobWaitRetire()
+	}
 	state.producer.Store(producer + 1)
 	return true
 }
@@ -2603,7 +2677,7 @@ func ddiastClearProcessor() (*m, uint32) {
 }
 
 //go:nosplit
-func ddiastCountCleared(processor, entry uint32, sweep bool) {
+func ddiastCountCleared(processor, entry uint32, sweep bool, knobs uint32) {
 	if entry == 0 {
 		return
 	}
@@ -2620,14 +2694,14 @@ func ddiastCountCleared(processor, entry uint32, sweep bool) {
 		ddiastNoPReusable.Store(ddiastNoPReusable.Load() + 1)
 	}
 	if ddiastRecordEntry(entry) {
-		ddiastRetire(processor, entry, ddiastRetireRecord)
+		ddiastRetire(processor, entry, ddiastRetireRecord, knobs)
 	}
 }
 
 //go:nosplit
-func ddiastClearTableSlot(table *ddiastTable, index, processor uint32, sweep bool) {
+func ddiastClearTableSlot(table *ddiastTable, index, processor uint32, sweep bool, knobs uint32) {
 	entry := (*ddheapatomic.Uint32)(ddheapunsafe.Pointer(uintptr(ddheapunsafe.Pointer(&table.entries[0])) + uintptr(index)*ddheapunsafe.Sizeof(ddheapatomic.Uint32{})))
-	ddiastCountCleared(processor, entry.Swap(0), sweep)
+	ddiastCountCleared(processor, entry.Swap(0), sweep, knobs)
 }
 
 //go:noinline
@@ -2679,16 +2753,16 @@ func ddiastSweepTaint(span *mspan) {
 			continue
 		}
 		if table != nil {
-			ddiastClearTableSlot(table, index, processor, true)
+			ddiastClearTableSlot(table, index, processor, true, knobs)
 		} else if state&ddiastSpanTagMask == ddiastSpanInline && span.nelems == 1 {
 			old := span.ddiastTaint.Swap(0)
-			ddiastCountCleared(processor, uint32(old>>32), true)
+			ddiastCountCleared(processor, uint32(old>>32), true, knobs)
 		}
 	}
 	if table != nil && (!marked || stale) {
 		if stale {
 			for index := uint32(span.nelems); index < 1024; index++ {
-				ddiastClearTableSlot(table, index, processor, true)
+				ddiastClearTableSlot(table, index, processor, true, knobs)
 			}
 		}
 		table.base.Store(0)
@@ -2728,11 +2802,11 @@ func ddiastReusableTaint(ptr uintptr) {
 	mp, processor := ddiastClearProcessor()
 	if state&ddiastSpanTagMask == ddiastSpanInline && span.nelems == 1 {
 		old := span.ddiastTaint.Swap(0)
-		ddiastCountCleared(processor, uint32(old>>32), false)
+		ddiastCountCleared(processor, uint32(old>>32), false, knobs)
 	} else if state&ddiastSpanTagMask == 0 {
 		table := (*ddiastTable)(ddheapunsafe.Pointer(uintptr(state)))
 		if table.base.Load() == uint64(span.base()) {
-			ddiastClearTableSlot(table, uint32(index), processor, false)
+			ddiastClearTableSlot(table, uint32(index), processor, false, knobs)
 		}
 	}
 	releasem(mp)
@@ -2817,6 +2891,45 @@ func ddiastTestSweepFixtureEntries(out *[1024]uint32) uint64 {
 	return table.base.Load()
 }
 
+//go:linkname ddiastTestQueueDepth github.com/DataDog/dd-iast-go/internal/taint/heapranges.testQueueDepth
+func ddiastTestQueueDepth(index uint32) uint32 {
+	if index >= ddiastSlabCount {
+		return 0
+	}
+	state := &ddiastRetireState[index]
+	return state.producer.Load() - state.consumer.Load()
+}
+
+//go:linkname ddiastTestFreeUnits github.com/DataDog/dd-iast-go/internal/taint/heapranges.testFreeUnits
+func ddiastTestFreeUnits() (uint64, bool) {
+	var units uint64
+	for i := uint32(0); i < ddiastSlabsUsed.Load(); i++ {
+		used := ddiastSlabs[i].bump.Load()
+		if used > ddiastSlabUnits {
+			return 0, false
+		}
+		units += uint64(ddiastSlabUnits - used)
+	}
+	for _, list := range [2]*ddheapatomic.Uint64{&ddiastFreeRecords, &ddiastFreeSnapshots} {
+		entry := uint32(list.Load())
+		var count uint32
+		for entry != 0 {
+			address := ddiastSlabAddress(entry)
+			if address == 0 || count >= ddiastSlabCount*ddiastSlabUnits/2 {
+				return 0, false
+			}
+			if list == &ddiastFreeRecords {
+				units += 2
+			} else {
+				units += 1026
+			}
+			count++
+			entry = (*ddiastRecord)(ddheapunsafe.Pointer(address)).next.Load()
+		}
+	}
+	return units, true
+}
+
 //go:linkname ddiastTestRetireTotals github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRetireTotals
 func ddiastTestRetireTotals() (retired, lost uint64) {
 	lost = ddiastNoPLost.Load()
@@ -2857,6 +2970,7 @@ func ddiastTestFreegc(p ddheapunsafe.Pointer, size uintptr) bool { return freegc
 
 //go:linkname ddiastTestClearOnProcessor github.com/DataDog/dd-iast-go/internal/taint/heapranges.testClearOnProcessor
 func ddiastTestClearOnProcessor(p ddheapunsafe.Pointer, processor uint32) bool {
+	knobs := ddiastTestKnobs.Load()
 	span, _, index := ddiastClassify(p, 1)
 	if span == nil {
 		return false
@@ -2865,14 +2979,14 @@ func ddiastTestClearOnProcessor(p ddheapunsafe.Pointer, processor uint32) bool {
 	mp := acquirem()
 	if state&ddiastSpanTagMask == ddiastSpanInline && span.nelems == 1 {
 		old := span.ddiastTaint.Swap(0)
-		ddiastCountCleared(processor, uint32(old>>32), true)
+		ddiastCountCleared(processor, uint32(old>>32), true, knobs)
 	} else if state != 0 && state&ddiastSpanTagMask == 0 {
 		table := (*ddiastTable)(ddheapunsafe.Pointer(uintptr(state)))
 		if table.base.Load() != uint64(span.base()) {
 			releasem(mp)
 			return false
 		}
-		ddiastClearTableSlot(table, index, processor, true)
+		ddiastClearTableSlot(table, index, processor, true, knobs)
 	} else {
 		releasem(mp)
 		return false
@@ -2899,8 +3013,9 @@ func ddiastTestClearHookCounts() (uint64, uint64, uint64, uint64) {
 
 //go:linkname ddiastTestRetire github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRetire
 func ddiastTestRetire(index, entry, kind uint32) bool {
+	knobs := ddiastTestKnobs.Load()
 	mp := acquirem()
-	ok := ddiastRetire(index, entry, kind)
+	ok := ddiastRetire(index, entry, kind, knobs)
 	releasem(mp)
 	return ok
 }
@@ -2918,7 +3033,7 @@ func ddiastTestRetirement(index, position uint32) (uint32, uint32, uint64, uint3
 		return 0, 0, 0, producer, state.lost.Load()
 	}
 	slot := (*ddiastRetirement)(ddheapunsafe.Pointer(address + uintptr(position%ddiastRetirementCapacity)*16))
-	return slot.entry, slot.kind, slot.epoch, producer, state.lost.Load()
+	return slot.entry, slot.kind & 255, slot.epoch, producer, state.lost.Load()
 }
 
 var (
@@ -2927,6 +3042,14 @@ var (
 	ddiastReclaimLost   ddheapatomic.Uint64
 )
 
+var (
+	ddiastReclaimedRecordUnits     ddheapatomic.Uint64
+	ddiastReclaimedSnapshotUnits   ddheapatomic.Uint64
+	ddiastReclaimLostRecordUnits   ddheapatomic.Uint64
+	ddiastReclaimLostSnapshotUnits ddheapatomic.Uint64
+)
+
+//go:nowritebarrierrec
 //go:nosplit
 func ddiastWaitPause(flag *ddheapatomic.Uint32, waitForZero bool) {
 	start := nanotime()
@@ -2942,6 +3065,17 @@ func ddiastWaitPause(flag *ddheapatomic.Uint32, waitForZero bool) {
 		}
 		procyield(30)
 		osyield()
+	}
+}
+
+//go:noinline
+//go:nowritebarrierrec
+//go:nosplit
+func ddiastKnobWaitRetire() {
+	if watched := ddiastPauseRetire.Load(); watched != 0 && uint64(getg().m.id)+1 == watched {
+		ddiastRetirePaused.Store(1)
+		ddiastWaitPause(&ddiastRetireRelease, true)
+		ddiastRetirePaused.Store(0)
 	}
 }
 
@@ -2987,6 +3121,22 @@ func ddiastKnobWaitBatch() {
 		ddiastBatchPaused.Store(0)
 	}
 }
+
+//go:linkname ddiastTestPauseRetire github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPauseRetire
+func ddiastTestPauseRetire(on bool) {
+	if on {
+		ddiastRetireRelease.Store(0)
+		ddiastPauseRetire.Store(uint64(getg().m.id) + 1)
+		ddiastTestKnobs.Or(ddiastKnobPauseRetire)
+	} else {
+		ddiastRetireRelease.Store(1)
+		ddiastPauseRetire.Store(0)
+		ddiastTestKnobs.And(^ddiastKnobPauseRetire)
+	}
+}
+
+//go:linkname ddiastTestRetirePaused github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRetirePaused
+func ddiastTestRetirePaused() bool { return ddiastRetirePaused.Load() != 0 }
 
 //go:linkname ddiastTestPauseTimeout github.com/DataDog/dd-iast-go/internal/taint/heapranges.testPauseTimeout
 func ddiastTestPauseTimeout() bool { return ddiastPauseTimeout.Load() != 0 }
@@ -3050,6 +3200,34 @@ func ddiastAllocateRecord(processor uint32) uint32 {
 		counter.Store(counter.Load() + 1)
 	}
 	return entry
+}
+
+//go:linkname ddiastReadMemoryCounters github.com/DataDog/dd-iast-go/internal/taint/heapranges.readMemoryCounters
+func ddiastReadMemoryCounters(out *[14]uint64) {
+	out[0] = ddiastReclaimedRecordUnits.Load()
+	out[1] = ddiastReclaimedSnapshotUnits.Load()
+	out[2] = ddiastReclaimLostRecordUnits.Load()
+	out[3] = ddiastReclaimLostSnapshotUnits.Load()
+	out[4], out[5] = 0, 0
+	out[6] = ddiastNoPLostRecordUnits.Load()
+	out[7] = ddiastNoPLostSnapshotUnits.Load()
+	for i := range ddiastRetireState {
+		state := &ddiastRetireState[i]
+		out[4] += state.retiredRecordUnits.Load()
+		out[5] += state.retiredSnapshotUnits.Load()
+		out[6] += state.lostRecordUnits.Load()
+		out[7] += state.lostSnapshotUnits.Load()
+	}
+	out[8] = (ddiastNoPRecordBump.Load() + ddiastNoPRecordPop.Load()) * 2
+	for i := range ddiastRetireState {
+		state := &ddiastRetireState[i]
+		out[8] += (state.bumped.Load() + state.popped.Load()) * 2
+	}
+	out[9] = ddiastSnapshotUnitsAllocated.Load()
+	out[10] = ddiastTablesCreated.Load()
+	out[11] = ddiastQueueUnitsAllocated.Load()
+	out[12] = ddiastTableUnitsLost.Load()
+	out[13] = ddiastSlabTailLost.Load()
 }
 
 //go:linkname ddiastTestRecordCounts github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRecordCounts
@@ -3116,6 +3294,7 @@ func ddiastAllocateSnapshot() uint32 {
 	}
 	ddiastLeave(mp, processor)
 	if entry != 0 {
+		ddiastSnapshotUnitsAllocated.Add(1026)
 		return entry
 	}
 	// The list node stays outside the bytes a new owner can write.
@@ -3123,6 +3302,7 @@ func ddiastAllocateSnapshot() uint32 {
 	if entry != 0 {
 		record := (*ddiastRecord)(ddheapunsafe.Pointer(ddiastSlabAddress(entry + 1024)))
 		record.ranges[0].offset = entry
+		ddiastSnapshotUnitsAllocated.Add(1026)
 	}
 	return entry
 }
@@ -3166,14 +3346,24 @@ func ddiastReclaimBatch(batch *[1024]uint32) {
 				break
 			}
 			ok := false
-			if slot.kind == ddiastRetireRecord {
+			kind, units := slot.kind&255, uint64(slot.kind>>8)
+			if kind == ddiastRetireRecord {
 				ok = ddiastRecycleChain(slot.entry)
-			} else if slot.kind == ddiastRetirementSnapshot {
+			} else if kind == ddiastRetirementSnapshot {
 				ok = ddiastRecycleSnapshot(slot.entry)
+			}
+			counter := &ddiastReclaimedRecordUnits
+			if kind == ddiastRetirementSnapshot {
+				counter = &ddiastReclaimedSnapshotUnits
 			}
 			if !ok {
 				ddiastReclaimLost.Add(1)
+				counter = &ddiastReclaimLostRecordUnits
+				if kind == ddiastRetirementSnapshot {
+					counter = &ddiastReclaimLostSnapshotUnits
+				}
 			}
+			counter.Store(counter.Load() + units)
 			consumer++
 			state.consumer.Store(consumer)
 		}
@@ -3365,7 +3555,11 @@ func ddiastSetQueue(index, entry uint32) bool {
 	if index >= ddiastSlabCount || entry == 0 {
 		return false
 	}
-	return ddiastQueues[index].CompareAndSwap(0, entry)
+	if !ddiastQueues[index].CompareAndSwap(0, entry) {
+		return false
+	}
+	ddiastQueueUnitsAllocated.Add(256)
+	return true
 }
 
 //go:linkname ddiastQueue github.com/DataDog/dd-iast-go/internal/taint/heapranges.queueEntry
