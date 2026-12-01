@@ -106,6 +106,11 @@ var (
 	QueueDepth         func(uint32) uint32
 	FreeUnits          func() (uint64, bool)
 	ChainLengths       func(uint32) (uint32, uint32)
+	PauseSlab          func(bool)
+	SlabPaused         func() bool
+	SlabRemaining      func() uint32
+	SlabBump           func(uint32) uint32
+	AllocateLost       func(uint32) uint32
 )
 
 var (

@@ -282,9 +282,11 @@ At most 64 stored ranges plus one split at the snapshot scan budget gives
 5. **Where memory comes from (choice).** One kind of slab (1 MiB), used for
    everything: records, tables (4 160 bytes, 65 units), retirement queues
    (16 KiB), snapshot areas (64 KiB). Each slab descriptor has a **bump
-   index**: one atomic add takes the next units. When the current slab is
-   full, the writer takes the next slab from the ready list with one CAS. So
-   no writer pushes records to the free list.
+   index**: at most 4 CAS attempts reserve units without advancing past the
+   slab end. When the current slab cannot fit the request, the writer takes
+   the next slab from the ready list with one CAS and closes the old bump at
+   the slab end. The exact unused tail is counted as lost. So no writer pushes
+   records to the free list.
    - **Records** come from the free list first (pop: at most 4 CAS tries, on
      a 64-bit head with a 32-bit index and a 32-bit tag), then from a bump.
      Writers pop **inside** their announced critical section. Only the
@@ -963,7 +965,8 @@ description uses `'-run=^<Name>$'`.)
 
 Other tests (not mapped to a criterion of this PR):
 `TestTaintMemoryAccounting` (real full queue, chain sizes, snapshot area,
-quiet-state identity, reporter, retire-publication interleaving and stress),
+quiet-state identity, reporter, retire-publication interleaving and stress,
+slab reservation and rollover interleavings),
 `TestReportHeapTaintMemory` (gauge type, names, tags and Off behavior),
 `TestHookPauseReachability` (negative controls for transitive pause paths),
 `TestSweepFixture`, independent failure-control resets and the range-limit enable and reset paths,
