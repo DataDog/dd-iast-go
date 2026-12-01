@@ -785,7 +785,6 @@ var (
 	ddiastRangesCollapsed ddheapatomic.Uint64
 	ddiastSnapshotAreas   [64]ddheapatomic.Uint64
 	ddiastSnapshotCursor  [64]ddheapatomic.Uint64
-	ddiastSnapshotLost    ddheapatomic.Uint64
 	ddiastOwners          [64]ddheapatomic.Uint64
 )
 
@@ -1061,7 +1060,7 @@ func ddiastAppendWriteRange(work *[64]ddiastRange, count uint32, item ddiastRang
 	}
 	if count == uint32(len(work)) {
 		previous := (*ddiastRange)(ddheapunsafe.Add(ddheapunsafe.Pointer(work), uintptr(count-1)*ddheapunsafe.Sizeof(ddiastRange{})))
-		*previous = ddiastRange{offset: previous.offset, length: extent - previous.offset}
+		*previous = ddiastRange{offset: previous.offset, length: extent - previous.offset, origin: ddiastSensitive}
 		return count, false
 	}
 	*(*ddiastRange)(ddheapunsafe.Add(ddheapunsafe.Pointer(work), uintptr(count)*ddheapunsafe.Sizeof(ddiastRange{}))) = item
@@ -1189,6 +1188,9 @@ func ddiastClear(p ddheapunsafe.Pointer, n uintptr, scratch ddheapunsafe.Pointer
 	}
 	mp, processor := ddiastEnter()
 	if mp == nil {
+		if ddiastRecordEntry(ddiastReadEntry(span, index)) {
+			ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+		}
 		KeepAlive(p)
 		return
 	}
@@ -1199,11 +1201,16 @@ func ddiastClear(p ddheapunsafe.Pointer, n uintptr, scratch ddheapunsafe.Pointer
 			break
 		}
 		count, kind, changed, ok := ddiastPrepareClear(old, uint32(offset), uint32(offset+n), uint32(span.elemsize), work)
-		if !ok || !changed {
+		if !ok {
+			ddiastPoisonAndRetire(span, index, processor, knobs)
+			break
+		}
+		if !changed {
 			break
 		}
 		next, ok := ddiastBuildWriteChain(work, count, kind, processor, knobs)
 		if !ok {
+			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}
 		if count == 0 && kind == 1 {
@@ -1218,6 +1225,9 @@ func ddiastClear(p ddheapunsafe.Pointer, n uintptr, scratch ddheapunsafe.Pointer
 		}
 		if ddiastRecordEntry(next) {
 			ddiastRetireWriter(processor, next, ddiastRetireRecord, knobs)
+		}
+		if attempt == 3 {
+			ddiastPoisonAndRetire(span, index, processor, knobs)
 		}
 	}
 	ddiastLeave(mp, processor)
@@ -1283,7 +1293,7 @@ func ddiastSetNew(ctx *ddiastSetWork, begin, end uint32) {
 		begin = uint32(limit)
 	}
 	if begin < end {
-		ddiastSetAppend(ctx, ddiastRange{offset: begin, length: end - begin})
+		ddiastSetAppend(ctx, ddiastRange{offset: begin, length: end - begin, origin: ctx.origin & ddiastSensitive})
 		ctx.complete = false
 	}
 }
@@ -1360,7 +1370,7 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 				ctx.complete = false
 			} else if item.origin&ownerMask != ctx.origin&ownerMask &&
 				ddiastOwnerLive(uint32(item.origin>>ddiastOriginSlotShift&63), generation) {
-				piece := ddiastRange{offset: lo, length: hi - lo, flags: item.flags | ddiastFlagConflict}
+				piece := ddiastRange{offset: lo, length: hi - lo, origin: (item.origin | ctx.origin) & ddiastSensitive, flags: item.flags | ddiastFlagConflict}
 				ddiastSetAppend(ctx, piece)
 				ctx.complete = false
 				ctx.conflict = true
@@ -1518,6 +1528,7 @@ type ddiastCopyWork struct {
 	source      [65]ddiastRange
 	input       [65]ddiastRange
 	output      [65]ddiastRange
+	cache       [65]ddiastRange
 }
 
 //go:nosplit
@@ -1649,7 +1660,7 @@ func ddiastCopyUsable(self uint64) bool {
 }
 
 //go:nosplit
-func ddiastCopyExpose(item ddiastRange, address uintptr, self uint64, usable bool, budget *uint64, knobs uint32) (ddiastRange, ddiastRange) {
+func ddiastCopyExpose(item ddiastRange, address uintptr, self uint64, usable bool, budget *uint64, knobs uint32, cache *[64]ddiastRange) (ddiastRange, ddiastRange) {
 	if item.origin&ddiastOriginGenerationMask == 0 || item.flags&ddiastFlagConflict != 0 {
 		return ddiastCopyUnknown(item), ddiastRange{}
 	}
@@ -1671,13 +1682,39 @@ func ddiastCopyExpose(item ddiastRange, address uintptr, self uint64, usable boo
 	if known == 0 {
 		return ddiastCopyUnknown(item), ddiastRange{}
 	}
-	slot := uint32(self >> ddiastOriginSlotShift & 63)
-	generation := self & ddiastOriginGenerationMask
-	snapshot, ok := ddiastStoreSnapshot(slot, generation, ddheapunsafe.Pointer(address), uintptr(known))
-	if !ok {
-		return ddiastCopyUnknown(item), ddiastRange{}
+	// A retry can reuse a snapshot only if the same address still has the same bytes.
+	// Cache entries use origin for the address and length for the stored byte count.
+	var empty, cached *ddiastRange
+	for i := 0; i < len(cache); i++ {
+		entry := &cache[i]
+		if entry.length == 0 {
+			if empty == nil {
+				empty = entry
+			}
+		} else if entry.origin == uint64(address) && uint64(entry.length) == known {
+			cached = entry
+			break
+		}
 	}
-	item.snapshot = snapshot
+	if cached != nil {
+		item.snapshot = cached.snapshot
+		snapshot := ddiastSnapshotAddress(&item, 0, known)
+		if snapshot == 0 || !ddiastSnapshotEqual(address, snapshot, known) {
+			return ddiastCopyUnknown(item), ddiastRange{}
+		}
+	} else {
+		if empty == nil {
+			return ddiastCopyUnknown(item), ddiastRange{}
+		}
+		slot := uint32(self >> ddiastOriginSlotShift & 63)
+		generation := self & ddiastOriginGenerationMask
+		snapshot, ok := ddiastStoreSnapshot(slot, generation, ddheapunsafe.Pointer(address), uintptr(known))
+		if !ok {
+			return ddiastCopyUnknown(item), ddiastRange{}
+		}
+		empty.origin, empty.length, empty.snapshot = uint64(address), uint32(known), snapshot
+		item.snapshot = snapshot
+	}
 	if known == uint64(item.length) {
 		return item, ddiastRange{}
 	}
@@ -1701,6 +1738,7 @@ type ddiastCopyContext struct {
 	base        uintptr
 	self        uint64
 	budget      *uint64
+	cache       *[64]ddiastRange
 	knobs       uint32
 	usable      bool
 	sourceReady bool
@@ -1718,10 +1756,10 @@ func ddiastCopyPut(ctx *ddiastCopyContext, item ddiastRange, expose bool) {
 			item.flags |= ddiastFlagExposedPath
 			item.snapshot = ^uint32(0)
 			if item.flags&ddiastFlagConflict == 0 {
-				item, tail = ddiastCopyExpose(item, ctx.base+uintptr(item.offset), ctx.self, ctx.usable, ctx.budget, ctx.knobs)
+				item, tail = ddiastCopyExpose(item, ctx.base+uintptr(item.offset), ctx.self, ctx.usable, ctx.budget, ctx.knobs, ctx.cache)
 			}
 		} else {
-			item, tail = ddiastCopyExpose(item, ctx.base+uintptr(item.offset), ctx.self, ctx.usable, ctx.budget, ctx.knobs)
+			item, tail = ddiastCopyExpose(item, ctx.base+uintptr(item.offset), ctx.self, ctx.usable, ctx.budget, ctx.knobs, ctx.cache)
 		}
 	}
 	var ok bool
@@ -1802,8 +1840,10 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 		return false
 	}
 	sourceSpan, sourceOffset, sourceIndex := ddiastClassify(src, n)
-	if sourceSpan == nil && src != nil && spanOfHeap(uintptr(src)) != nil {
-		return false
+	if sourceSpan == nil && src != nil {
+		if s := spanOfHeap(uintptr(src)); s != nil && !s.isUserArenaChunk {
+			return false
+		}
 	}
 	mp, processor := ddiastEnter()
 	if mp == nil {
@@ -1817,10 +1857,10 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 	source := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.source[0]))
 	input := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.input[0]))
 	output := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.output[0]))
-	budget := ddiastSnapshotSize
 	usable := ddiastCopyUsable(self)
 	var result bool
 	for attempt := 0; attempt < 4; attempt++ {
+		budget := ddiastSnapshotSize
 		old := ddiastReadEntry(span, index)
 		if old == ddiastEntryPoison {
 			break
@@ -1871,7 +1911,7 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 			}
 		}
 		ctx := ddiastCopyContext{out: output, source: source, sources: sources, start: uint32(offset), end: uint32(offset + n),
-			extent: uint32(span.elemsize), kind: kind, wasKind: oldKind, base: uintptr(dst) - offset, self: self, budget: &budget, knobs: knobs, usable: usable}
+			extent: uint32(span.elemsize), kind: kind, wasKind: oldKind, base: uintptr(dst) - offset, self: self, budget: &budget, cache: (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.cache[0])), knobs: knobs, usable: usable}
 		ddiastCopyPrepare(destination, oldCount, &ctx)
 		fail := false
 		if knobs&ddiastKnobCopyFailures != 0 {
@@ -1959,6 +1999,7 @@ type ddiastMapWork struct {
 	segment     [65]ddiastRange
 	mapped      [65]ddiastRange
 	output      [65]ddiastRange
+	cache       [65]ddiastRange
 }
 
 func ddiastMapInputs(srcs []ddiastMapInput, sources *[4]ddiastMapSource, work *ddiastMapWork) {
@@ -1970,7 +2011,10 @@ func ddiastMapInputs(srcs []ddiastMapInput, sources *[4]ddiastMapSource, work *d
 		}
 		span, offset, index := ddiastClassify(srcs[i].p, srcs[i].n)
 		if span == nil {
-			source.bad = srcs[i].p != nil && spanOfHeap(uintptr(srcs[i].p)) != nil
+			if srcs[i].p != nil {
+				s := spanOfHeap(uintptr(srcs[i].p))
+				source.bad = s != nil && !s.isUserArenaChunk
+			}
 			continue
 		}
 		source.span, source.offset, source.index = span, uint32(offset), index
@@ -2065,7 +2109,7 @@ func ddiastMapContributor(segment *[64]ddiastRange, pieces uint32, seg ddiastMap
 func ddiastMapSegments(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInput, segs []ddiastMapSegment, sources *[4]ddiastMapSource, work *ddiastMapWork, budget *uint64, kind uint8, self uint64, usable bool, knobs uint32) uint32 {
 	mapped := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.mapped[0]))
 	segment := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.segment[0]))
-	ctx := ddiastCopyContext{out: mapped, extent: uint32(dstLen), kind: kind, wasKind: kind, base: uintptr(dst), self: self, budget: budget, knobs: knobs, usable: usable}
+	ctx := ddiastCopyContext{out: mapped, extent: uint32(dstLen), kind: kind, wasKind: kind, base: uintptr(dst), self: self, budget: budget, cache: (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.cache[0])), knobs: knobs, usable: usable}
 	var next uint32
 	if len(srcs) <= 4 {
 		for i, seg := range segs {
@@ -2158,10 +2202,10 @@ func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInp
 	if len(srcs) <= 4 {
 		ddiastMapInputs(srcs, &sources, work)
 	}
-	budget := ddiastSnapshotSize
 	usable := ddiastCopyUsable(self)
 	var result bool
 	for attempt := 0; attempt < 4; attempt++ {
+		budget := ddiastSnapshotSize
 		old := ddiastReadEntry(span, index)
 		if old == ddiastEntryPoison {
 			break
@@ -2192,7 +2236,7 @@ func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInp
 		}
 		count := ddiastMapSegments(dst, dstLen, srcs, segs, &sources, work, &budget, kind, self, usable, knobs)
 		ctx := ddiastCopyContext{out: output, source: mapped, sources: count, start: uint32(offset), end: uint32(offset + dstLen),
-			extent: uint32(span.elemsize), kind: kind, wasKind: oldKind, base: uintptr(dst) - offset, self: self, budget: &budget, knobs: knobs, usable: usable, sourceReady: true}
+			extent: uint32(span.elemsize), kind: kind, wasKind: oldKind, base: uintptr(dst) - offset, self: self, budget: &budget, cache: (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.cache[0])), knobs: knobs, usable: usable, sourceReady: true}
 		ddiastCopyPrepare(destination, oldCount, &ctx)
 		fail := false
 		if knobs&ddiastKnobMapFailures != 0 {
@@ -2271,9 +2315,6 @@ func ddiastAttachSnapshot(slot uint32, generation uint64) bool {
 	}
 	entry := ddiastAllocateSnapshot()
 	if entry == 0 || uint64(entry) > ddiastSnapshotEntryMask {
-		if entry != 0 {
-			ddiastSnapshotLost.Add(1024)
-		}
 		area.Store(0)
 		return false
 	}
@@ -2723,6 +2764,9 @@ func ddiastCountCleared(processor, entry uint32, sweep bool) {
 //go:nosplit
 func ddiastClearTableSlot(table *ddiastTable, index, processor uint32, sweep bool) {
 	entry := (*ddheapatomic.Uint32)(ddheapunsafe.Pointer(uintptr(ddheapunsafe.Pointer(&table.entries[0])) + uintptr(index)*ddheapunsafe.Sizeof(ddheapatomic.Uint32{})))
+	if entry.Load() == 0 {
+		return
+	}
 	ddiastCountCleared(processor, entry.Swap(0), sweep)
 }
 
@@ -2764,7 +2808,11 @@ func ddiastSweepTaint(span *mspan) {
 	if state&ddiastSpanTagMask == 0 {
 		table = (*ddiastTable)(ddheapunsafe.Pointer(uintptr(state)))
 		base := table.base.Load()
-		stale = base != 0 && base != uint64(span.base())
+		if base == 0 {
+			releasem(mp)
+			return
+		}
+		stale = base != uint64(span.base())
 	}
 	var marked bool
 	for index := uint32(0); index < uint32(span.nelems); index++ {
