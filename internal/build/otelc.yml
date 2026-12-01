@@ -13,9 +13,9 @@
 #
 # The minimum version is the first one that loads a rule file only one time
 # (otelc #1483). Without it, a rule file that two imports reach (for example the
-# root package and a sub-package) loads twice and the build fails. A version
-# of otelc that is built from the main branch always passes this check.
-version: v1.2.1-0
+# root package and a sub-package) loads twice and the build fails. otelc does
+# not do this check when its own version is not a release tag.
+version: v1.3.0
 
 build_flag_otelc:
   target: github.com/DataDog/dd-iast-go/internal/build

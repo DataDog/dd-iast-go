@@ -15,7 +15,7 @@
 // loads all the rule files below this directory, and one that imports a single
 // detection must not get the others.
 //
-// This needs otelc >= v1.2.1-0 (each rule file is loaded one time only). Outside
+// This needs otelc >= v1.3.0 (each rule file is loaded one time only). Outside
 // workspace mode, otelc does not use the vendor directory (it builds with
 // -mod=mod), so this file is read from the module cache. A build that has only the vendor directory
 // (offline) is not supported.
