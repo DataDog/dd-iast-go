@@ -310,28 +310,35 @@ At most 64 stored ranges plus one split at the snapshot scan budget gives
      chain length; the retirement slot holds its units.
 
      **How a sample is read.** `ReadMemoryStats` takes no lock and stops
-     nothing. Each counter only grows, and is read once, in this order: the
-     reclaimer counters, then the producer counters (retired and lost) of
-     every P and of the no-P words, then the allocation counters, then the
-     mapped bytes.
+     nothing. Each counter is read once, in this order: the reclaimer counters,
+     then the producer counters (retired and lost) of every P and of the no-P
+     words, then the allocation counters, then the mapped bytes.
 
-     **Guarantees:** these require review for concurrent no-P updates, which
-     can lose counts as described in item 6.
+     **Guarantees:**
      1. **No underflow.** Live and Pending are never negative. Every unit
         consumed by the reclaimer was retired before publication, and every
         unit retired or lost was allocated before. The Go side clamps each
-        difference at 0; a test-only counter shows that the clamp never happens.
-     2. **Lost only grows.**
-     3. **Exact when quiet.** When no operation runs, `Mapped == Live + Pending + Lost + Free`
-        holds exactly; the test computes Free directly.
+        difference at 0; a test-only counter checks for clamps.
+     2. **Lost only grows** when concurrent no-P updates do not collide.
+     3. **Exact when quiet.** When no operation runs and no concurrent no-P
+        updates have collided, the categories are exact and
+        `Mapped == Live + Pending + Lost + Free` holds; the test computes Free
+        directly.
+
+     **No-P exception:** the rare fallback for `index >= 1024` uses a load
+     and a store, not a read-modify-write, to avoid retry loops in clear hooks.
+     Concurrent updates can drop a count, shift units between Lost and Live,
+     or make the no-P Lost word decrease. A lost count can affect later quiet
+     samples.
 
      **Not guaranteed:**
      - A sample taken while operations run is not a consistent snapshot. Live
        can be too large by the units allocated and retired during the sample.
        Pending can be too large by the units consumed during the sample.
-     - These errors have no fixed bound. They are limited only by the work
-       done during the sample, which lasts a few microseconds (one pass over
-       the counter blocks).
+     - These concurrent-sample errors have no fixed bound. They are limited
+       only by the work done during the sample, which lasts a few microseconds
+       (one pass over the counter blocks). The no-P exception can also leave
+       an error after the sample.
      - The heartbeat gauges are such samples: they are for trends, not exact
        accounting.
 
