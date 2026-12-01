@@ -1366,7 +1366,9 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 			generation := item.origin & ddiastOriginGenerationMask
 			ownerMask := uint64(1<<46 - 1)
 			if item.flags&ddiastFlagConflict != 0 || generation == 0 {
-				ddiastSetAppend(ctx, ddiastSetPiece(item, lo, hi))
+				piece := ddiastSetPiece(item, lo, hi)
+				piece.origin |= ctx.origin & ddiastSensitive
+				ddiastSetAppend(ctx, piece)
 				ctx.complete = false
 			} else if item.origin&ownerMask != ctx.origin&ownerMask &&
 				ddiastOwnerLive(uint32(item.origin>>ddiastOriginSlotShift&63), generation) {

@@ -59,6 +59,15 @@ func exerciseSet(scenario string) bool {
 	case "sensitive-no-snapshot":
 		return !heapranges.Set(p, 8, a|1<<54, heapranges.Exposed) &&
 			slices.Equal(ranges(8), []heapranges.Range{{Len: 8, Origin: 1 << 54}})
+	case "sensitive-unknown", "sensitive-existing-conflict":
+		flags := uint8(0)
+		if scenario == "sensitive-existing-conflict" {
+			flags = 1
+		}
+		entry := knobs.MakeRecord(0, 8, 0)
+		return entry != 0 && knobs.RecordDetails(entry, 0, 0, flags, 0, 0) && knobs.CompareEntry(p, 0, entry) &&
+			!heapranges.Set(p, 8, a|1<<54, heapranges.Immutable) &&
+			slices.Equal(ranges(8), []heapranges.Range{{Len: 8, Origin: 1 << 54, Flags: flags}})
 	case "unregistered":
 		return heapranges.Set(p, 8, a, heapranges.Immutable) && heapranges.Set(p, 8, b, heapranges.Immutable) &&
 			slices.Equal(ranges(8), []heapranges.Range{{Len: 8, Origin: b}})
