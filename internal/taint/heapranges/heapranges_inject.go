@@ -75,6 +75,21 @@ func testPauseRetire(bool)
 //go:linkname testRetirePaused
 func testRetirePaused() bool
 
+//go:linkname testPauseSlab
+func testPauseSlab(bool)
+
+//go:linkname testSlabPaused
+func testSlabPaused() bool
+
+//go:linkname testSlabRemaining
+func testSlabRemaining() uint32
+
+//go:linkname testSlabBump
+func testSlabBump(uint32) uint32
+
+//go:linkname testAllocateLost
+func testAllocateLost(uint32) uint32
+
 //go:linkname testPauseTimeout
 func testPauseTimeout() bool
 
@@ -378,6 +393,11 @@ var _ = func() bool {
 	ddheapknobs.PauseTimeout = testPauseTimeout
 	ddheapknobs.PauseRetire = testPauseRetire
 	ddheapknobs.RetirePaused = testRetirePaused
+	ddheapknobs.PauseSlab = testPauseSlab
+	ddheapknobs.SlabPaused = testSlabPaused
+	ddheapknobs.SlabRemaining = testSlabRemaining
+	ddheapknobs.SlabBump = testSlabBump
+	ddheapknobs.AllocateLost = testAllocateLost
 	ddheapknobs.ClampedSamples = ddiastClampedSamples.Load
 	ddheapknobs.ReadMemoryCounters = readMemoryCounters
 	ddheapknobs.QueueDepth = testQueueDepth
