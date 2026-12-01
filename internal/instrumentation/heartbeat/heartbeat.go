@@ -27,16 +27,33 @@ func Count(c instrumentation.TelemetryMetrics) CountFunc {
 	}
 }
 
-// Report submits the IAST telemetry metrics with count, as configured by
+// GaugeFunc submits a gauge metric in the IAST telemetry namespace.
+type GaugeFunc func(name string, tags []string, value float64)
+
+// Gauge returns a [GaugeFunc] that submits metrics to c.
+func Gauge(c instrumentation.TelemetryMetrics) GaugeFunc {
+	return func(name string, tags []string, value float64) {
+		c.Gauge(instrumentation.TelemetryNamespaceIAST, name, tags).Submit(value)
+	}
+}
+
+// Metrics provides the heartbeat metric submission functions.
+type Metrics struct {
+	Count CountFunc
+	Gauge GaugeFunc
+}
+
+// Report submits the IAST telemetry metrics, as configured by
 // [config.TelemetryVerbosity]. The build-time metrics are submitted at each
-// heartbeat (they do not change). The run-time metrics are reset to zero when
+// heartbeat (they do not change). The run-time counts are reset to zero when
 // they are submitted, so each heartbeat submits the counts since the previous
 // one. A metric with a zero count is not submitted (except
 // "instrumented.propagation").
-func Report(count CountFunc) {
+func Report(metrics Metrics) {
 	if config.TelemetryVerbosity == config.LogLevelOff {
 		return
 	}
+	count := metrics.Count
 
 	for i := range telemetry.InstrumentedSource {
 		cnt := telemetry.InstrumentedSource[i].Load()
@@ -82,6 +99,15 @@ func Report(count CountFunc) {
 	}
 	if cnt := telemetry.HeapTaintProbeFailures.Swap(0); cnt != 0 {
 		count("taint.self_test.failure", nil, float64(cnt))
+	}
+	if provider := telemetry.HeapTaintMemory(); provider != nil {
+		provider(func(name, tag string, value uint64) {
+			var tags []string
+			if tag != "" {
+				tags = []string{tag}
+			}
+			metrics.Gauge(name, tags, float64(value))
+		})
 	}
 
 	if config.TelemetryVerbosity != config.LogLevelDebug {

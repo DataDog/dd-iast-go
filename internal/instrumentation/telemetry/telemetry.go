@@ -70,6 +70,25 @@ var (
 	ExecutedSink executedSink
 )
 
+var heapTaintMemory atomic.Pointer[func(func(name, tag string, bytes uint64))]
+
+// SetHeapTaintMemory sets the provider of heap taint memory gauges.
+func SetHeapTaintMemory(f func(func(name, tag string, bytes uint64))) {
+	if f == nil {
+		heapTaintMemory.Store(nil)
+		return
+	}
+	heapTaintMemory.Store(&f)
+}
+
+// HeapTaintMemory returns the heap taint memory gauge provider, if set.
+func HeapTaintMemory() func(func(name, tag string, bytes uint64)) {
+	if f := heapTaintMemory.Load(); f != nil {
+		return *f
+	}
+	return nil
+}
+
 type executedSource struct {
 	HttpRequestParameter          atomic.Uint64
 	HttpRequestParameterName      atomic.Uint64
