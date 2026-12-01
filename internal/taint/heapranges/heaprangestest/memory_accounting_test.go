@@ -17,5 +17,9 @@ func TestTaintMemoryAccounting(t *testing.T) {
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "16777216")
 	testReuse(t, "memory-accounting", "1", map[string]string{"memory-accounting": "memory-accounting"})
-	testReuse(t, "memory-accounting", "4", map[string]string{"retire_publish_interleaving": "retire_publish_interleaving"})
+	testReuse(t, "memory-accounting", "4", map[string]string{
+		"retire_publish_interleaving":   "retire_publish_interleaving",
+		"slab_reservation_interleaving": "slab_reservation_interleaving",
+		"slab_rollover_interleaving":    "slab_rollover_interleaving",
+	})
 }
