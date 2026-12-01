@@ -1589,7 +1589,7 @@ func ddiastCopyLoad(entry, extent uint32, work *[64]ddiastRange) (uint32, uint8,
 //go:nosplit
 func ddiastCopySource(input *[64]ddiastRange, inputs uint32, kind uint8, offset, length uint32, dst ddheapunsafe.Pointer, work *[64]ddiastRange, budget *uint64, knobs uint32) uint32 {
 	var count uint32
-	for i := uint32(0); i < inputs; i++ {
+	for i := uint32(0); i < inputs && i < uint32(len(input)); i++ {
 		item := input[i]
 		end := uint64(item.offset) + uint64(item.length)
 		if end <= uint64(offset) || uint64(item.offset) >= uint64(offset)+uint64(length) {
@@ -1915,6 +1915,9 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 		ctx := ddiastCopyContext{out: output, source: source, sources: sources, start: uint32(offset), end: uint32(offset + n),
 			extent: uint32(span.elemsize), kind: kind, wasKind: oldKind, base: uintptr(dst) - offset, self: self, budget: &budget, cache: (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.cache[0])), knobs: knobs, usable: usable}
 		ddiastCopyPrepare(destination, oldCount, &ctx)
+		if knobs&ddiastKnobPausePublish != 0 {
+			ddiastKnobWaitPublish()
+		}
 		fail := false
 		if knobs&ddiastKnobCopyFailures != 0 {
 			fail = ddiastKnobFailCopy(uint32(attempt))

@@ -74,6 +74,81 @@ func exercisePausedWriter() bool {
 	return seen[old] && len(seen) >= 301
 }
 
+func exerciseTwoWritersPoison() bool {
+	if knobs.PausePublish == nil || knobs.PublishPaused == nil || knobs.CopyFailures == nil || !heapranges.StartOwner(3, 5) {
+		return false
+	}
+	value, source := new([65536]byte), new([65536]byte)
+	defer runtime.KeepAlive(value)
+	defer runtime.KeepAlive(source)
+	p, q := addr(&value[0]), addr(&source[0])
+	origin := setOrigin(3, 5, 1)
+	if !heapranges.Set(p, 1, origin, heapranges.Immutable) || !heapranges.Set(q, 1, origin, heapranges.Immutable) {
+		return false
+	}
+	old := knobs.ReadEntry(p)
+	knobs.CopyFailures(4)
+	defer knobs.CopyFailures(0)
+	knobs.PausePublish(1)
+	defer knobs.PausePublish(0)
+	done := make(chan bool, 1)
+	go func() { done <- heapranges.Copy(unsafe.Add(p, 8), q, 1, heapranges.Immutable, heapranges.NoOwner) }()
+	if !waitFor(knobs.PublishPaused) || !heapranges.Set(unsafe.Add(p, 16), 1, origin, heapranges.Immutable) {
+		return false
+	}
+	middle := knobs.ReadEntry(p)
+	if old == 0 || middle == 0 || old == middle {
+		return false
+	}
+	knobs.PausePublish(0)
+	select {
+	case ok := <-done:
+		if ok {
+			return false
+		}
+	case <-time.After(2 * time.Second):
+		return false
+	}
+	if knobs.PauseTimeout() || knobs.ReadEntry(p) != ^uint32(0) {
+		return false
+	}
+	counts := make(map[uint32]int)
+	for processor := uint32(0); processor < 2; processor++ {
+		_, _, _, producer, lost := knobs.Retirement(processor, 0)
+		if lost != 0 {
+			return false
+		}
+		for pos := uint32(0); pos < producer; pos++ {
+			entry, kind, _, _, _ := knobs.Retirement(processor, pos)
+			if kind != 1 || entry == 0 {
+				return false
+			}
+			counts[entry]++
+		}
+	}
+	if len(counts) != 6 || counts[old] != 1 || counts[middle] != 1 {
+		return false
+	}
+	for _, count := range counts {
+		if count != 1 {
+			return false
+		}
+	}
+	knobs.ReclaimRound()
+	seen := make(map[uint32]bool)
+	for {
+		entry := knobs.PopRecord()
+		if entry == 0 {
+			break
+		}
+		if seen[entry] || counts[entry] != 1 {
+			return false
+		}
+		seen[entry] = true
+	}
+	return len(seen) == len(counts) && seen[old] && seen[middle]
+}
+
 func exerciseTwoWriters() bool {
 	if knobs.PausePublish == nil || knobs.PublishPaused == nil || !heapranges.StartOwner(3, 5) {
 		return false
