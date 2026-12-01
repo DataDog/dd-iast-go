@@ -109,6 +109,7 @@ var (
 	PauseSlab          func(bool)
 	SlabPaused         func() bool
 	SlabRemaining      func() uint32
+	PublishedReady     func() uint32
 	SlabBump           func(uint32) uint32
 	AllocateLost       func(uint32) uint32
 )
