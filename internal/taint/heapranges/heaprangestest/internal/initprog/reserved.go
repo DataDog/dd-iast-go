@@ -195,6 +195,9 @@ func prepareSpanPoisonDeath() (map[uintptr]bool, *[256]byte, string) {
 }
 
 func exerciseSpanPoisonDeath() string {
+	runtime.GOMAXPROCS(1)
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	dead, live, err := prepareSpanPoisonDeath()
 	if err != "" {
 		return err
@@ -215,8 +218,11 @@ func exerciseSpanPoisonDeath() string {
 	}
 	runtime.KeepAlive(values)
 	runtime.KeepAlive(live)
-	if cleared < 64 || !reservedQueuesClean() {
-		return fmt.Sprintf("span poison cleared on %d reused slots or reserved entry queued", cleared)
+	if cleared < 64 {
+		return fmt.Sprintf("span poison cleared on %d reused slots", cleared)
+	}
+	if !reservedQueuesClean() {
+		return "reserved entry queued"
 	}
 	return ""
 }
