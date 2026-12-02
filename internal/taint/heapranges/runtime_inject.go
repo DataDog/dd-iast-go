@@ -50,6 +50,7 @@ var (
 	_ func(*mspan) *gcBits                            = func(s *mspan) *gcBits { return s.gcmarkBits }
 	_ func(*mspan) int                                = (*mspan).countAlloc
 	_ func(*mcache, spanClass, uintptr)               = (*mcache).addReusableNoscan
+	_ string                                          = GOOS
 	_ bool                                            = runtimeFreegcEnabled
 	_ bool                                            = asanenabled
 	_ bool                                            = msanenabled
@@ -3126,6 +3127,9 @@ var (
 //go:nowritebarrierrec
 //go:nosplit
 func ddiastWaitPause(flag *ddheapatomic.Uint32, waitForZero bool) {
+	if GOOS != "linux" && GOOS != "darwin" {
+		return
+	}
 	start := nanotime()
 	for (flag.Load() == 0) == waitForZero {
 		if nanotime()-start >= 2_000_000_000 {
