@@ -20,7 +20,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/DataDog/dd-iast-go/internal/build"
 	"github.com/DataDog/dd-iast-go/internal/config"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/model"
@@ -112,25 +111,6 @@ func checkSaltedBlowfish(t *testing.T, cfg Config) {
 	})
 }
 
-// knownOtelcPKCS12Gap tells that the otelc version in go.mod does not keep the
-// original location of the code that it adds to x/crypto/pkcs12 (the file of
-// the report has no directory, and the lines are moved down). otelc PR #1499
-// (https://github.com/open-telemetry/opentelemetry-go-compile-instrumentation/pull/1499)
-// fixes it: with that PR, the locations of otelc are the same as the locations of
-// Orchestrion (a probe in /tmp, with the head of the PR, confirmed it).
-//
-// While this constant is true, the test expects the locations of the gap for
-// otelc, so the test fails when the gap closes. The gap is the number of lines
-// that otelc adds above the call: one for each call that it injects in front of
-// it in crypto.go. When the otelc version in go.mod
-// includes PR #1499, the test fails with "known gap closed": delete this
-// constant and the code that uses it (the "gap" fields). Both tools must then
-// give the same location.
-//
-// The alternative, to skip the case of otelc, is worse: it would hide any other
-// difference, and nothing would tell us to enable the check again.
-const knownOtelcPKCS12Gap = true
-
 // pkcs12Source finds crypto.go of x/crypto/pkcs12 in the module cache, and the
 // line of the statement that contains each needle. This is the location that a
 // report must have, so the test does not copy line numbers from the library.
@@ -190,12 +170,9 @@ func checkPKCS12(t *testing.T, cfg Config) {
 		pbeCreate string
 		// cipherCall is the statement of "create" that calls the cipher.
 		cipherCall string
-		// cipherGap is the number of lines that otelc adds above cipherCall (a
-		// known gap: see knownOtelcPKCS12Gap).
-		cipherGap uint32
 	}{
-		{"RC2", "testdata/pbe-rc2.p12", []string{"PBEWithSHAAnd40BitRC2CBC", "RC2"}, "golang.org/x/crypto/pkcs12.shaWith40BitRC2CBC", "return rc2.New(key, len(key)*8)", 2},
-		{"TripleDES", "testdata/pbe-tripledes.p12", []string{"PBEWithSHAAnd3KeyTripleDESCBC", "TripleDES"}, "golang.org/x/crypto/pkcs12.shaWithTripleDESCBC", "return des.NewTripleDESCipher(key)", 1},
+		{"RC2", "testdata/pbe-rc2.p12", []string{"PBEWithSHAAnd40BitRC2CBC", "RC2"}, "golang.org/x/crypto/pkcs12.shaWith40BitRC2CBC", "return rc2.New(key, len(key)*8)"},
+		{"TripleDES", "testdata/pbe-tripledes.p12", []string{"PBEWithSHAAnd3KeyTripleDESCBC", "TripleDES"}, "golang.org/x/crypto/pkcs12.shaWithTripleDESCBC", "return des.NewTripleDESCipher(key)"},
 	} {
 		withStackTrace(t, func(t *testing.T, stackTrace bool) {
 			t.Run(tc.name, func(t *testing.T) {
@@ -245,10 +222,9 @@ func checkPKCS12(t *testing.T, cfg Config) {
 					// function is the name of the first frame of the stack.
 					function string
 					line     uint32
-					gap      uint32
 				}{
-					{"", "golang.org/x/crypto/pkcs12.pbDecrypterFor", "pbDecrypterFor", lines[0], 2},
-					{tc.pbeCreate, "create", "create", lines[1], tc.cipherGap},
+					{"", "golang.org/x/crypto/pkcs12.pbDecrypterFor", "pbDecrypterFor", lines[0]},
+					{tc.pbeCreate, "create", "create", lines[1]},
 				}
 
 				require.Len(t, ciphers, len(tc.evidence))
@@ -257,20 +233,11 @@ func checkPKCS12(t *testing.T, cfg Config) {
 					want := expected[i]
 
 					wantPath, wantLine := path, want.line
-					if knownOtelcPKCS12Gap && build.Tool() == build.ToolOtelc {
-						// The known gap: the file has no directory, and the line is moved.
-						wantPath, wantLine = "crypto.go", want.line+want.gap
-					}
 
 					assert.Equal(t, model.NewEvidenceString(evidence), vuln.Evidence)
 					require.NotNil(t, vuln.Location, evidence)
 					assert.Equal(t, want.class, vuln.Location.Class, evidence)
 					assert.Equal(t, want.method, vuln.Location.Method, evidence)
-					if knownOtelcPKCS12Gap && build.Tool() == build.ToolOtelc {
-						if vuln.Location.Path == path && vuln.Location.Line == want.line {
-							t.Fatalf("known gap closed: otelc reports the original location of %s; delete knownOtelcPKCS12Gap", evidence)
-						}
-					}
 					assert.Equal(t, wantPath, vuln.Location.Path, evidence)
 					assert.Equal(t, wantLine, vuln.Location.Line, evidence)
 
