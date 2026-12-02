@@ -6,6 +6,7 @@
 package heapranges
 
 import (
+	"runtime"
 	"testing"
 	"unsafe"
 )
@@ -63,11 +64,16 @@ func TestGateUnavailable(t *testing.T) {
 	if got := initializeGate(); got != "unsupported platform" {
 		t.Fatalf("unsupported platform: %s", got)
 	}
-	runtimePlatformSupported = func() bool { return true }
-	settings.memoryLimit = 1
-	if got := initializeGate(); got != "slab initialization failed" && got != "unsupported platform" {
-		t.Fatalf("insufficient memory: %s", got)
-	}
+	t.Run("insufficient memory", func(t *testing.T) {
+		if (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
+			t.Skip("unsupported platform")
+		}
+		runtimePlatformSupported = func() bool { return true }
+		settings.memoryLimit = 1
+		if got := initializeGate(); got != "slab initialization failed" {
+			t.Fatalf("insufficient memory: %s", got)
+		}
+	})
 }
 
 func TestWorkerFailurePaths(t *testing.T) {
