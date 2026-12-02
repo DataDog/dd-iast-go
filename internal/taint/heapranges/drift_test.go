@@ -267,6 +267,7 @@ func compareRuntimeGolden(path string, records []string) error {
 	if err != nil {
 		return err
 	}
+	want = bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n"))
 	got := []byte(strings.Join(records, "\n") + "\n")
 	if !bytes.Equal(want, got) {
 		wantLines, gotLines := strings.Split(string(want), "\n"), strings.Split(string(got), "\n")
@@ -278,6 +279,21 @@ func compareRuntimeGolden(path string, records []string) error {
 		return fmt.Errorf("runtime snapshot differs from %s in length", path)
 	}
 	return nil
+}
+
+func TestRuntimeGoldenLineEndings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "runtime.golden")
+	for _, data := range []string{"first\nsecond\n", "first\r\nsecond\r\n"} {
+		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := compareRuntimeGolden(path, []string{"first", "second"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := compareRuntimeGolden(path, []string{"first", "changed"}); err == nil {
+			t.Fatal("changed record matched")
+		}
+	}
 }
 
 func changedRuntimeSnapshot(t *testing.T, file, old, replacement string) []string {
