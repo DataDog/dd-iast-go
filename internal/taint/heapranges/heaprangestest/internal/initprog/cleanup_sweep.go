@@ -16,7 +16,9 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 )
 
-func prepareCleanupSweep(called *atomic.Uint32) (*[32]byte, uintptr, string) {
+var retainedCleanupNeighbor *[32]byte
+
+func prepareCleanupSweep(called *atomic.Uint32, retain bool) (*[32]byte, uintptr, string) {
 	values := make([]*[32]byte, 0, 256)
 	for i := 0; i < cap(values); i++ {
 		value := new([32]byte)
@@ -35,13 +37,16 @@ func prepareCleanupSweep(called *atomic.Uint32) (*[32]byte, uintptr, string) {
 			runtime.AddCleanup(live, func(counter *atomic.Uint32) { counter.Add(1) }, called)
 		}
 		address := pointerAddress(dead)
+		if retain {
+			retainedCleanupNeighbor = dead
+		}
 		runtime.KeepAlive(values)
 		return live, address, ""
 	}
 	return nil, 0, "no neighboring objects shared a span"
 }
 
-func exerciseCleanupSweep(disabled bool) string {
+func exerciseCleanupSweep(disabled, retain bool) string {
 	runtime.GOMAXPROCS(1)
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -57,11 +62,16 @@ func exerciseCleanupSweep(disabled bool) string {
 		defer knobs.ClearHooksOff(0)
 	}
 	var called atomic.Uint32
-	live, dead, err := prepareCleanupSweep(&called)
+	live, dead, err := prepareCleanupSweep(&called, retain)
 	if err != "" {
 		return err
 	}
 	runtime.GC()
+	runtime.KeepAlive(retainedCleanupNeighbor)
+	retainedCleanupNeighbor = nil
+	if knobs.SlotAllocated(dead) {
+		return "dead neighbor slot still allocated after GC"
+	}
 	if !heapranges.Any(addr(live), 32) || called.Load() != 0 {
 		return "live object lost taint or its cleanups ran"
 	}

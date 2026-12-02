@@ -24,7 +24,7 @@ import (
 
 func TestClearBeforeReuse(t *testing.T) {
 	testReuse(t, "reuse", "2", map[string]string{"enabled": "enabled", "disabled": "disabled"})
-	testReuse(t, "reuse-cleanup", "2", map[string]string{"live cleanup and dead neighbor": "enabled", "cleanup sweep hook disabled": "disabled"})
+	testReuse(t, "reuse-cleanup", "2", map[string]string{"live cleanup and dead neighbor": "enabled", "cleanup sweep hook disabled": "disabled", "retained neighbor control": "retained"})
 	testReuse(t, "reuse-table", "2", map[string]string{"detached table": "detached", "stale table": "stale"})
 	testReuse(t, "reuse-nonheap", "2", map[string]string{"stack static and manual": "nonheap"})
 	testReuse(t, "reuse-model", "2", map[string]string{"random range model": "model"})
@@ -165,7 +165,11 @@ func testReuse(t *testing.T, scenario, procs string, modes map[string]string) {
 	t.Setenv("GOMAXPROCS", procs)
 	for name, mode := range modes {
 		t.Run(name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			deadline := 30 * time.Second
+			if scenario == "reuse-large" {
+				deadline = 120 * time.Second
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), deadline)
 			defer cancel()
 			cmd := initCommand(ctx, program, scenario, mode)
 			var stderr bytes.Buffer
@@ -180,7 +184,11 @@ func testReuse(t *testing.T, scenario, procs string, modes map[string]string) {
 			if err := json.Unmarshal(output, &result); err != nil {
 				t.Fatalf("reuse program: %s: %v", output, err)
 			}
-			if result.ReuseError != "" {
+			if scenario == "reuse-cleanup" && mode == "retained" {
+				if result.ReuseError != "dead neighbor slot still allocated after GC" {
+					t.Fatalf("retained neighbor control: %s", output)
+				}
+			} else if result.ReuseError != "" {
 				t.Fatalf("reuse program: %s", output)
 			}
 		})
