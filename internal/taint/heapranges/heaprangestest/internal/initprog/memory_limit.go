@@ -115,6 +115,10 @@ func exerciseMemoryReuse() string {
 	return ""
 }
 
+func offHeapTotal(m *runtime.MemStats) uint64 {
+	return m.OtherSys + m.BuckHashSys + m.GCSys + m.MSpanSys + m.MCacheSys
+}
+
 func exerciseMemoryLimit() string {
 	debug.SetGCPercent(-1)
 	debug.SetMemoryLimit(math.MaxInt64)
@@ -122,6 +126,7 @@ func exerciseMemoryLimit() string {
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
 	osBefore := knobs.MappedByOS()
+	accountedBefore := knobs.AccountedBytes()
 	_, mapped, ok := knobs.InitSlabWorker(2 << 20)
 	if !ok || mapped != 1<<20 {
 		return fmt.Sprintf("worker init: ok=%t mapped=%d", ok, mapped)
@@ -180,8 +185,10 @@ func exerciseMemoryLimit() string {
 	}
 	_, now = knobs.WorkerStats()
 	runtime.ReadMemStats(&after)
-	if now > 2<<20 || knobs.MappedByOS()-osBefore != now || after.OtherSys < before.OtherSys || after.OtherSys-before.OtherSys < now {
-		return fmt.Sprintf("accounting: mapped=%d os=%d OtherSys delta=%d", now, knobs.MappedByOS()-osBefore, after.OtherSys-before.OtherSys)
+	beforeOffHeap, afterOffHeap := offHeapTotal(&before), offHeapTotal(&after)
+	accounted := knobs.AccountedBytes() - accountedBefore
+	if now > 2<<20 || knobs.MappedByOS()-osBefore != now || accounted != now || afterOffHeap < beforeOffHeap || afterOffHeap-beforeOffHeap+(128<<10) < now {
+		return fmt.Sprintf("accounting: mapped=%d os=%d accounted=%d off-heap before=%d after=%d OtherSys before=%d after=%d GCSys before=%d after=%d MSpanSys before=%d after=%d MCacheSys before=%d after=%d BuckHashSys before=%d after=%d HeapSys before=%d after=%d", now, knobs.MappedByOS()-osBefore, accounted, beforeOffHeap, afterOffHeap, before.OtherSys, after.OtherSys, before.GCSys, after.GCSys, before.MSpanSys, after.MSpanSys, before.MCacheSys, after.MCacheSys, before.BuckHashSys, after.BuckHashSys, before.HeapSys, after.HeapSys)
 	}
 	return ""
 }

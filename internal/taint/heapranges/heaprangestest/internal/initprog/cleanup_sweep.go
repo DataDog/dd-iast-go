@@ -42,6 +42,9 @@ func prepareCleanupSweep(called *atomic.Uint32) (*[32]byte, uintptr, string) {
 }
 
 func exerciseCleanupSweep(disabled bool) string {
+	runtime.GOMAXPROCS(1)
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	debug.SetGCPercent(-1)
 	debug.SetMemoryLimit(math.MaxInt64)
 	if _, _, ok := knobs.InitSlabWorker(4 << 20); !ok {
@@ -62,22 +65,20 @@ func exerciseCleanupSweep(disabled bool) string {
 	if !heapranges.Any(addr(live), 32) || called.Load() != 0 {
 		return "live object lost taint or its cleanups ran"
 	}
-	values := make([]*[32]byte, 0, 4096)
-	found := false
-	for i := 0; i < cap(values); i++ {
-		value := new([32]byte)
-		values = append(values, value)
-		p := addr(value)
-		if uintptr(p) == dead {
-			found = true
-			if tainted := heapranges.Any(p, 32); tainted != disabled {
-				return fmt.Sprintf("reused neighbor tainted=%t, hook disabled=%t", tainted, disabled)
-			}
-			break
+	entry, ok := knobs.EntryAt(dead)
+	if !ok || (entry != 0) != disabled {
+		return fmt.Sprintf("dead neighbor entry=%d valid=%t hook disabled=%t", entry, ok, disabled)
+	}
+	values := make([]*[32]byte, 0, 65536)
+	for !knobs.SlotAllocated(dead) && len(values) < cap(values) {
+		for i := 0; i < 256; i++ {
+			values = append(values, new([32]byte))
 		}
 	}
-	if !found || !heapranges.Any(addr(live), 32) || called.Load() != 0 {
-		return fmt.Sprintf("neighbor reused=%t or live object changed", found)
+	entry, ok = knobs.EntryAt(dead)
+	allocated := knobs.SlotAllocated(dead)
+	if !allocated || !ok || (entry != 0) != disabled || !heapranges.Any(addr(live), 32) || called.Load() != 0 {
+		return fmt.Sprintf("neighbor allocations=%d allocated=%t entry=%d valid=%t live=%t cleanups=%d", len(values), allocated, entry, ok, heapranges.Any(addr(live), 32), called.Load())
 	}
 	runtime.KeepAlive(values)
 	runtime.KeepAlive(live)

@@ -66,6 +66,9 @@ func main() {
 		StatsHook    bool              `json:"stats_hook"`
 		OtherSys     uint64            `json:"other_sys"`
 		OtherBefore  uint64            `json:"other_before"`
+		OffHeap      uint64            `json:"off_heap"`
+		OffBefore    uint64            `json:"off_before"`
+		Accounted    uint64            `json:"accounted"`
 		MapOK        bool              `json:"map_ok"`
 		Queues       uint32            `json:"queues"`
 		QueuesValid  bool              `json:"queues_valid"`
@@ -134,9 +137,13 @@ func main() {
 		var stats runtime.MemStats
 		runtime.ReadMemStats(&stats)
 		result.OtherBefore = stats.OtherSys
+		result.OffBefore = offHeapTotal(&stats)
+		accounted := knobs.AccountedBytes()
 		result.MapOK, result.Mapped = knobs.MapSlab(os.Args[1] == "slab-negative")
+		result.Accounted = knobs.AccountedBytes() - accounted
 		runtime.ReadMemStats(&stats)
 		result.OtherSys = stats.OtherSys
+		result.OffHeap = offHeapTotal(&stats)
 	}
 	if len(os.Args) > 2 && (os.Args[1] == "worker" || os.Args[1] == "worker-refill" || os.Args[1] == "worker-grow" || os.Args[1] == "worker-pause") && knobs.InitSlabWorker != nil {
 		limit, err := strconv.ParseUint(os.Args[2], 10, 64)
