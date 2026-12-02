@@ -38,11 +38,17 @@ func heapSweepReuse() error {
 	gc := debug.SetGCPercent(-1)
 	defer debug.SetGCPercent(gc)
 	defer func() { heapWitnessObjects = nil }()
-	dead := make(map[uintptr]bool, 1024)
+	dead := make(map[uintptr]bool, 512)
+	anchors := make([]*[64]byte, 0, 512)
+	defer func() { runtime.KeepAlive(anchors) }()
 	heapWitnessObjects = make([]*[64]byte, 1024)
 	for i := range heapWitnessObjects {
 		value := new([64]byte)
 		heapWitnessObjects[i] = value
+		if i%2 == 0 {
+			anchors = append(anchors, value)
+			continue
+		}
 		p := unsafe.Pointer(value) //nolint:gosec // The sentinel passes its own witness object to the heap range API.
 		if !heapranges.Set(p, 64, 1, heapranges.Immutable) {
 			return errors.New("could not label objects")
