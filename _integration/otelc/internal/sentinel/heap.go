@@ -31,6 +31,10 @@ func heapSetAnyClear() error {
 }
 
 func heapSweepReuse() error {
+	prev := runtime.GOMAXPROCS(1)
+	defer runtime.GOMAXPROCS(prev)
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	gc := debug.SetGCPercent(-1)
 	defer debug.SetGCPercent(gc)
 	defer func() { heapWitnessObjects = nil }()
