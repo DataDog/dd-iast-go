@@ -23,6 +23,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/spans"
+	"github.com/DataDog/dd-iast-go/internal/testutil/linedirective"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/ext"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 	"github.com/DataDog/dd-trace-go/v2/instrumentation"
@@ -40,6 +41,7 @@ func init() {
 // pkgPath is the import path of this package. The test functions below run in
 // it, so the locations that IAST reports refer to it.
 const pkgPath = "github.com/DataDog/dd-iast-go/_integration/otelc/internal/suite"
+const fixturePath = "/path/to/file.go"
 
 // Config tells which detections the setup under test enables. The weak hash
 // detection is always enabled: every setup imports it.
@@ -371,6 +373,9 @@ func assertSingleReport(
 	}
 
 	require.Len(t, event.Vulnerabilities, 1)
+	require.NotNil(t, event.Vulnerabilities[0].Location)
+	path := event.Vulnerabilities[0].Location.Path
+	require.Truef(t, linedirective.PathMatches(path, fixturePath), "path %q", path)
 	assert.Equal(t,
 		model.Event{
 			Vulnerabilities: []model.Vulnerability{
@@ -380,7 +385,7 @@ func assertSingleReport(
 					&model.Location{
 						SpanID:  span.Context().SpanID(),
 						StackID: stackID,
-						Path:    "/path/to/file.go",
+						Path:    path,
 						Line:    expected.line,
 						Method:  pkgPath + "." + expected.function,
 					},

@@ -20,6 +20,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/spans"
+	"github.com/DataDog/dd-iast-go/internal/testutil/linedirective"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/ext"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
@@ -29,6 +30,8 @@ import (
 
 	_ "golang.org/x/crypto/md4" //nolint:gosec,staticcheck // Deliberately exercise weak hash detection; registers MD4.
 )
+
+const fixturePath = "/path/to/file.go"
 
 func init() {
 	config.Enabled = true
@@ -56,6 +59,9 @@ func TestMD5(t *testing.T) {
 	require.Equal(t, "vulnerability", spanList[0].OperationName())
 	require.Equal(t, "vulnerability", spanList[0].Tag(ext.SpanType))
 	require.Len(t, event.Vulnerabilities, 1)
+	require.NotNil(t, event.Vulnerabilities[0].Location)
+	path := event.Vulnerabilities[0].Location.Path
+	require.Truef(t, linedirective.PathMatches(path, fixturePath), "path %q", path)
 	assert.Equal(t,
 		&model.Event{
 			Vulnerabilities: []model.Vulnerability{
@@ -65,7 +71,7 @@ func TestMD5(t *testing.T) {
 					&model.Location{
 						SpanID:  spanList[0].Context().SpanID(),
 						StackID: spanList[0].Tag("_dd.stack").(map[string][]*instrumentation.StackTrace)["vulnerability"][0].ID,
-						Path:    "/path/to/file.go",
+						Path:    path,
 						Line:    1337,
 						Method:  "github.com/DataDog/dd-iast-go/iast/crypto/hash_test.indirectCall1[...]",
 					},
@@ -140,6 +146,9 @@ func TestSHA1(t *testing.T) {
 	require.Equal(t, "vulnerability", spanList[0].Tag(ext.SpanType))
 
 	require.Len(t, event.Vulnerabilities, 1)
+	require.NotNil(t, event.Vulnerabilities[0].Location)
+	path := event.Vulnerabilities[0].Location.Path
+	require.Truef(t, linedirective.PathMatches(path, fixturePath), "path %q", path)
 
 	assert.Equal(t,
 		&model.Event{
@@ -150,7 +159,7 @@ func TestSHA1(t *testing.T) {
 					&model.Location{
 						SpanID:  spanList[0].Context().SpanID(),
 						StackID: spanList[0].Tag("_dd.stack").(map[string][]*instrumentation.StackTrace)["vulnerability"][0].ID,
-						Path:    "/path/to/file.go",
+						Path:    path,
 						Line:    1337,
 						Method:  "github.com/DataDog/dd-iast-go/iast/crypto/hash_test.indirectCall1[...]",
 					},
@@ -196,7 +205,7 @@ func TestHash(t *testing.T) {
 		config.VulnerabilitiesPerRequest = originalVulnerabilitiesPerRequest
 	})
 
-	expectedVulns := make([]model.Vulnerability, 0, len(cases))
+	expectedEvidence := make([]string, 0, len(cases))
 
 	// Create the span explicitly (not with a "//dd:span" directive): the
 	// directive is an Orchestrion feature, and this test must also run with otelc.
@@ -212,33 +221,37 @@ func TestHash(t *testing.T) {
 			act := h.Sum(nil)
 			assert.Equal(t, exp.Digest, act, "hash algorithm %s", alg)
 
-			expectedVulns = append(expectedVulns, model.NewVulnerability(
-				constants.VulnerabilityTypeWeakHash,
-				model.NewEvidenceString(alg.String()),
-				&model.Location{
-					SpanID: span.Context().SpanID(),
-					Path:   "/path/to/file.go",
-					Line:   1337,
-					Method: "github.com/DataDog/dd-iast-go/iast/crypto/hash_test.indirectCall0[...]",
-				},
-			))
+			expectedEvidence = append(expectedEvidence, alg.String())
 		}
 	}()
 
 	spanList := mockTracer.FinishedSpans()
-
-	// Associate the relevant stack IDs
-	for i := range expectedVulns {
-		expectedId := spanList[0].Tag("_dd.stack").(map[string][]*instrumentation.StackTrace)["vulnerability"][i].ID
-		expectedVulns[i].Location.StackID = expectedId
-	}
 
 	require.Len(t, spanList, 1)
 	assert.InDelta(t, 1.0, spanList[0].Tag(spans.SpanTagEnabled), 0)
 	assert.Equal(t, "test", spanList[0].OperationName())
 	var event model.Event
 	require.NoError(t, json.Unmarshal([]byte(spanList[0].Tag(spans.SpanTagJson).(string)), &event))
-	assert.Len(t, event.Vulnerabilities, len(cases))
+	require.Len(t, event.Vulnerabilities, len(cases))
+
+	expectedVulns := make([]model.Vulnerability, 0, len(cases))
+	for i, evidence := range expectedEvidence {
+		require.NotNil(t, event.Vulnerabilities[i].Location)
+		path := event.Vulnerabilities[i].Location.Path
+		require.Truef(t, linedirective.PathMatches(path, fixturePath), "path %q", path)
+		expectedId := spanList[0].Tag("_dd.stack").(map[string][]*instrumentation.StackTrace)["vulnerability"][i].ID
+		expectedVulns = append(expectedVulns, model.NewVulnerability(
+			constants.VulnerabilityTypeWeakHash,
+			model.NewEvidenceString(evidence),
+			&model.Location{
+				SpanID:  spanList[0].Context().SpanID(),
+				StackID: expectedId,
+				Path:    path,
+				Line:    1337,
+				Method:  "github.com/DataDog/dd-iast-go/iast/crypto/hash_test.indirectCall0[...]",
+			},
+		))
+	}
 
 	assert.Equal(t,
 		expectedVulns,
