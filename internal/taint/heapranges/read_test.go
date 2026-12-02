@@ -7,6 +7,7 @@ package heapranges
 
 import (
 	"reflect"
+	"runtime/debug"
 	"testing"
 	"unsafe"
 )
@@ -61,6 +62,13 @@ func TestRangesBuffer(t *testing.T) {
 				t.Fatal("result does not use the caller buffer")
 			}
 		})
+	}
+	if info, ok := debug.ReadBuildInfo(); ok {
+		for _, setting := range info.Settings {
+			if setting.Key == "-asan" && setting.Value == "true" {
+				return
+			}
+		}
 	}
 	var buffer [MaxRanges]Range
 	if allocations := testing.AllocsPerRun(100, func() { rangeResult = Ranges(nil, 8, buffer[:0]) }); allocations != 0 {

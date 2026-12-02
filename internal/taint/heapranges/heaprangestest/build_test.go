@@ -8,6 +8,7 @@ package heaprangestest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -187,10 +188,27 @@ func TestNestedBuildSettings(t *testing.T) {
 	}
 }
 
+func TestInitFailureReportsStderr(t *testing.T) {
+	if os.Getenv("DD_IAST_INIT_FAILURE_HELPER") == "1" {
+		fmt.Fprintln(os.Stderr, "init failure detail")
+		os.Exit(1)
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestInitFailureReportsStderr$") //nolint:gosec // The test runs its own binary with a fixed argument.
+	cmd.Env = append(os.Environ(), "DD_IAST_INIT_FAILURE_HELPER=1")
+	_, err := runInit(t, cmd)
+	if err == nil || !strings.Contains(err.Error(), "init failure detail") {
+		t.Fatalf("error = %v, want stderr detail", err)
+	}
+}
+
 func runInit(t *testing.T, cmd *exec.Cmd) ([]byte, error) {
 	t.Helper()
 	output, err := cmd.Output()
 	if err != nil {
+		var exitErr *exec.ExitError
+		if errors.As(err, &exitErr) {
+			return output, fmt.Errorf("%w: %s", err, exitErr.Stderr)
+		}
 		return output, err
 	}
 	if err := checkBuildSettings(output, buildSettings()); err != nil {
