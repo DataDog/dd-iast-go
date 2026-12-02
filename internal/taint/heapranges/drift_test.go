@@ -31,7 +31,7 @@ var updateRuntimeGolden = flag.Bool("update", false, "update the runtime drift g
 var runtimeFunctions = map[string]bool{
 	"spanOfHeap": true, "(*mspan).objIndex": true, "(*mspan).base": true,
 	"acquirem": true, "releasem": true, "noescape": true, "KeepAlive": true,
-	"(*mspan).countAlloc": true, "(*mcache).addReusableNoscan": true,
+	"(*mspan).countAlloc": true, "(*mspan).isFree": true, "(*mcache).addReusableNoscan": true,
 	"(*mspan).init": true, "(*mheap).freeSpan": true, "(*mheap).freeManual": true,
 	"freegc": true, "freeUserArenaChunk": true, "(*sweepLocked).sweep": true,
 	"(*mspan).moveInlineMarks": true, "(*mspan).markBitsForIndex": true,

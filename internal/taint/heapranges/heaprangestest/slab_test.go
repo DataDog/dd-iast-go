@@ -42,6 +42,9 @@ func TestSlabMappingAndAccounting(t *testing.T) {
 				Mapped      uint64            `json:"mapped"`
 				OtherSys    uint64            `json:"other_sys"`
 				OtherBefore uint64            `json:"other_before"`
+				OffHeap     uint64            `json:"off_heap"`
+				OffBefore   uint64            `json:"off_before"`
+				Accounted   uint64            `json:"accounted"`
 				Settings    map[string]string `json:"settings"`
 			}
 			if err := json.Unmarshal(output, &got); err != nil {
@@ -53,8 +56,8 @@ func TestSlabMappingAndAccounting(t *testing.T) {
 			if !got.MapOK || got.Mapped != 1<<20 {
 				t.Fatalf("mapping result = %+v", got)
 			}
-			increased := got.OtherSys >= got.OtherBefore && got.OtherSys-got.OtherBefore >= got.Mapped
-			if increased != tc.accounted {
+			increased := got.OffHeap >= got.OffBefore && got.OffHeap-got.OffBefore+(128<<10) >= got.Mapped
+			if tc.accounted && (!increased || got.Accounted != got.Mapped) || !tc.accounted && (increased || got.Accounted != 0) {
 				t.Fatalf("accounted = %t, want %t: %+v", increased, tc.accounted, got)
 			}
 		})

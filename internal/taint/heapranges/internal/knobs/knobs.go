@@ -61,6 +61,8 @@ var (
 	PublishEntry    func(unsafe.Pointer, uint32, uint32) bool
 	RetireOwn       func(uint32) bool
 	ReadEntry       func(unsafe.Pointer) uint32
+	EntryAt         func(uintptr) (uint32, bool)
+	SlotAllocated   func(uintptr) bool
 	SpanState       func(unsafe.Pointer) uint64
 	CloneSpanTable  func(unsafe.Pointer, unsafe.Pointer) bool
 	BindTable       func(uint32, uintptr) bool
@@ -83,6 +85,7 @@ var (
 
 var (
 	MappedByOS         func() uint64
+	AccountedBytes     func() uint64
 	InitialWorkerStats func() (uint32, uint64)
 	PlatformSupported  func() bool
 	ClearOnProcessor   func(unsafe.Pointer, uint32) bool
