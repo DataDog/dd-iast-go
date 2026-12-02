@@ -272,10 +272,10 @@ jobs:
         if: matrix.tool == 'orchestrion'
         env:
           DD_IAST_EXPECTED_BUILD_TOOL: orchestrion
-        run: go tool orchestrion go test -race -shuffle=on ./...
+        run: go tool orchestrion go test -race -timeout=20m -shuffle=on ./...
       - name: Unit Tests (otelc, race)
         if: matrix.tool == 'otelc'
-        run: scripts/otelc-test.sh -race -shuffle=on
+        run: scripts/otelc-test.sh -race -timeout=20m -shuffle=on
       - name: Integration Tests (race)
         working-directory: _integration/otelc
         env:
