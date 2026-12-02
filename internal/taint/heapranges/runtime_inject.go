@@ -49,6 +49,7 @@ var (
 	_ uintptr                                         = pageSize
 	_ func(*mspan) *gcBits                            = func(s *mspan) *gcBits { return s.gcmarkBits }
 	_ func(*mspan) int                                = (*mspan).countAlloc
+	_ func(*mspan, uintptr) bool                      = (*mspan).isFree
 	_ func(*mcache, spanClass, uintptr)               = (*mcache).addReusableNoscan
 	_ string                                          = GOOS
 	_ bool                                            = runtimeFreegcEnabled
@@ -149,12 +150,18 @@ func ddiastRuntimeTripPending() bool { return ddiastRuntimeTrip.Load() != 0 }
 //go:linkname ddiastPlatformSupported github.com/DataDog/dd-iast-go/internal/taint/heapranges.platformSupported
 func ddiastPlatformSupported() bool { return !asanenabled && !msanenabled }
 
+var ddiastAccountedBytes ddheapatomic.Uint64
+
 //go:linkname ddiastHeapRangesAccountSlab github.com/DataDog/dd-iast-go/internal/taint/heapranges.accountSlab
 //go:nosplit
 func ddiastHeapRangesAccountSlab() {
 	memstats.other_sys.add(1 << 20)
 	gcController.mappedReady.Add(1 << 20)
+	ddiastAccountedBytes.Add(1 << 20)
 }
+
+//go:linkname ddiastTestAccountedBytes github.com/DataDog/dd-iast-go/internal/taint/heapranges.testAccountedBytes
+func ddiastTestAccountedBytes() uint64 { return ddiastAccountedBytes.Load() }
 
 var (
 	ddiastEpoch         ddheapatomic.Uint64
@@ -481,6 +488,24 @@ func ddiastTestPoisonEntry(p ddheapunsafe.Pointer) (uint32, uint32, bool) {
 func ddiastTestCompareEntry(p ddheapunsafe.Pointer, old, next uint32) bool {
 	span, _, index := ddiastClassify(p, 1)
 	return span != nil && ddiastCompareEntry(span, index, old, next)
+}
+
+//go:linkname ddiastTestEntryAt github.com/DataDog/dd-iast-go/internal/taint/heapranges.testEntryAt
+//go:nosplit
+func ddiastTestEntryAt(address uintptr) (uint32, bool) {
+	span := spanOfHeap(address)
+	if span == nil || span.elemsize == 0 || address < span.base() || address-span.base() >= uintptr(span.nelems)*span.elemsize {
+		return 0, false
+	}
+	index := span.objIndex(address)
+	return ddiastReadEntry(span, uint32(index)), true
+}
+
+//go:linkname ddiastTestSlotAllocated github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSlotAllocated
+//go:nosplit
+func ddiastTestSlotAllocated(address uintptr) bool {
+	span := spanOfHeap(address)
+	return span != nil && span.elemsize != 0 && address >= span.base() && address-span.base() < uintptr(span.nelems)*span.elemsize && !span.isFree(span.objIndex(address))
 }
 
 //go:linkname ddiastTestReadEntry github.com/DataDog/dd-iast-go/internal/taint/heapranges.testReadEntry

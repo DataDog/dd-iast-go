@@ -97,6 +97,14 @@ func nestedProgram(t *testing.T, name, failure string) string {
 		entry.path = filepath.Join(dir, executableName(name, runtime.GOOS))
 		args := []string{"go", "build"}
 		if name == "initprog" {
+			if os.Getenv("DD_IAST_TEST_GOCOVERDIR") != "" {
+				packages := os.Getenv("DD_IAST_TEST_COVER_PKGS")
+				if packages == "" {
+					entry.err = fmt.Errorf("DD_IAST_TEST_COVER_PKGS is required for subprocess coverage")
+					return
+				}
+				args = append(args, "-cover", "-covermode=atomic", "-coverpkg="+packages+",github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest/internal/initprog")
+			}
 			settings := buildSettings()
 			for _, flag := range []string{"-race", "-asan", "-msan"} {
 				if settings[flag] == "true" {

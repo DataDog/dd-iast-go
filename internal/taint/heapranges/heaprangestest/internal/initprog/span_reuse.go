@@ -6,7 +6,9 @@
 package main
 
 import (
+	"fmt"
 	"runtime"
+	"strings"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 )
@@ -46,7 +48,7 @@ func createTableSpans() (map[uintptr]uint64, string) {
 }
 
 func findTableOnLargeSpan(spans map[uintptr]uint64) (map[uintptr]uint64, string) {
-	values := make([]*[32768]byte, 0, 4096)
+	values := make([]*[32768]byte, 0, 8192)
 	matches := make(map[uintptr]uint64)
 	for i := 0; i < cap(values); i++ {
 		value := new([32768]byte)
@@ -65,10 +67,13 @@ func findTableOnLargeSpan(spans map[uintptr]uint64) (map[uintptr]uint64, string)
 			return nil, "large span did not reuse its table"
 		}
 		matches[id] = table
+		if len(matches) >= 32 {
+			break
+		}
 	}
 	runtime.KeepAlive(values)
-	if len(matches) == 0 {
-		return nil, "no small span struct was reused for a large object"
+	if len(matches) < 32 {
+		return nil, fmt.Sprintf("too few small-to-large spans: candidates=%d allocations=%d", len(matches), len(values))
 	}
 	return matches, ""
 }
@@ -94,7 +99,7 @@ func findTableOnSmallSpan(spans map[uintptr]uint64) string {
 		return ""
 	}
 	runtime.KeepAlive(values)
-	return "no large span struct was reused for a small object"
+	return fmt.Sprintf("no large span struct was reused for a small object: candidates=%d allocations=%d", len(spans), len(values))
 }
 
 func createInlineSpans() (map[uintptr]bool, string) {
@@ -168,6 +173,9 @@ func exerciseInlineSpanReuse() string {
 }
 
 func exerciseTableSpanReuse() string {
+	runtime.GOMAXPROCS(1)
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
 	spans, err := createTableSpans()
 	if err != "" {
 		return err
@@ -183,7 +191,7 @@ func exerciseTableSpanReuse() string {
 		if err == "" {
 			break
 		}
-		if err != "no small span struct was reused for a large object" {
+		if !strings.HasPrefix(err, "too few small-to-large spans:") {
 			return err
 		}
 		runtime.GC()
@@ -203,7 +211,7 @@ func exerciseTableSpanReuse() string {
 		if err == "" {
 			break
 		}
-		if err != "no large span struct was reused for a small object" {
+		if !strings.HasPrefix(err, "no large span struct was reused for a small object:") {
 			return err
 		}
 	}
