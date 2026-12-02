@@ -36,6 +36,9 @@ func needWovenRuntime()
 //go:linkname accountSlab
 func accountSlab()
 
+//go:linkname testAccountedBytes
+func testAccountedBytes() uint64
+
 //go:linkname initEpoch
 func initEpoch()
 
@@ -268,6 +271,12 @@ func testCompareEntry(ddheapunsafe.Pointer, uint32, uint32) bool
 //go:noescape
 func testReadEntry(ddheapunsafe.Pointer) uint32
 
+//go:linkname testEntryAt
+func testEntryAt(uintptr) (uint32, bool)
+
+//go:linkname testSlotAllocated
+func testSlotAllocated(uintptr) bool
+
 //go:linkname testSpanState
 //go:noescape
 func testSpanState(ddheapunsafe.Pointer) uint64
@@ -417,6 +426,7 @@ var _ = func() bool {
 	ddheapknobs.Arm64HasAtomics = arm64HasAtomics
 	ddheapknobs.OffReason = func() string { return offReason }
 	ddheapknobs.MappedByOS = mappedByOS.Load
+	ddheapknobs.AccountedBytes = testAccountedBytes
 	ddheapknobs.PlatformSupported = platformSupported
 	ddheapknobs.InitialWorkerStats = func() (uint32, uint64) {
 		return initialWorkerQueues.Load(), initialWorkerMapped.Load()
@@ -484,6 +494,8 @@ var _ = func() bool {
 	ddheapknobs.PublishEntry = testPublishEntry
 	ddheapknobs.RetireOwn = testRetireOwn
 	ddheapknobs.ReadEntry = testReadEntry
+	ddheapknobs.EntryAt = testEntryAt
+	ddheapknobs.SlotAllocated = testSlotAllocated
 	ddheapknobs.RecordDrops = testRecordDrops
 	ddheapknobs.RecordCounts = testRecordCounts
 	ddheapknobs.SweepFixtureReset = testSweepFixtureReset

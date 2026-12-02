@@ -110,12 +110,24 @@ jobs:
           # The tests of internal/build fail if the build tool is not this one.
           DD_IAST_EXPECTED_BUILD_TOOL: orchestrion
         run: |
-          go tool orchestrion go test \
-            -shuffle=on \
-            -covermode=atomic \
-            -coverpkg=./... \
-            -coverprofile=coverage.txt \
-            ./...
+          pkgs=$(go list ./... | grep -v '/internal/taint/heapranges/heaprangestest' | paste -sd, -)
+          covdir="${RUNNER_TEMP}/covdata"
+          mkdir -p "${covdir}"
+          DD_IAST_TEST_COVER_PKGS="${pkgs}" DD_IAST_TEST_GOCOVERDIR="${covdir}" \
+            go tool orchestrion go test \
+              -shuffle=on \
+              -covermode=atomic \
+              -coverpkg="${pkgs}" \
+              -coverprofile=main.txt \
+              ./...
+          go tool covdata textfmt -i="${covdir}" -o subprocess-raw.txt
+          awk '!index($0, "/internal/taint/heapranges/heaprangestest/")' subprocess-raw.txt > subprocess.txt
+          awk 'NR > 1 { found = 1 } END { if (!found) { print "no subprocess coverage" > "/dev/stderr"; exit 1 } }' subprocess.txt
+          { head -n 1 main.txt; tail -q -n +2 main.txt subprocess.txt; } | awk '
+            NR == 1 { print; next }
+            { k = $1 " " $2; if (!(k in c)) order[++n] = k; c[k] += $3 }
+            END { for (i = 1; i <= n; i++) print order[i], c[order[i]] }
+          ' > coverage.txt
       # otelc cannot build all the packages of this module in one "go test"
       # command. The script runs the tests that need instrumentation, one
       # package at a time. See scripts/otelc-test.sh.
