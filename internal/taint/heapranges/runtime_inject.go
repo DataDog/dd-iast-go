@@ -628,6 +628,35 @@ var (
 	ddiastSlabRelease    ddheapatomic.Uint32
 )
 
+//go:linkname ddiastGoroutineOwner github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenGoroutineOwner
+//go:nosplit
+func ddiastGoroutineOwner() uint64 { return getg().ddiastOwner & (1<<46 - 1) }
+
+//go:linkname ddiastSetGoroutineOwner github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetGoroutineOwner
+//go:nosplit
+func ddiastSetGoroutineOwner(owner uint64) {
+	gp := getg()
+	gp.ddiastOwner = gp.ddiastOwner&^(1<<46-1) | owner&(1<<46-1)
+}
+
+//go:linkname ddiastSetGoroutineToken github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetGoroutineToken
+//go:nosplit
+func ddiastSetGoroutineToken(token uint8) {
+	gp := getg()
+	gp.ddiastOwner = gp.ddiastOwner&(1<<56-1) | uint64(token)<<56
+}
+
+//go:linkname ddiastTakeGoroutineToken github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenTakeGoroutineToken
+//go:nosplit
+func ddiastTakeGoroutineToken(token uint8) bool {
+	gp := getg()
+	if uint8(gp.ddiastOwner>>56) != token {
+		return false
+	}
+	gp.ddiastOwner &= 1<<56 - 1
+	return true
+}
+
 //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
 func ddiastHeapRangesNeedRuntime() {}
 
