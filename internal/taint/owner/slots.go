@@ -9,6 +9,8 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
+
 	"github.com/DataDog/dd-iast-go/internal/config"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
@@ -26,6 +28,7 @@ const (
 
 type slot struct {
 	state       atomic.Uint64
+	serverSpan  atomic.Pointer[tracer.Span]
 	spanID      atomic.Uint64
 	mu          sync.Mutex
 	recordCount uint16
@@ -57,11 +60,11 @@ func newTable(n int, backend rangeBackend) *table {
 }
 
 // Start creates an owner for a server span when capacity is available.
-func Start(spanID uint64) heapranges.Owner {
-	if spanID == 0 {
+func Start(span *tracer.Span, spanID uint64) heapranges.Owner {
+	if span == nil || spanID == 0 {
 		return heapranges.NoOwner
 	}
-	return ownerTable().start(spanID)
+	return ownerTable().startSpan(span, spanID)
 }
 
 func ownerTable() *table {
@@ -78,9 +81,12 @@ func ownerTable() *table {
 	return globalTable.Load()
 }
 
-func pauseStart(step int) {
+func pauseStart(span *tracer.Span, step int) {
 	if f := knobs.StartStep; f != nil {
 		f(step)
+	}
+	if f := knobs.SpanStartStep; f != nil {
+		f(span, step)
 	}
 }
 
@@ -91,12 +97,12 @@ func compare(s *slot, operation string, old, next uint64) bool {
 	return s.state.CompareAndSwap(old, next)
 }
 
-func (t *table) start(id uint64) heapranges.Owner {
-	if t == nil || id == 0 {
+func (t *table) startSpan(span *tracer.Span, id uint64) heapranges.Owner {
+	if t == nil || span == nil || id == 0 {
 		return heapranges.NoOwner
 	}
 	t.busy.Add(1)
-	pauseStart(1)
+	pauseStart(span, 1)
 	failures := 0
 	for i := range t.slots {
 		s := &t.slots[i]
@@ -112,30 +118,34 @@ func (t *table) start(id uint64) heapranges.Owner {
 			continue
 		}
 		generation := state & generationMask
-		pauseStart(2)
+		pauseStart(span, 2)
+		s.serverSpan.Store(span)
 		s.spanID.Store(id)
-		pauseStart(3)
+		pauseStart(span, 3)
 		if !t.backend.start(uint32(i), generation) {
 			s.spanID.Store(0)
+			s.serverSpan.Store(nil)
 			s.state.Store(generation + 1)
 			t.busy.Add(-1)
 			telemetry.TaintDropped[telemetry.OwnerStartRefused].Add(1)
 			return heapranges.NoOwner
 		}
-		pauseStart(4)
-		if !t.backend.attach(uint32(i), generation) {
+		pauseStart(span, 4)
+		noSnapshot := knobs.NoSnapshot != nil && knobs.NoSnapshot()
+		if noSnapshot || !t.backend.attach(uint32(i), generation) {
 			telemetry.TaintDropped[telemetry.SnapshotUnavailable].Add(1)
 		}
-		pauseStart(5)
+		pauseStart(span, 5)
 		if !compare(s, "publish", generation|transitionBit, generation|liveBit) {
 			t.backend.end(uint32(i), generation)
 			s.spanID.Store(0)
+			s.serverSpan.Store(nil)
 			s.state.Store(generation + 1)
 			t.busy.Add(-1)
 			telemetry.TaintDropped[telemetry.OwnerFinishedDuringStart].Add(1)
 			return heapranges.NoOwner
 		}
-		pauseStart(6)
+		pauseStart(span, 6)
 		return heapranges.OwnerOf(uint32(i), generation)
 	}
 	t.busy.Add(-1)
@@ -175,8 +185,8 @@ func (t *table) pin(owner heapranges.Owner) *slot {
 	return nil
 }
 
-func (t *table) finish(id uint64) {
-	if t == nil || id == 0 {
+func (t *table) finishSpan(span *tracer.Span, id uint64) {
+	if t == nil || span == nil || id == 0 {
 		return
 	}
 	for i := range t.slots {
@@ -185,7 +195,7 @@ func (t *table) finish(id uint64) {
 			f()
 		}
 		state := s.state.Load()
-		if state & ^generationMask == 0 || state&closingBit != 0 || s.spanID.Load() != id {
+		if state & ^generationMask == 0 || state&closingBit != 0 || s.spanID.Load() != id || s.serverSpan.Load() != span {
 			continue
 		}
 		t.closeSlot(uint32(i), state&generationMask, state)
@@ -246,11 +256,15 @@ func (t *table) unpin(owner heapranges.Owner) {
 func (t *table) clean(index uint32, generation uint64) {
 	s := &t.slots[index]
 	t.backend.end(index, generation)
+	if t.backend.goroutineOwner != nil && t.backend.setOwner != nil && t.backend.goroutineOwner() == heapranges.OwnerOf(index, generation) {
+		t.backend.setOwner(heapranges.NoOwner)
+	}
 	s.recordCount = 0
 	s.arenaUsed = 0
 	clear(s.records[:])
 	clear(s.arena[:])
 	s.spanID.Store(0)
+	s.serverSpan.Store(nil)
 	s.state.Store(generation + 1)
 	t.busy.Add(-1)
 }
