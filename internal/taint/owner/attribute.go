@@ -51,7 +51,7 @@ func (t *table) attribute(owner heapranges.Owner, p unsafe.Pointer, n uintptr, b
 			break
 		}
 		part := Segment{Range: r}
-		if r.Flags == 0 && r.Origin.Owner() == owner {
+		if r.Flags&1 == 0 && r.Origin.Owner() == owner {
 			index := uint8(uint64(r.Origin) >> 46 & 0xff)
 			part.Source, part.Known = s.source(index)
 		}
