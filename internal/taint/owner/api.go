@@ -33,7 +33,12 @@ func AddSource(ctx context.Context, p unsafe.Pointer, n uintptr, kind heapranges
 		telemetry.TaintDropped[telemetry.OwnerNotFound].Add(1)
 		return false
 	}
-	return t.addSource(fromContext(ctx), p, n, kind, origin, name, value)
+	requestOwner := fromContext(ctx)
+	if requestOwner == heapranges.NoOwner {
+		telemetry.TaintDropped[telemetry.OwnerNotFound].Add(1)
+		return false
+	}
+	return t.addSource(requestOwner, p, n, kind, origin, name, value)
 }
 
 // Attribute returns source information for the current request.
