@@ -6,7 +6,7 @@
 package evidence
 
 import (
-	"sort"
+	"math"
 	"strings"
 
 	"github.com/DataDog/dd-iast-go/internal/config"
@@ -16,13 +16,21 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/model/truncation"
 )
 
+const maxEvidenceWork = 64 << 10
+
 func BuildSQL(input SQL) (*model.Evidence, []model.Source, bool) {
-	parts, ok := validateParts(input.Query, input.Parts, len(input.Sources))
+	forceRedaction := len(input.Query) > maxEvidenceWork
+	if !boundedInputs(input.Parts, input.Sources, forceRedaction) {
+		return nil, nil, false
+	}
+	parts, ok := validateParts(len(input.Query), input.Parts, len(input.Sources))
 	if !ok {
 		return nil, nil, false
 	}
 	var sensitive []sqlscan.Interval
-	if config.RedactionEnabled {
+	if forceRedaction {
+		sensitive = []sqlscan.Interval{{Start: 0, End: len(input.Query)}}
+	} else if config.RedactionEnabled {
 		ranges := make([]sqlscan.Interval, len(parts))
 		for i, part := range parts {
 			ranges[i] = sqlscan.Interval{Start: part.Start, End: part.End}
@@ -32,23 +40,42 @@ func BuildSQL(input SQL) (*model.Evidence, []model.Source, bool) {
 			sensitive = []sqlscan.Interval{{Start: 0, End: len(input.Query)}}
 		}
 	}
-	return build(input.Query, parts, input.Sources, sensitive)
+	return build(input.Query, len(input.Query), parts, input.Sources, sensitive)
 }
 
 func BuildCommand(input Command) (*model.Evidence, []model.Source, bool) {
-	if len(input.Words) == 0 {
+	if len(input.Words) == 0 || len(input.Words) > maxEvidenceWork || len(input.Sources) > maxEvidenceWork {
 		return nil, nil, false
 	}
-	words := make([]string, len(input.Words))
+	textLen := 0
+	partCount := 0
+	for i, word := range input.Words {
+		if i > 0 {
+			if textLen == math.MaxInt {
+				return nil, nil, false
+			}
+			textLen++
+		}
+		if len(word.Text) > math.MaxInt-textLen || len(word.Parts) > maxEvidenceWork-partCount {
+			return nil, nil, false
+		}
+		textLen += len(word.Text)
+		partCount += len(word.Parts)
+	}
+	forceRedaction := textLen > maxEvidenceWork
+	words := make([]string, 0, len(input.Words))
 	var text strings.Builder
 	var parts []Part
 	var intervals []sqlscan.Interval
+	offset := 0
 	for i, word := range input.Words {
-		if i != 0 {
-			text.WriteByte(' ')
+		if i > 0 {
+			offset++
+			if !forceRedaction {
+				text.WriteByte(' ')
+			}
 		}
-		offset := text.Len()
-		wordParts, ok := validateParts(word.Text, word.Parts, len(input.Sources))
+		wordParts, ok := validateParts(len(word.Text), word.Parts, len(input.Sources))
 		if !ok {
 			return nil, nil, false
 		}
@@ -57,15 +84,22 @@ func BuildCommand(input Command) (*model.Evidence, []model.Source, bool) {
 			part.End += offset
 			parts = append(parts, part)
 		}
-		text.WriteString(word.Text)
-		words[i] = word.Text
+		if !forceRedaction {
+			text.WriteString(word.Text)
+			words = append(words, word.Text)
+		}
+		offset += len(word.Text)
 	}
-	// The range limit applies across the whole command, not separately per word.
-	parts, ok := validateParts(text.String(), parts, len(input.Sources))
+	if !boundedInputs(parts, input.Sources, forceRedaction) {
+		return nil, nil, false
+	}
+	parts, ok := validateParts(textLen, parts, len(input.Sources))
 	if !ok {
 		return nil, nil, false
 	}
-	if config.RedactionEnabled {
+	if forceRedaction {
+		intervals = []sqlscan.Interval{{Start: 0, End: textLen}}
+	} else if config.RedactionEnabled {
 		redacted := cmdredact.Sensitive(words, config.RedactionValuePattern)
 		pos := 0
 		for i, word := range words {
@@ -75,16 +109,42 @@ func BuildCommand(input Command) (*model.Evidence, []model.Source, bool) {
 			pos += len(word) + 1
 		}
 	}
-	return build(text.String(), parts, input.Sources, intervals)
+	return build(text.String(), textLen, parts, input.Sources, intervals)
 }
 
-func validateParts(text string, input []Part, sourceCount int) ([]Part, bool) {
+func boundedInputs(parts []Part, sources []Source, forceRedaction bool) bool {
+	if len(parts) > maxEvidenceWork || len(sources) > maxEvidenceWork {
+		return false
+	}
+	remaining := maxEvidenceWork
+	if !forceRedaction {
+		for _, source := range sources {
+			if len(source.Name) > remaining {
+				return false
+			}
+			remaining -= len(source.Name)
+			if len(source.Value) > remaining {
+				return false
+			}
+			remaining -= len(source.Value)
+		}
+	}
+	for _, part := range parts {
+		if len(part.SecureMarks) > remaining {
+			return false
+		}
+		remaining -= len(part.SecureMarks)
+	}
+	return true
+}
+
+func validateParts(textLen int, input []Part, sourceCount int) ([]Part, bool) {
 	parts := append([]Part(nil), input...)
 	previous := 0
 	var count uint64
 	for i := range parts {
 		part := &parts[i]
-		if part.Start < previous || part.Start < 0 || part.End > len(text) || part.Start >= part.End || part.Source < Foreign || part.Source >= sourceCount {
+		if part.Start < previous || part.Start < 0 || part.End > textLen || part.Start >= part.End || part.Source < Foreign || part.Source >= sourceCount {
 			return nil, false
 		}
 		previous = part.End
@@ -99,19 +159,43 @@ func validateParts(text string, input []Part, sourceCount int) ([]Part, bool) {
 	return parts, true
 }
 
-func build(text string, parts []Part, sources []Source, sensitive []sqlscan.Interval) (*model.Evidence, []model.Source, bool) {
-	boundaries := []int{0, len(text)}
-	for _, part := range parts {
-		boundaries = append(boundaries, part.Start, part.End)
+// mergeSensitive uses the bounded text size instead of sorting dialect intervals.
+func mergeSensitive(textLen int, intervals []sqlscan.Interval) []sqlscan.Interval {
+	if len(intervals) == 0 || textLen == 0 {
+		return nil
 	}
-	for _, interval := range sensitive {
-		boundaries = append(boundaries, interval.Start, interval.End)
+	if textLen > maxEvidenceWork {
+		return []sqlscan.Interval{{Start: 0, End: textLen}}
 	}
-	sort.Ints(boundaries)
+	delta := make([]int, textLen+1)
+	for _, interval := range intervals {
+		if interval.Start < interval.End {
+			delta[interval.Start]++
+			delta[interval.End]--
+		}
+	}
+	var merged []sqlscan.Interval
+	depth, start := 0, 0
+	for i, change := range delta {
+		old := depth
+		depth += change
+		if old == 0 && depth > 0 {
+			start = i
+		} else if old > 0 && depth == 0 {
+			merged = append(merged, sqlscan.Interval{Start: start, End: i})
+		}
+	}
+	return merged
+}
+
+func build(text string, textLen int, parts []Part, sources []Source, sensitive []sqlscan.Interval) (*model.Evidence, []model.Source, bool) {
+	sensitive = mergeSensitive(textLen, sensitive)
 	sourceSensitive := make([]bool, len(sources))
 	sourceRedacted := make([]bool, len(sources))
 	for i, source := range sources {
-		if config.RedactionEnabled {
+		if textLen > maxEvidenceWork {
+			sourceSensitive[i] = true
+		} else if config.RedactionEnabled {
 			sourceSensitive[i] = source.Sensitive || (config.RedactionNamePattern != nil && config.RedactionNamePattern.MatchString(source.Name)) || (config.RedactionValuePattern != nil && config.RedactionValuePattern.MatchString(source.Value))
 		}
 	}
@@ -120,34 +204,43 @@ func build(text string, parts []Part, sources []Source, sensitive []sqlscan.Inte
 		redacted           bool
 		part               *Part
 	}
-	pieces := make([]piece, 0, len(boundaries))
-	partIndex := 0
-	for i := 1; i < len(boundaries); i++ {
-		start, end := boundaries[i-1], boundaries[i]
-		if start == end {
-			continue
-		}
+	var pieces []piece
+	partIndex, sensitiveIndex := 0, 0
+	for start := 0; start < textLen; {
 		for partIndex < len(parts) && parts[partIndex].End <= start {
 			partIndex++
 		}
-		p := piece{start: start, end: end, source: Foreign}
-		if partIndex < len(parts) && parts[partIndex].Start <= start && end <= parts[partIndex].End {
-			p.part = &parts[partIndex]
-			p.source = p.part.Source
-			p.redacted = p.source == Foreign || (config.RedactionEnabled && (p.part.Sensitive || sourceSensitive[p.source]))
+		for sensitiveIndex < len(sensitive) && sensitive[sensitiveIndex].End <= start {
+			sensitiveIndex++
 		}
-		if config.RedactionEnabled {
-			for _, interval := range sensitive {
-				if interval.Start <= start && end <= interval.End {
-					p.redacted = true
-					break
-				}
+		p := piece{start: start, end: textLen, source: Foreign}
+		if partIndex < len(parts) {
+			part := &parts[partIndex]
+			if start < part.Start {
+				p.end = min(p.end, part.Start)
+			} else {
+				p.end = min(p.end, part.End)
+				p.part, p.source = part, part.Source
+				p.redacted = p.source == Foreign || (config.RedactionEnabled && (part.Sensitive || sourceSensitive[p.source]))
+			}
+		}
+		if sensitiveIndex < len(sensitive) {
+			interval := sensitive[sensitiveIndex]
+			if start < interval.Start {
+				p.end = min(p.end, interval.Start)
+			} else {
+				p.end = min(p.end, interval.End)
+				p.redacted = true
 			}
 		}
 		if p.part != nil && p.source >= 0 && p.redacted {
 			sourceRedacted[p.source] = true
 		}
+		if len(pieces) == maxEvidenceWork {
+			return nil, nil, false
+		}
 		pieces = append(pieces, p)
+		start = p.end
 	}
 	indexes := make([]int, len(sources))
 	for i := range indexes {
@@ -155,8 +248,35 @@ func build(text string, parts []Part, sources []Source, sensitive []sqlscan.Inte
 	}
 	var outputSources []model.Source
 	var outputParts []model.ValuePart
+	remaining := maxEvidenceWork
+	maskLimit, sourceMaskLimit := maxEvidenceWork, maxEvidenceWork
+	if textLen > maxEvidenceWork {
+		if len(pieces) > 0 {
+			maskLimit /= len(pieces)
+		}
+		if len(sources) > 0 {
+			sourceMaskLimit /= 2 * len(sources)
+		}
+	}
 	for _, p := range pieces {
-		value := text[p.start:p.end]
+		length := p.end - p.start
+		boundedLength := min(length, maskLimit)
+		marks := 0
+		if p.part != nil {
+			marks = len(p.part.SecureMarks)
+		}
+		outputLength := boundedLength
+		if p.redacted {
+			outputLength = maskLength(boundedLength, config.TruncationMaxValue)
+		}
+		if outputLength > remaining || marks > remaining-outputLength {
+			return nil, nil, false
+		}
+		remaining -= outputLength + marks
+		var value string
+		if !p.redacted {
+			value = text[p.start:p.end]
+		}
 		var output model.ValuePart
 		if p.part != nil && p.source >= 0 {
 			if indexes[p.source] < 0 {
@@ -165,25 +285,32 @@ func build(text string, parts []Part, sources []Source, sensitive []sqlscan.Inte
 				if sourceSensitive[p.source] || sourceRedacted[p.source] {
 					name := s.Name
 					if sourceSensitive[p.source] {
-						name, _ = truncation.String(mask(len(name)), config.TruncationMaxValue)
+						name, _ = truncation.String(mask(min(len(name), sourceMaskLimit)), config.TruncationMaxValue)
 					}
-					outputSources = append(outputSources, model.NewSourceRedactedString(s.Origin, name, mask(len(s.Value))))
+					source := model.NewSourceRedactedString(s.Origin, name, mask(min(len(s.Value), sourceMaskLimit)))
+					if len(s.Value) > sourceMaskLimit {
+						source.Truncated = model.TruncatedSideRight
+					}
+					outputSources = append(outputSources, source)
 				} else {
 					outputSources = append(outputSources, model.NewSourceString(s.Origin, s.Name, s.Value))
 				}
 			}
 			if p.redacted {
-				output = model.NewValuePartTaintedRedactedString(mask(len(value)), indexes[p.source], p.part.SecureMarks)
+				output = model.NewValuePartTaintedRedactedString(mask(boundedLength), indexes[p.source], p.part.SecureMarks)
 			} else {
 				output = model.NewValuePartTaintedString(value, indexes[p.source], p.part.SecureMarks)
 			}
 		} else if p.redacted {
-			output = model.NewValuePartRedactedString(mask(len(value)))
+			output = model.NewValuePartRedactedString(mask(boundedLength))
 			if p.part != nil {
 				output.SecureMarks = p.part.SecureMarks
 			}
 		} else {
 			output = model.NewValuePartString(value)
+		}
+		if length > boundedLength {
+			output.Truncated = model.TruncatedSideRight
 		}
 		outputParts = append(outputParts, output)
 	}

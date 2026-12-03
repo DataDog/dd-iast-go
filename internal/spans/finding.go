@@ -59,6 +59,12 @@ func (a *Annotation) CancelFinding(hash int32) {
 func (a *Annotation) CommitFinding(hash int32, vuln model.Vulnerability, sources []model.Source) bool {
 	a.Lock()
 	defer a.Unlock()
+	return a.CommitFindingLocked(hash, vuln, sources)
+}
+
+// CommitFindingLocked requires the annotation write lock.
+// +checklocks:a.RWMutex
+func (a *Annotation) CommitFindingLocked(hash int32, vuln model.Vulnerability, sources []model.Source) bool {
 	if !a.removeReservation(hash) {
 		return false
 	}
