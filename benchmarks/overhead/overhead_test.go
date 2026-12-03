@@ -30,6 +30,72 @@ var (
 	desResult  any
 )
 
+var loweringString string
+var loweringBytes []byte
+var loweringRunes []rune
+var loweringCapacity int
+
+//go:noinline
+func concat(a, b string) { loweringString = a + b }
+
+//go:noinline
+func concatBytes(a, b string) { loweringBytes = []byte(a + b) }
+
+//go:noinline
+func byteString(a []byte) { loweringString = string(a) }
+
+//go:noinline
+func stringBytes(a string) { loweringBytes = []byte(a) }
+
+//go:noinline
+func stringRunes(a string) { loweringRunes = []rune(a) }
+
+//go:noinline
+func runeString(a []rune) { loweringString = string(a) }
+
+//go:noinline
+func grow(a []byte) { loweringBytes = append(a, 1) }
+
+//go:noinline
+func growBuffer(a []byte) {
+	for i := 0; i < 2; i++ {
+		a = append(a, 1)
+	}
+	loweringCapacity = cap(a)
+	loweringBytes = a
+}
+
+func BenchmarkRuntimeLowerings(b *testing.B) {
+	data := make([]byte, 64)
+	runes := make([]rune, 64)
+	for i := range data {
+		data[i], runes[i] = 'a', 'a'
+	}
+	s := string(data)
+	operations := []struct {
+		name string
+		fn   func()
+	}{
+		{"concat", func() { concat(s, s) }},
+		{"concatbytes", func() { concatBytes(s, s) }},
+		{"bytestostring", func() { byteString(data) }},
+		{"stringtobytes", func() { stringBytes(s) }},
+		{"stringtorunes", func() { stringRunes(s) }},
+		{"runestostring", func() { runeString(runes) }},
+		{"grow", func() { grow(data[:64:64]) }},
+		{"growbuf", func() { growBuffer(data[:2:2]) }},
+	}
+	for _, op := range operations {
+		b.Run(op.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				op.fn()
+			}
+		})
+	}
+	resultInt.Store(int64(loweringCapacity))
+}
+
 func BenchmarkHealth(b *testing.B) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok"))

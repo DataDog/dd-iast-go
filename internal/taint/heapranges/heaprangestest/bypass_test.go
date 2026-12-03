@@ -35,6 +35,10 @@ func TestBypassToken(t *testing.T) {
 	if output, err := initCommand(context.Background(), program).CombinedOutput(); err != nil {
 		t.Fatalf("lowering program: %v: %s", err, output)
 	}
+	// The race build does not emit growsliceBuf.
+	if settings["-race"] == "true" {
+		return
+	}
 	cmd := toolCommand(context.Background(), "go", "tool", "objdump", "-s", "^main.growBuffer$", program)
 	output, err := cmd.CombinedOutput()
 	if err != nil || !strings.Contains(string(output), "runtime.growsliceBuf") {

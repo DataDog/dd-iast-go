@@ -15,6 +15,24 @@ import (
 //go:linkname testHookWord
 func testHookWord(uint64, bool) uint64
 
+//go:linkname testSetHookOwner
+func testSetHookOwner(uint64)
+
+//go:linkname testOnStack
+func testOnStack(ddheapunsafe.Pointer) bool
+
+//go:linkname testUnsafeContext
+func testUnsafeContext(string, []rune, uint32) bool
+
+//go:linkname testSetRuneLength
+func testSetRuneLength(bool)
+
+//go:linkname testCleanStackGrow
+func testCleanStackGrow() bool
+
+//go:linkname testStackConcat
+func testStackConcat() bool
+
 //go:linkname testHookCounts
 func testHookCounts(bool, uint32) uint64
 
@@ -394,6 +412,12 @@ var _ = func() bool {
 	initEpoch()
 	runtimeReadMemoryCounters = readMemoryCounters
 	ddheapknobs.HookWord = testHookWord
+	ddheapknobs.SetHookOwner = testSetHookOwner
+	ddheapknobs.OnStack = testOnStack
+	ddheapknobs.StackConcat = testStackConcat
+	ddheapknobs.CleanStackGrow = testCleanStackGrow
+	ddheapknobs.SetRuneLength = testSetRuneLength
+	ddheapknobs.UnsafeContext = testUnsafeContext
 	ddheapknobs.HookCounts = testHookCounts
 	ddheapknobs.HookReady = testHookReady
 	ddheapknobs.CheckEpoch = testEpoch
