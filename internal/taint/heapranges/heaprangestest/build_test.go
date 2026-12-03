@@ -127,6 +127,9 @@ func nestedProgram(t *testing.T, name, failure string) string {
 		cmd := toolCommand(context.Background(), strings.TrimSpace(string(output)), args...)
 		// All the builds share 1 cache: it is new for each test process, and each tool puts its rules in the cache key.
 		cache := filepath.Join(binaryDir, "build-cache")
+		if name == "initprog" && os.Getenv("DD_IAST_TEST_GOCOVERDIR") != "" {
+			cache = filepath.Join(binaryDir, "build-cache-covered")
+		}
 		if err := os.MkdirAll(cache, 0o750); err != nil {
 			entry.err = err
 			return
