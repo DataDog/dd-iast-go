@@ -21,11 +21,137 @@ func ddiastHookReady(hook uint64) bool {
 		gp.ddiastOwner &^= uint64(255) << 56
 		return false
 	}
+	return ddiastSafeContext(gp)
+}
+
+//go:nosplit
+func ddiastSafeContext(gp *g) bool {
 	mp := gp.m
 	return gp == mp.curg && mp.locks == 0 && mp.mallocing == 0 && mp.p != 0 && mp.dying == 0
 }
 
-func ddiastHookOwner() uint64 { return 0 }
+func ddiastHookOwner() uint64 { return ddiastTestOwner.Load() }
+
+var ddiastTestOwner ddheapatomic.Uint64
+var ddiastTestRuneLength ddheapatomic.Uint32
+
+//go:linkname ddiastTestSetRuneLength github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSetRuneLength
+func ddiastTestSetRuneLength(enabled bool) {
+	if enabled {
+		ddiastTestRuneLength.Store(1)
+	} else {
+		ddiastTestRuneLength.Store(0)
+	}
+}
+
+//go:linkname ddiastTestSetOwner github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSetHookOwner
+func ddiastTestSetOwner(owner uint64) { ddiastTestOwner.Store(owner) }
+
+//go:linkname ddiastTestOnStack github.com/DataDog/dd-iast-go/internal/taint/heapranges.testOnStack
+func ddiastTestOnStack(p ddheapunsafe.Pointer) bool {
+	gp := getg()
+	return uintptr(p) >= gp.stack.lo && uintptr(p) < gp.stack.hi
+}
+
+//go:linkname ddiastTestUnsafeContext github.com/DataDog/dd-iast-go/internal/taint/heapranges.testUnsafeContext
+func ddiastTestUnsafeContext(s string, a []rune, mode uint32) bool {
+	if mode == 1 {
+		ok := false
+		systemstack(func() { ok = ddiastTestUnsafeLowerings(s, a) })
+		return ok
+	}
+	if mode == 2 {
+		mp := getg().m
+		return mp.gsignal != nil && !ddiastSafeContext(mp.gsignal)
+	}
+	if mode == 3 {
+		var mu mutex
+		lock(&mu)
+		ok := ddiastTestUnsafeLowerings(s, a)
+		unlock(&mu)
+		return ok
+	}
+	if mode == 4 {
+		mp := acquirem()
+		old := mp.mallocing
+		mp.mallocing = 1
+		ok := ddiastTestUnsafeLowerings(s, a)
+		mp.mallocing = old
+		releasem(mp)
+		return ok
+	}
+	return false
+}
+
+//go:noinline
+func ddiastTestUnsafeLowerings(s string, a []rune) bool {
+	var buf tmpBuf
+	b := stringtoslicebyte(&buf, s)
+	if len(b) != len(s) || ddiastAny(ddheapunsafe.Pointer(ddheapunsafe.SliceData(b)), uintptr(len(b))) {
+		return false
+	}
+	for i := range b {
+		if b[i] != s[i] {
+			return false
+		}
+	}
+	text := slicebytetostring(&buf, ddheapunsafe.StringData(s), len(s))
+	if text != s || ddiastAny(ddheapunsafe.Pointer(ddheapunsafe.StringData(text)), uintptr(len(text))) {
+		return false
+	}
+	parts := [2]string{s, "!"}
+	text = concatstrings(&buf, parts[:])
+	if len(text) != len(s)+1 || text[len(s)] != '!' || ddiastAny(ddheapunsafe.Pointer(ddheapunsafe.StringData(text)), uintptr(len(text))) {
+		return false
+	}
+	b = concatbytes(&buf, parts[:])
+	if len(b) != len(s)+1 || b[len(s)] != '!' || ddiastAny(ddheapunsafe.Pointer(ddheapunsafe.SliceData(b)), uintptr(len(b))) {
+		return false
+	}
+	var runebuf [tmpStringBufSize]rune
+	runes := stringtoslicerune(&runebuf, s)
+	if len(runes) != len(s) || ddiastAny(ddheapunsafe.Pointer(ddheapunsafe.SliceData(runes)), uintptr(len(runes))*4) {
+		return false
+	}
+	text = slicerunetostring(&buf, a)
+	if text != s || ddiastAny(ddheapunsafe.Pointer(ddheapunsafe.StringData(text)), uintptr(len(text))) {
+		return false
+	}
+	var value any = byte(0)
+	et := (*eface)(ddheapunsafe.Pointer(&value))._type
+	grown := growsliceBuf(ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), len(s)+1, len(s), 1, et, ddheapunsafe.Pointer(&buf[0]), len(buf))
+	if grown.len != len(s)+1 || ddiastAny(grown.array, uintptr(len(s))) {
+		return false
+	}
+	for i := range s {
+		if *(*byte)(ddheapunsafe.Add(grown.array, i)) != s[i] {
+			return false
+		}
+	}
+	return true
+}
+
+//go:linkname ddiastTestCleanStackGrow github.com/DataDog/dd-iast-go/internal/taint/heapranges.testCleanStackGrow
+//go:noinline
+func ddiastTestCleanStackGrow() bool {
+	buf := [32]byte{}
+	var value any = byte(0)
+	et := (*eface)(ddheapunsafe.Pointer(&value))._type
+	r := growsliceBuf(nil, 1, 0, 1, et, ddheapunsafe.Pointer(&buf[0]), len(buf))
+	return ddiastTestOnStack(r.array)
+}
+
+//go:linkname ddiastTestStackConcat github.com/DataDog/dd-iast-go/internal/taint/heapranges.testStackConcat
+//go:noinline
+func ddiastTestStackConcat() bool {
+	buf := [4]byte{'t', 'e', 's', 't'}
+	if !ddiastTestOnStack(ddheapunsafe.Pointer(&buf[0])) {
+		return false
+	}
+	s := ddheapunsafe.String((*byte)(noescape(ddheapunsafe.Pointer(&buf[0]))), len(buf))
+	r := ddiastHeapConcatstrings([]string{s})
+	return !ddiastTestOnStack(ddheapunsafe.Pointer(ddheapunsafe.StringData(r))) && r == "test"
+}
 
 var ddiastHookCounts [8]ddheapatomic.Uint64
 var ddiastHookCountEnabled ddheapatomic.Uint32
@@ -112,11 +238,33 @@ func ddiastTaintedGrow(p ddheapunsafe.Pointer, newLen, num int, et *_type) bool 
 }
 
 //go:noinline
+func ddiastHeapCopy(dst, src ddheapunsafe.Pointer, n uintptr, kind uint8) {
+	ddiastCountHook(8)
+	var work ddiastCopyWork
+	ddiastCopy(dst, src, n, kind, ddiastHookOwner(), ddheapunsafe.Pointer(&work))
+	KeepAlive(dst)
+	KeepAlive(src)
+}
+
+//go:noinline
+func ddiastHeapCopyStrings(dst ddheapunsafe.Pointer, a []string, kind uint8) {
+	var offset uintptr
+	for _, s := range a {
+		n := uintptr(len(s))
+		if ddiastTaintedString(s) {
+			ddiastHeapCopy(ddheapunsafe.Add(dst, offset), ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), n, kind)
+		}
+		offset += n
+	}
+}
+
+//go:noinline
 func ddiastHeapConcatstrings(a []string) string {
 	ddiastCountHook(1)
 	gp := getg()
 	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 1<<56
 	r := concatstrings(nil, a)
+	ddiastHeapCopyStrings(ddheapunsafe.Pointer(ddheapunsafe.StringData(r)), a, 0)
 	return *(*string)(noescape(ddheapunsafe.Pointer(&r)))
 }
 
@@ -126,6 +274,7 @@ func ddiastHeapConcatbytes(a []string) []byte {
 	gp := getg()
 	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 2<<56
 	r := concatbytes(nil, a)
+	ddiastHeapCopyStrings(ddheapunsafe.Pointer(ddheapunsafe.SliceData(r)), a, 2)
 	return *(*[]byte)(noescape(ddheapunsafe.Pointer(&r)))
 }
 
@@ -135,6 +284,7 @@ func ddiastHeapSlicebytetostring(ptr *byte, n int) string {
 	gp := getg()
 	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 3<<56
 	r := slicebytetostring(nil, ptr, n)
+	ddiastHeapCopy(ddheapunsafe.Pointer(ddheapunsafe.StringData(r)), ddheapunsafe.Pointer(ptr), uintptr(n), 0)
 	return *(*string)(noescape(ddheapunsafe.Pointer(&r)))
 }
 
@@ -144,6 +294,7 @@ func ddiastHeapStringtoslicebyte(s string) []byte {
 	gp := getg()
 	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 4<<56
 	r := stringtoslicebyte(nil, s)
+	ddiastHeapCopy(ddheapunsafe.Pointer(ddheapunsafe.SliceData(r)), ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), uintptr(len(s)), 2)
 	return *(*[]byte)(noescape(ddheapunsafe.Pointer(&r)))
 }
 
@@ -153,6 +304,7 @@ func ddiastHeapStringtoslicerune(s string) []rune {
 	gp := getg()
 	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 5<<56
 	r := stringtoslicerune(nil, s)
+	ddiastMapRunes(ddheapunsafe.Pointer(ddheapunsafe.SliceData(r)), uintptr(len(r))*4, ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), uintptr(len(s)), s, nil, true)
 	return *(*[]rune)(noescape(ddheapunsafe.Pointer(&r)))
 }
 
@@ -162,6 +314,7 @@ func ddiastHeapSlicerunetostring(a []rune) string {
 	gp := getg()
 	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 6<<56
 	r := slicerunetostring(nil, a)
+	ddiastMapRunes(ddheapunsafe.Pointer(ddheapunsafe.StringData(r)), uintptr(len(r)), ddheapunsafe.Pointer(ddheapunsafe.SliceData(a)), uintptr(len(a))*4, "", a, false)
 	return *(*string)(noescape(ddheapunsafe.Pointer(&r)))
 }
 
@@ -171,7 +324,119 @@ func ddiastHeapGrowslice(p ddheapunsafe.Pointer, newLen, oldCap, num int, et *_t
 	gp := getg()
 	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 7<<56
 	r := growslice(p, newLen, oldCap, num, et)
+	ddiastHeapCopy(r.array, p, uintptr(newLen-num)*et.Size_, 2)
 	return *(*slice)(noescape(ddheapunsafe.Pointer(&r)))
+}
+
+type ddiastRuneWork struct {
+	mapWork  ddiastMapWork
+	segments [131]ddiastMapSegment
+}
+
+//go:noinline
+func ddiastMapRunes(dst ddheapunsafe.Pointer, dstLen uintptr, src ddheapunsafe.Pointer, srcLen uintptr, s string, a []rune, decode bool) {
+	if dstLen == 0 || dstLen > uintptr(^uint32(0)) || srcLen > uintptr(^uint32(0)) {
+		return
+	}
+	span, offset, index := ddiastClassify(dst, dstLen)
+	if span == nil {
+		return
+	}
+	var work ddiastRuneWork
+	var inputs [1]ddiastMapInput
+	inputs[0] = ddiastMapInput{p: src, n: srcLen}
+	var sources [4]ddiastMapSource
+	mp, processor := ddiastEnter()
+	knobs := ddiastTestKnobs.Load()
+	if mp == nil {
+		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+		return
+	}
+	ddiastMapInputs(inputs[:], &sources, (*ddiastMapWork)(noescape(ddheapunsafe.Pointer(&work.mapWork))))
+	ddiastLeave(mp, processor)
+	segments := ddiastRuneSegments(&work.segments, &sources[0], dstLen, srcLen, s, a, decode)
+	mp, processor = ddiastEnter()
+	if mp == nil {
+		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+		return
+	}
+	kind := uint8(0)
+	if decode {
+		kind = 2
+	}
+	ddiastMapPublish(dst, dstLen, inputs[:], segments, kind, ddiastHookOwner(), &work.mapWork, &sources, span, offset, index, knobs, processor)
+	ddiastLeave(mp, processor)
+	KeepAlive(src)
+	KeepAlive(dst)
+}
+
+func ddiastUTF8Width(s string) uintptr {
+	for i := range s {
+		if i != 0 {
+			return uintptr(i)
+		}
+	}
+	return uintptr(len(s))
+}
+
+func ddiastRuneSegments(out *[131]ddiastMapSegment, source *ddiastMapSource, dstLen, srcLen uintptr, s string, a []rune, decode bool) []ddiastMapSegment {
+	fallback := func(flags uint8) []ddiastMapSegment {
+		out[0] = ddiastMapSegment{dstLen: uint32(dstLen), srcLen: uint32(srcLen), flags: flags}
+		return out[:1]
+	}
+	if source.bad {
+		return fallback(0)
+	}
+	var srcPos, dstPos uintptr
+	var cursor, count uint32
+	var previous uint64
+	var started bool
+	var temp [4]byte
+	changeLength := !decode && ddiastTestRuneLength.Load() != 0
+	for srcPos < srcLen {
+		var srcNext, dstNext uintptr
+		if decode {
+			srcNext = srcPos + 1
+			if s[srcPos] >= 0x80 {
+				srcNext = srcPos + ddiastUTF8Width(s[srcPos:])
+			}
+			dstNext = dstPos + 4
+		} else {
+			srcNext = srcPos + 4
+			dstNext = dstPos + uintptr(encoderune(temp[:], a[srcPos/4]))
+			if changeLength {
+				dstNext++
+				changeLength = false
+			}
+		}
+		if srcNext > srcLen || dstNext > dstLen {
+			return fallback(2 | 4)
+		}
+		lo, hi := uint64(source.offset)+uint64(srcPos), uint64(source.offset)+uint64(srcNext)
+		for cursor < source.count && uint64(source.items[cursor].offset)+uint64(source.items[cursor].length) <= lo {
+			cursor++
+		}
+		var mask uint64
+		for i := cursor; i < source.count && uint64(source.items[i].offset) < hi; i++ {
+			mask |= uint64(1) << i
+		}
+		if !started || mask != previous {
+			if count == uint32(len(out)) {
+				return fallback(2 | 4)
+			}
+			out[count] = ddiastMapSegment{dstOff: uint32(dstPos), srcOff: uint32(srcPos)}
+			count++
+			previous, started = mask, true
+		}
+		seg := &out[count-1]
+		seg.srcLen = uint32(srcNext) - seg.srcOff
+		seg.dstLen = uint32(dstNext) - seg.dstOff
+		srcPos, dstPos = srcNext, dstNext
+	}
+	if dstPos != dstLen || count == 0 {
+		return fallback(2 | 4)
+	}
+	return out[:count]
 }
 
 var (
@@ -191,37 +456,6 @@ var (
 )
 
 var (
-	_ func(ddheapunsafe.Pointer) ddheapunsafe.Pointer = noescape
-	_ func() *m                                       = acquirem
-	_ func(*m)                                        = releasem
-	_ func(puintptr) *p                               = puintptr.ptr
-	_ func(any)                                       = KeepAlive
-	_ func() int64                                    = nanotime
-	_ func(uint32)                                    = procyield
-	_ func()                                          = osyield
-	_ func(uintptr) *mspan                            = spanOf
-	_ func(uint32) stack                              = stackalloc
-	_ func(stack)                                     = stackfree
-	_ func(func())                                    = systemstack
-	_ func(ddheapunsafe.Pointer, uintptr, bool) bool  = freegc
-	_ func(*mSpanStateBox) mSpanState                 = (*mSpanStateBox).get
-	_ mSpanState                                      = mSpanInUse
-	_ mSpanState                                      = mSpanManual
-	_ uintptr                                         = pageSize
-	_ func(*mspan) *gcBits                            = func(s *mspan) *gcBits { return s.gcmarkBits }
-	_ func(*mspan) int                                = (*mspan).countAlloc
-	_ func(*mspan, uintptr) bool                      = (*mspan).isFree
-	_ func(*mcache, spanClass, uintptr)               = (*mcache).addReusableNoscan
-	_ string                                          = GOOS
-	_ bool                                            = runtimeFreegcEnabled
-	_ bool                                            = asanenabled
-	_ bool                                            = msanenabled
-	_ [ddheapgc.MaxObjsPerSpan - 1024]byte
-	_ [1024 - ddheapgc.MaxObjsPerSpan]byte
-)
-
-var (
-	_ func(uintptr, uintptr) (uintptr, bool)                                             = ddheapmath.MulUintptr
 	_ func(*tmpBuf, []string) string                                                     = concatstrings
 	_ func(*tmpBuf, []string) []byte                                                     = concatbytes
 	_ func(*tmpBuf, *byte, int) string                                                   = slicebytetostring
@@ -230,6 +464,42 @@ var (
 	_ func(*tmpBuf, []rune) string                                                       = slicerunetostring
 	_ func(ddheapunsafe.Pointer, int, int, int, *_type) slice                            = growslice
 	_ func(ddheapunsafe.Pointer, int, int, int, *_type, ddheapunsafe.Pointer, int) slice = growsliceBuf
+	_ func(ddheapunsafe.Pointer) ddheapunsafe.Pointer                                    = noescape
+	_ func() *m                                                                          = acquirem
+	_ func(*m)                                                                           = releasem
+	_ func(puintptr) *p                                                                  = puintptr.ptr
+	_ func(any)                                                                          = KeepAlive
+	_ func() int64                                                                       = nanotime
+	_ func(uint32)                                                                       = procyield
+	_ func()                                                                             = osyield
+	_ func(uintptr) *mspan                                                               = spanOf
+	_ func(uint32) stack                                                                 = stackalloc
+	_ func(stack)                                                                        = stackfree
+	_ func(func())                                                                       = systemstack
+	_ func(ddheapunsafe.Pointer, uintptr, bool) bool                                     = freegc
+	_ func(*mSpanStateBox) mSpanState                                                    = (*mSpanStateBox).get
+	_ mSpanState                                                                         = mSpanInUse
+	_ mSpanState                                                                         = mSpanManual
+	_ uintptr                                                                            = pageSize
+	_ func(*mspan) *gcBits                                                               = func(s *mspan) *gcBits { return s.gcmarkBits }
+	_ func(*mspan) int                                                                   = (*mspan).countAlloc
+	_ func(*mspan, uintptr) bool                                                         = (*mspan).isFree
+	_ func(*mcache, spanClass, uintptr)                                                  = (*mcache).addReusableNoscan
+	_ string                                                                             = GOOS
+	_ bool                                                                               = runtimeFreegcEnabled
+	_ bool                                                                               = asanenabled
+	_ bool                                                                               = msanenabled
+	_ [ddheapgc.MaxObjsPerSpan - 1024]byte
+	_ [1024 - ddheapgc.MaxObjsPerSpan]byte
+)
+
+var (
+	_ func(uintptr, uintptr) (uintptr, bool) = ddheapmath.MulUintptr
+	_ *mutex
+	_ *eface
+	_ func(*mutex)           = lock
+	_ func(*mutex)           = unlock
+	_ func([]byte, rune) int = encoderune
 )
 
 const (
@@ -2399,13 +2669,21 @@ func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInp
 		return false
 	}
 	work := (*ddiastMapWork)(scratch)
-	destination := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.destination[0]))
-	mapped := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.mapped[0]))
-	output := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.output[0]))
 	var sources [4]ddiastMapSource
 	if len(srcs) <= 4 {
 		ddiastMapInputs(srcs, &sources, work)
 	}
+	result := ddiastMapPublish(dst, dstLen, srcs, segs, requestedKind, self, work, &sources, span, offset, index, knobs, processor)
+	ddiastLeave(mp, processor)
+	KeepAlive(dst)
+	KeepAlive(srcs)
+	return result
+}
+
+func ddiastMapPublish(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInput, segs []ddiastMapSegment, requestedKind uint8, self uint64, work *ddiastMapWork, sources *[4]ddiastMapSource, span *mspan, offset uintptr, index, knobs, processor uint32) bool {
+	destination := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.destination[0]))
+	mapped := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.mapped[0]))
+	output := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.output[0]))
 	usable := ddiastCopyUsable(self)
 	var result bool
 	for attempt := 0; attempt < 4; attempt++ {
@@ -2438,7 +2716,7 @@ func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInp
 				kind = 2
 			}
 		}
-		count := ddiastMapSegments(dst, dstLen, srcs, segs, &sources, work, &budget, kind, self, usable, knobs)
+		count := ddiastMapSegments(dst, dstLen, srcs, segs, sources, work, &budget, kind, self, usable, knobs)
 		ctx := ddiastCopyContext{out: output, source: mapped, sources: count, start: uint32(offset), end: uint32(offset + dstLen),
 			extent: uint32(span.elemsize), kind: kind, wasKind: oldKind, base: uintptr(dst) - offset, self: self, budget: &budget, cache: (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.cache[0])), knobs: knobs, usable: usable, sourceReady: true}
 		ddiastCopyPrepare(destination, oldCount, &ctx)
@@ -2475,9 +2753,6 @@ func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInp
 			ddiastPoisonAndRetire(span, index, processor, knobs)
 		}
 	}
-	ddiastLeave(mp, processor)
-	KeepAlive(dst)
-	KeepAlive(srcs)
 	return result
 }
 
