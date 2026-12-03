@@ -6,6 +6,7 @@
 package otelc_test
 
 import (
+	"context"
 	"crypto/md5" //nolint:gosec // This test checks weak hash findings.
 	"fmt"
 	"net/http"
@@ -25,6 +26,60 @@ import (
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 	"github.com/go-chi/chi/v5"
 )
+
+func TestChiInsideTracedHTTPReusesOwner(t *testing.T) {
+	if !build.Instrumented() {
+		t.Skip("instrumentation required")
+	}
+	if os.Getenv("OWNER_NESTED_CHILD") == "" {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestChiInsideTracedHTTPReusesOwner$") //nolint:gosec // The executable is the test binary.
+		cmd.Env = append(os.Environ(), "OWNER_NESTED_CHILD=1", "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("child: %v\n%s", err, out)
+		}
+		return
+	}
+	mock := mocktracer.Start()
+	defer mock.Stop()
+	type key struct{}
+	result := make(chan bool, 2)
+	router := chi.NewRouter()
+	router.Use(chitrace.Middleware())
+	router.Get("/", func(_ http.ResponseWriter, r *http.Request) {
+		value, _ := r.Context().Value(key{}).(string)
+		result <- taint.IsTaintedString(r.Context(), value)
+	})
+	outer := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		value := strings.Clone("nested-input")
+		if !taint.TaintString(r.Context(), value, taint.OriginHTTPRequestQuery, "value") {
+			result <- false
+			return
+		}
+		router.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), key{}, value)))
+		if !taint.IsTaintedString(r.Context(), value) {
+			result <- false
+		}
+	})
+	server := httptest.NewServer(httptrace.WrapHandler(outer, "test", "test"))
+	defer server.Close()
+	response, err := http.Get(server.URL) //nolint:noctx // The test uses a local server.
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := response.Body.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if !<-result {
+		t.Fatal("nested chi handler did not reuse the HTTP owner")
+	}
+	select {
+	case ok := <-result:
+		if !ok {
+			t.Fatal("chi finish closed the HTTP owner")
+		}
+	default:
+	}
+}
 
 func TestSampledOutRequestsUseNoSlot(t *testing.T) {
 	if !build.Instrumented() {
