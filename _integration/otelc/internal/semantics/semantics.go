@@ -28,7 +28,7 @@ func convertBytes(s string) []byte { return []byte(s) }
 
 func bounds(s string) (message any) {
 	defer func() { message = recover() }()
-	result = s[:1000]
+	result = s[:1e3]
 	return nil
 }
 

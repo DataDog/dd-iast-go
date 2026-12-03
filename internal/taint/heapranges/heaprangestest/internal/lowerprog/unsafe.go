@@ -59,6 +59,8 @@ func checkUnsafe(name string) {
 		mode = 3
 	case "mallocgc":
 		mode = 4
+	case "mallocing-only":
+		mode = 5
 	default:
 		os.Exit(3)
 	}

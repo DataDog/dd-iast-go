@@ -109,6 +109,10 @@ func TestLoweringAllocationsMatchUnwoven(t *testing.T) {
 	if (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
 		t.Skip("unsupported platform")
 	}
+	settings := buildSettings()
+	if settings["-asan"] == "true" || settings["-msan"] == "true" {
+		t.Skip("unsupported sanitizer")
+	}
 	t.Setenv("DD_IAST_ENABLED", "true")
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "67108864")

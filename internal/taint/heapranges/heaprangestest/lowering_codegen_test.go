@@ -71,6 +71,66 @@ func checkLoweringFrames(plain, woven map[string]assemblyFunction) error {
 	return nil
 }
 
+func checkGateSequence(fn assemblyFunction, arch string) error {
+	gate, start := -1, -1
+	for i, line := range fn.lines {
+		if strings.Contains(line, "runtime.ddiastHookReady(SB)") {
+			return fmt.Errorf("readiness is not inlined")
+		}
+		if strings.Contains(line, "\tPCDATA\t$0, $-2") && gate < 0 {
+			start = i
+		}
+		if strings.Contains(line, "runtime.ddiastHeapGate(SB)") {
+			if gate >= 0 {
+				return fmt.Errorf("gate referenced twice")
+			}
+			gate = i
+		}
+	}
+	if gate < 0 || start < 0 {
+		return fmt.Errorf("missing gate or entry marker")
+	}
+	for _, line := range fn.lines[:gate] {
+		if strings.Contains(line, "\tCALL\t") || strings.Contains(line, "\tBL\t") {
+			return fmt.Errorf("call before gate: %s", line)
+		}
+	}
+	store := regexp.MustCompile(`\tMOV[QD]\t(?:[A-Z][A-Z0-9]*), runtime\.[^,]+\((?:SP|FP)\)$`)
+	for _, line := range fn.lines[start:gate] {
+		if strings.Contains(line, "\tPCDATA\t") || strings.HasSuffix(line, "\tNOP") || store.MatchString(line) {
+			continue
+		}
+		return fmt.Errorf("unexpected instruction before gate: %s", line)
+	}
+	var patterns []*regexp.Regexp
+	switch arch {
+	case "amd64":
+		patterns = []*regexp.Regexp{regexp.MustCompile(`\tMOVL\truntime\.ddiastHeapGate\(SB\), ([A-Z0-9]+)$`), regexp.MustCompile(`\tCMPL\t([A-Z0-9]+), \$1$`), regexp.MustCompile(`\tJNE\t`)}
+	case "arm64":
+		patterns = []*regexp.Regexp{regexp.MustCompile(`\tMOVD\t\$runtime\.ddiastHeapGate\(SB\), (R[0-9]+)$`), regexp.MustCompile(`\tLDARW\t\((R[0-9]+)\), (R[0-9]+)$`), regexp.MustCompile(`\tCMPW\t\$1, (R[0-9]+)$`), regexp.MustCompile(`\tBNE\t`)}
+	default:
+		return fmt.Errorf("unsupported architecture: %s", arch)
+	}
+	if gate+len(patterns) > len(fn.lines) {
+		return fmt.Errorf("incomplete gate sequence")
+	}
+	var reg string
+	for i, pattern := range patterns {
+		match := pattern.FindStringSubmatch(fn.lines[gate+i])
+		if match == nil {
+			return fmt.Errorf("invalid gate sequence: %s", fn.lines[gate+i])
+		}
+		for _, got := range match[1:] {
+			if reg == "" {
+				reg = got
+			} else if got != reg {
+				return fmt.Errorf("gate register mismatch: %s", fn.lines[gate+i])
+			}
+		}
+	}
+	return nil
+}
+
 func checkLoweringAssembly(functions map[string]assemblyFunction, arch string) error {
 	for _, name := range loweringNames {
 		name = "runtime." + name
@@ -78,37 +138,8 @@ func checkLoweringAssembly(functions map[string]assemblyFunction, arch string) e
 		if !ok {
 			return fmt.Errorf("missing %s", name)
 		}
-		gate, branch, loads := -1, -1, 0
-		for i, line := range fn.lines {
-			if strings.Contains(line, "runtime.ddiastHookReady(SB)") {
-				return fmt.Errorf("%s does not inline readiness", name)
-			}
-			if strings.Contains(line, "runtime.ddiastHeapGate(SB)") {
-				if gate >= 0 {
-					return fmt.Errorf("%s references the gate twice", name)
-				}
-				gate = i
-				if arch == "amd64" && strings.Contains(line, "\tMOVL\t") {
-					loads++
-				}
-				continue
-			}
-			if gate >= 0 && branch < 0 {
-				if arch == "arm64" && strings.Contains(line, "\tLDARW\t") {
-					loads++
-				}
-				if strings.Contains(line, "\tBNE\t") || strings.Contains(line, "\tJNE\t") {
-					branch = i
-				}
-			}
-		}
-		if gate < 0 || branch < 0 || loads != 1 {
-			return fmt.Errorf("%s gate=%d branch=%d loads=%d", name, gate, branch, loads)
-		}
-		for _, line := range fn.lines[:branch] {
-			if strings.Contains(line, "\tCALL\t") || strings.Contains(line, "\tBL\t") {
-				return fmt.Errorf("%s calls before gate branch: %s", name, line)
-			}
+		if err := checkGateSequence(fn, arch); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
 		}
 	}
 	for _, name := range loweringHelpers {
@@ -128,6 +159,7 @@ func checkLoweringAssembly(functions map[string]assemblyFunction, arch string) e
 func escapeDecisions(output []byte) ([]string, error) {
 	const program = "github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest/internal/lowerprog"
 	packageName := ""
+	counts := map[string]int{"runtime": 0, program: 0}
 	var decisions []string
 	scan := bufio.NewScanner(bytes.NewReader(output))
 	scan.Buffer(make([]byte, 4096), 4*1024*1024)
@@ -155,9 +187,18 @@ func escapeDecisions(output []byte) ([]string, error) {
 		}
 		message := unnamedResult.ReplaceAllString(m[2], "~r${1}")
 		decisions = append(decisions, packageName+"/"+filepath.Base(m[1])+": "+message)
+		counts[packageName]++
+	}
+	if err := scan.Err(); err != nil {
+		return nil, err
+	}
+	for name, count := range counts {
+		if count == 0 {
+			return nil, fmt.Errorf("missing escape diagnostics for %s", name)
+		}
 	}
 	sort.Strings(decisions)
-	return decisions, scan.Err()
+	return decisions, nil
 }
 
 func compareEscapes(plain, woven []byte) error {
@@ -253,6 +294,33 @@ func loweringOverlay(t *testing.T, wide bool) string {
 		t.Fatal(err)
 	}
 	return filename
+}
+
+func TestGateSequenceRejectsExtraLoad(t *testing.T) {
+	fn := assemblyFunction{lines: []string{
+		"\t0x00\tPCDATA\t$0, $-2",
+		"\t0x01\tMOVQ\tAX, runtime.arg+8(SP)",
+		"\t0x02\tMOVL\truntime.ddiastHeapGate(SB), DX",
+		"\t0x03\tCMPL\tDX, $1",
+		"\t0x04\tJNE\t20",
+	}}
+	if err := checkGateSequence(fn, "amd64"); err != nil {
+		t.Fatal(err)
+	}
+	fn.lines = append(fn.lines[:2], append([]string{"\t0x01\tMOVQ\t8(AX), BX"}, fn.lines[2:]...)...)
+	if err := checkGateSequence(fn, "amd64"); err == nil {
+		t.Fatal("extra load negative control passed")
+	}
+}
+
+func TestEscapeDiagnosticsRequireBothPackages(t *testing.T) {
+	onlyRuntime := []byte("# runtime\n/runtime/example.go:1: x escapes to heap\n")
+	if _, err := escapeDecisions(onlyRuntime); err == nil || !strings.Contains(err.Error(), "lowerprog") {
+		t.Fatalf("missing lowerprog diagnostic control: %v", err)
+	}
+	if err := checkLoweringAllocationEscapes(onlyRuntime, onlyRuntime); err == nil {
+		t.Fatal("allocation escape check accepted missing lowerprog diagnostics")
+	}
 }
 
 func TestLoweringFramesAndEscapes(t *testing.T) {

@@ -32,7 +32,7 @@ func TestUnsafeContexts(t *testing.T) {
 	t.Setenv("DD_INSTRUMENTATION_TELEMETRY_ENABLED", "false")
 	t.Setenv("GOMAXPROCS", "2")
 	program := nestedProgram(t, "lowerprog", "")
-	for _, name := range []string{"g0", "signal-stack", "lock-held", "mallocgc"} {
+	for _, name := range []string{"g0", "signal-stack", "lock-held", "mallocgc", "mallocing-only"} {
 		t.Run(name, func(t *testing.T) {
 			if output, err := initCommand(context.Background(), program, "unsafe", name).CombinedOutput(); err != nil {
 				t.Fatalf("unsafe program: %v: %s", err, output)
