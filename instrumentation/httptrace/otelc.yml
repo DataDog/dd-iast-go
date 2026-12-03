@@ -1,0 +1,31 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+version: v1.2.1-0
+owner_declarations:
+  target: github.com/DataDog/dd-trace-go/v2/instrumentation/httptrace
+  do:
+    - add_file:
+        file: otelc_decl_httptrace.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/httptrace
+owner_before_handle:
+  target: github.com/DataDog/dd-trace-go/v2/instrumentation/httptrace
+  where:
+    func: BeforeHandle
+  do:
+    - inject_code:
+        raw: |-
+          if __dd_iast_enter_owner(9) {
+            return __dd_iast_before_handle({{ .FuncArgument 0 }}, {{ .FuncArgument 1 }}, {{ .FuncArgument 2 }})
+          }
+owner_start_request_span:
+  target: github.com/DataDog/dd-trace-go/v2/instrumentation/httptrace
+  where:
+    func: StartRequestSpan
+  do:
+    - inject_code:
+        raw: |-
+          if __dd_iast_enter_owner(10) {
+            return __dd_iast_start_request_span({{ .FuncArgument 0 }}, {{ .FuncArgument 1 }}...)
+          }

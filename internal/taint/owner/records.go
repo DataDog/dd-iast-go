@@ -14,6 +14,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
+	"github.com/DataDog/dd-iast-go/internal/taint/owner/internal/knobs"
 )
 
 type sourceRecord struct {
@@ -52,11 +53,17 @@ func (t *table) addSource(owner heapranges.Owner, p unsafe.Pointer, n uintptr, k
 	if n < 2 || n > 64*1024 || p == nil {
 		return false
 	}
+	if f := knobs.BeforePin; f != nil {
+		f()
+	}
 	s := t.pin(owner)
 	if s == nil {
 		return false
 	}
 	defer t.unpin(owner)
+	if f := knobs.AfterPin; f != nil {
+		f()
+	}
 	if !s.mu.TryLock() {
 		telemetry.TaintDropped[telemetry.OwnerBusy].Add(1)
 		return false
