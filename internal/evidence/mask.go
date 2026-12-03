@@ -6,7 +6,6 @@
 package evidence
 
 import (
-	"math"
 	"strings"
 
 	"github.com/DataDog/dd-iast-go/internal/config"
@@ -20,8 +19,18 @@ func maskLength(n int, limit uint64) int {
 	if n <= 0 {
 		return 0
 	}
-	if limit < uint64(n) && limit < uint64(math.MaxInt) {
-		return int(limit) + 1
+	if uint64(n) <= limit {
+		return n
 	}
-	return n
+	// Search in int space so that large limits need no narrowing conversion.
+	low, high := 0, n
+	for low < high {
+		mid := low + (high-low)/2
+		if uint64(mid) <= limit { //nolint:gosec // The search bounds are non-negative.
+			low = mid + 1
+		} else {
+			high = mid
+		}
+	}
+	return low
 }
