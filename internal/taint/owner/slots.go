@@ -44,6 +44,7 @@ type table struct {
 }
 
 var globalTable atomic.Pointer[table]
+var allocatingTable atomic.Bool
 
 func newTable(n int, backend rangeBackend) *table {
 	if n <= 0 {
@@ -71,14 +72,19 @@ func ownerTable() *table {
 	if t := globalTable.Load(); t != nil {
 		return t
 	}
-	t := newTable(config.MaxConcurrentRequests, productionBackend)
-	if t == nil {
+	if config.MaxConcurrentRequests <= 0 || !allocatingTable.CompareAndSwap(false, true) {
 		return nil
 	}
-	if globalTable.CompareAndSwap(nil, t) {
+	defer allocatingTable.Store(false)
+	if t := globalTable.Load(); t != nil {
 		return t
 	}
-	return globalTable.Load()
+	if f := knobs.BeforeTableAllocation; f != nil {
+		f()
+	}
+	t := newTable(config.MaxConcurrentRequests, productionBackend)
+	globalTable.Store(t)
+	return t
 }
 
 func pauseStart(span *tracer.Span, step int) {

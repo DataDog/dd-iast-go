@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"unsafe"
 
+	"github.com/DataDog/dd-trace-go/v2/ddtrace/ext"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 
 	"github.com/DataDog/dd-iast-go/internal/instrumentation"
@@ -19,9 +20,14 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/owner/internal/knobs"
 )
 
+type spanMetadata interface {
+	Get(string) (string, bool)
+}
+
 type spanLayout struct {
-	mu, integration, spanType uintptr
-	valid                     bool
+	mu, integration, meta uintptr
+	metaType              reflect.Type
+	valid                 bool
 }
 
 var tracerLayout = findSpanLayout(reflect.TypeOf(tracer.Span{}))
@@ -39,11 +45,12 @@ func findSpanLayout(t reflect.Type) spanLayout {
 	}
 	mu, a := t.FieldByName("mu")
 	integration, b := t.FieldByName("integration")
-	spanType, c := t.FieldByName("spanType")
-	if !a || !b || !c || mu.Type != reflect.TypeOf(sync.RWMutex{}) || integration.Type.Kind() != reflect.String || spanType.Type.Kind() != reflect.String {
+	meta, c := t.FieldByName("meta")
+	metadata := reflect.TypeOf((*spanMetadata)(nil)).Elem()
+	if !a || !b || !c || mu.Type != reflect.TypeOf(sync.RWMutex{}) || integration.Type.Kind() != reflect.String || !reflect.PointerTo(meta.Type).Implements(metadata) {
 		return spanLayout{}
 	}
-	return spanLayout{mu.Offset, integration.Offset, spanType.Offset, true}
+	return spanLayout{mu.Offset, integration.Offset, meta.Offset, meta.Type, true}
 }
 
 func checkMissingWrapper(span *tracer.Span) {
@@ -59,10 +66,14 @@ func checkMissingWrapper(span *tracer.Span) {
 	}
 	p := unsafe.Pointer(span) //nolint:gosec // Offsets are checked against the tracer type.
 	mu := (*sync.RWMutex)(unsafe.Add(p, tracerLayout.mu))
-	mu.RLock()
-	component := *(*string)(unsafe.Add(p, tracerLayout.integration))
-	kind := *(*string)(unsafe.Add(p, tracerLayout.spanType))
-	mu.RUnlock()
+	var component, kind string
+	func() {
+		mu.RLock()
+		defer mu.RUnlock()
+		component = *(*string)(unsafe.Add(p, tracerLayout.integration))
+		meta := reflect.NewAt(tracerLayout.metaType, unsafe.Add(p, tracerLayout.meta)).Interface().(spanMetadata)
+		kind, _ = meta.Get(ext.SpanKind)
+	}()
 	var bit uint32
 	var name string
 	switch component {
@@ -71,7 +82,7 @@ func checkMissingWrapper(span *tracer.Span) {
 	case "go-chi/chi.v5":
 		bit, name = 2, "StartRequestSpan"
 	}
-	if kind == "web" && bit != 0 && bits&bit == 0 && missingReported.CompareAndSwap(false, true) {
+	if kind == ext.SpanKindServer && bit != 0 && bits&bit == 0 && missingReported.CompareAndSwap(false, true) {
 		telemetry.ServerWrapperMissing.Add(1)
 		heapranges.Trip("missing server wrapper: " + name)
 	}
