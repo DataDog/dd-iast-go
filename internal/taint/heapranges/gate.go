@@ -62,6 +62,11 @@ func initializeGate() string {
 	if !runtimeGateCAS(0, 1) {
 		return "gate transition failed"
 	}
+	if reason := runLoweringProbe(); reason != "" {
+		runtimeGateCAS(1, 3)
+		telemetry.HeapTaintProbeFailures.Add(1)
+		return reason
+	}
 	telemetry.SetHeapTaintMemory(reportMemory)
 	go worker.run()
 	return ""

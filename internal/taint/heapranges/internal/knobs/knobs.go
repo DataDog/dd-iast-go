@@ -10,6 +10,12 @@ import "unsafe"
 
 var (
 	HookWord        func(uint64, bool) uint64
+	SetHookOwner    func(uint64)
+	OnStack         func(unsafe.Pointer) bool
+	StackConcat     func() bool
+	CleanStackGrow  func() bool
+	SetRuneLength   func(bool)
+	UnsafeContext   func(string, []rune, uint32) bool
 	HookCounts      func(bool, uint32) uint64
 	HookReady       func(uint64) bool
 	CheckEpoch      func() bool

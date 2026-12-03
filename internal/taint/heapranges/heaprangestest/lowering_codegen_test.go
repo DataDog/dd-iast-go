@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
+	"github.com/DataDog/dd-iast-go/internal/testutil/nestedbuild"
 )
 
 var loweringNames = []string{
@@ -199,8 +200,6 @@ func goRoot(t *testing.T) string {
 
 func buildLowering(t *testing.T, tool, goos, arch, cache string, flags []string) []byte {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
 	dir := t.TempDir()
 	args := []string{"go", "build"}
 	if tool == "go" {
@@ -213,7 +212,7 @@ func buildLowering(t *testing.T, tool, goos, arch, cache string, flags []string)
 	if tool == "go" {
 		executable = filepath.Join(goroot, "bin", "go")
 	}
-	cmd := toolCommand(ctx, executable, args...)
+	cmd := toolCommand(context.Background(), executable, args...)
 	cmd.Env = append(os.Environ(), "GOOS="+goos, "GOARCH="+arch, "CGO_ENABLED=0", "GOTOOLCHAIN=local", "GOEXPERIMENT=", "GOCACHE="+cache,
 		"GOROOT="+goroot, "PATH="+filepath.Join(goroot, "bin")+string(os.PathListSeparator)+os.Getenv("PATH"))
 	if build.Tool() == build.ToolOtelc && tool != "go" {
@@ -223,7 +222,7 @@ func buildLowering(t *testing.T, tool, goos, arch, cache string, flags []string)
 		}
 		cmd.Env = append(cmd.Env, "OTELC_RULES="+rules, "OTELC_WORK_DIR="+filepath.Join(dir, "otelc"))
 	}
-	output, err := cmd.CombinedOutput()
+	output, err := nestedbuild.CombinedOutput(t, fmt.Sprintf("lowerprog %s/%s with %s", goos, arch, filepath.Base(tool)), 10*time.Minute, cmd)
 	if err != nil {
 		t.Fatalf("build %s/%s with %s: %v\n%s", goos, arch, tool, err, output)
 	}

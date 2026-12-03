@@ -58,6 +58,18 @@ func verify(hook uint32, pattern uint64) {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "ranges" {
+		checkRanges()
+		return
+	}
+	if len(os.Args) == 3 && os.Args[1] == "alloc" {
+		checkAllocations(os.Args[2])
+		return
+	}
+	if len(os.Args) == 3 && os.Args[1] == "unsafe" {
+		checkUnsafe(os.Args[2])
+		return
+	}
 	if !heapranges.Enabled() || knobs.HookWord == nil || knobs.HookCounts == nil || knobs.HookReady == nil {
 		os.Exit(1)
 	}
