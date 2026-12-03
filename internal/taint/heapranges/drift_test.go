@@ -37,7 +37,7 @@ var runtimeFunctions = map[string]bool{
 	"(*mspan).moveInlineMarks": true, "(*mspan).markBitsForIndex": true,
 	"(*gcBits).bytep": true, "(*gcBits).bitp": true, "sysAlloc": true,
 	"(*sysMemStat).add": true, "(puintptr).ptr": true, "(*mSpanStateBox).get": true,
-	"getg":          true,
+	"getg": true, "gdestroy": true,
 	"concatstrings": true, "concatbytes": true, "slicebytetostring": true,
 	"stringtoslicebyte": true, "stringtoslicerune": true, "slicerunetostring": true,
 	"growslice": true, "growsliceBuf": true,
