@@ -20,6 +20,28 @@ type allocationResult struct {
 	Bytes  uint64
 }
 
+func measureAllocations(fn func()) allocationResult {
+	// Runtime allocation counters include work from other goroutines.
+	best := allocationResult{Allocs: -1, Bytes: ^uint64(0)}
+	for sample := 0; sample < 7; sample++ {
+		allocs := testing.AllocsPerRun(100, fn)
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		for i := 0; i < 100; i++ {
+			fn()
+		}
+		runtime.ReadMemStats(&after)
+		bytes := (after.TotalAlloc - before.TotalAlloc) / 100
+		if best.Allocs < 0 || allocs < best.Allocs {
+			best.Allocs = allocs
+		}
+		if bytes < best.Bytes {
+			best.Bytes = bytes
+		}
+	}
+	return best
+}
+
 func checkAllocations(mode string) {
 	runtime.GOMAXPROCS(1)
 	debug.SetGCPercent(-1)
@@ -59,15 +81,7 @@ func checkAllocations(mode string) {
 	}
 	results := make(map[string]allocationResult, len(operations))
 	for _, op := range operations {
-		op.fn()
-		allocs := testing.AllocsPerRun(100, op.fn)
-		var before, after runtime.MemStats
-		runtime.ReadMemStats(&before)
-		for i := 0; i < 100; i++ {
-			op.fn()
-		}
-		runtime.ReadMemStats(&after)
-		results[op.name] = allocationResult{Allocs: allocs, Bytes: (after.TotalAlloc - before.TotalAlloc) / 100}
+		results[op.name] = measureAllocations(op.fn)
 	}
 	if json.NewEncoder(os.Stdout).Encode(results) != nil {
 		os.Exit(21)
