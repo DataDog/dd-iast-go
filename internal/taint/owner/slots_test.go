@@ -12,6 +12,7 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/DataDog/dd-iast-go/internal/config"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner/internal/knobs"
 )
@@ -61,6 +62,43 @@ func (f *fakeBackend) backend() rangeBackend {
 func clearTestHooks(t *testing.T) {
 	t.Helper()
 	t.Cleanup(func() { knobs.StartStep = nil; knobs.BeforeCAS = nil; knobs.SlotRead = nil })
+}
+
+func TestConcurrentFirstOwnerTableAllocation(t *testing.T) {
+	previous := globalTable.Swap(nil)
+	capacity := config.MaxConcurrentRequests
+	config.MaxConcurrentRequests = 64
+	t.Cleanup(func() {
+		knobs.BeforeTableAllocation = nil
+		globalTable.Store(previous)
+		config.MaxConcurrentRequests = capacity
+	})
+	entered, release := make(chan struct{}), make(chan struct{})
+	var allocations atomic.Int64
+	knobs.BeforeTableAllocation = func() {
+		allocations.Add(1)
+		close(entered)
+		<-release
+	}
+	first := make(chan *table, 1)
+	go func() { first <- ownerTable() }()
+	<-entered
+	var wait sync.WaitGroup
+	for range 64 {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			if ownerTable() != nil {
+				t.Error("competing request did not skip allocation")
+			}
+		}()
+	}
+	wait.Wait()
+	close(release)
+	table := <-first
+	if table == nil || allocations.Load() != 1 || ownerTable() != table {
+		t.Fatal("first request did not publish exactly one table")
+	}
 }
 
 func TestSlotProtocolWithFakeBackend(t *testing.T) {

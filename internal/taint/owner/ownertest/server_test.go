@@ -7,6 +7,7 @@ package ownertest
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -41,7 +42,17 @@ func runChild(t *testing.T) bool {
 	if os.Getenv("OWNER_TEST_CHILD") != "" {
 		return true
 	}
-	cmd := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$") //nolint:gosec // The test executable and name come from the test runner.
+	args := []string{"-test.run=^" + t.Name() + "$"}
+	coverageDir := os.Getenv("DD_IAST_TEST_GOCOVERDIR")
+	if coverageDir == "" {
+		if coverage := flag.Lookup("test.gocoverdir"); coverage != nil {
+			coverageDir = coverage.Value.String()
+		}
+	}
+	if coverageDir != "" {
+		args = append(args, "-test.gocoverdir="+coverageDir)
+	}
+	cmd := exec.Command(os.Args[0], args...) //nolint:gosec // The test executable and arguments come from the test runner.
 	cmd.Env = append(os.Environ(), "OWNER_TEST_CHILD=1", "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -92,14 +103,14 @@ func TestMissingServerWrapperTurnsTaintOff(t *testing.T) {
 	}
 	mock := mocktracer.Start()
 	defer mock.Stop()
-	client := tracer.StartSpan("client", tracer.Tag(ext.SpanType, ext.SpanTypeHTTP), tracer.Tag(ext.Component, "net/http"))
+	client := tracer.StartSpan("client", tracer.Tag(ext.SpanType, ext.SpanTypeWeb), tracer.Tag(ext.SpanKind, ext.SpanKindClient), tracer.Tag(ext.Component, "net/http"))
 	client.Finish()
 	other := tracer.StartSpan("other", tracer.Tag(ext.SpanType, ext.SpanTypeWeb), tracer.Tag(ext.Component, "other"))
 	other.Finish()
 	if !heapranges.Enabled() {
 		t.Fatal("client or unrelated span tripped tracking")
 	}
-	span := tracer.StartSpan("server", tracer.Tag(ext.SpanType, ext.SpanTypeWeb), tracer.Tag(ext.Component, "net/http"))
+	span := tracer.StartSpan("server", tracer.Tag(ext.SpanType, "custom"), tracer.Tag(ext.SpanKind, ext.SpanKindServer), tracer.Tag(ext.Component, "net/http"))
 	span.Finish()
 	if heapranges.Enabled() {
 		t.Fatal("missing wrapper did not trip taint tracking")
@@ -283,6 +294,9 @@ func TestStaleOwnerHandleIsRefused(t *testing.T) {
 	<-pinned
 	finishA()
 	_, blocked, finishBlocked, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "http://example.test/b", nil))
+	if heapranges.GoroutineOwner() != heapranges.NoOwner {
+		t.Fatal("request acquired a pinned slot")
+	}
 	if taint.IsTaintedString(blocked.Context(), value) {
 		t.Fatal("request acquired a pinned slot")
 	}
@@ -376,6 +390,33 @@ func TestRequestSlotIndexHasNoDataRace(t *testing.T) {
 		knobs.BeforePin = nil
 		if next == nil || heapranges.GoroutineOwner() == heapranges.NoOwner {
 			t.Fatalf("new owner was not live at iteration %d", i)
+		}
+		finishNext()
+	}
+}
+
+func TestConcurrentRequestSlotReuse(t *testing.T) {
+	if !runChild(t) {
+		return
+	}
+	config.MaxConcurrentRequests = 2
+	mock := mocktracer.Start()
+	defer mock.Stop()
+	for range 10000 {
+		_, old, finishOld, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "http://example.test/old", nil))
+		value := strings.Clone("concurrent-value")
+		start, done := make(chan struct{}), make(chan struct{})
+		go func() {
+			<-start
+			taint.TaintString(old.Context(), value, taint.OriginHTTPRequestQuery, "old")
+			close(done)
+		}()
+		close(start)
+		finishOld()
+		_, next, finishNext, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "http://example.test/new", nil))
+		<-done
+		if taint.IsTaintedString(next.Context(), value) {
+			t.Fatal("a concurrent lookup reached the next owner")
 		}
 		finishNext()
 	}
