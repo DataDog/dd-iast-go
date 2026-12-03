@@ -107,6 +107,29 @@ func checkRuneRanges(originA, originB heapranges.Origin) {
 	}
 	runesToString(poisonRunes[:2])
 	expectRanges("poison runes", dataPointer(stringResult), uintptr(len(stringResult)), heapranges.Range{Off: 0, Len: 2, Origin: 1 << 54})
+	largeBytes := make([]byte, 65540)
+	for i := range largeBytes {
+		largeBytes[i] = 'x'
+	}
+	if !heapranges.Set(bytePointer(largeBytes), 1, originA, heapranges.Immutable) {
+		os.Exit(20)
+	}
+	largeText := unsafe.String(&largeBytes[0], len(largeBytes)) //nolint:gosec // The source stays live until after conversion.
+	stringToRunes(largeText)
+	tail := unsafe.Add(runePointer(runesResult), (len(runesResult)-1)*4)
+	expectRanges("large string tail", tail, 4, heapranges.Range{Len: 4, Origin: 1 << 54})
+	largeRunes := make([]rune, 16386)
+	for i := range largeRunes {
+		largeRunes[i] = 'x'
+	}
+	if !heapranges.Set(runePointer(largeRunes), 4, originA, heapranges.Immutable) {
+		os.Exit(21)
+	}
+	runesToString(largeRunes)
+	tail = unsafe.Add(dataPointer(stringResult), len(stringResult)-1)
+	expectRanges("large rune tail", tail, 1, heapranges.Range{Len: 1, Origin: 1 << 54})
+	runtime.KeepAlive(largeBytes)
+	runtime.KeepAlive(largeRunes)
 	runtime.KeepAlive(unicode)
 	runtime.KeepAlive(poisonBytes)
 	runtime.KeepAlive(poisonRunes)

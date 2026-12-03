@@ -123,6 +123,9 @@ func nestedProgram(t *testing.T, name, failure string) string {
 		args = append(args, "-o", entry.path, "./internal/"+name)
 		cmd := toolCommand(ctx, strings.TrimSpace(string(output)), args...)
 		cache := filepath.Join(binaryDir, "build-cache")
+		if name == "initprog" && os.Getenv("DD_IAST_TEST_GOCOVERDIR") != "" {
+			cache = filepath.Join(binaryDir, "build-cache-covered")
+		}
 		if tool == build.ToolOtelc {
 			cache = filepath.Join(dir, "cache")
 		}

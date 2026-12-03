@@ -63,6 +63,12 @@ func checkRuntimeReentry(source []byte) error {
 			pending = append(pending, fn.Name.Name)
 		}
 	}
+	protected := map[string]string{
+		"concatstrings": "ddiastHeapConcatstrings", "concatbytes": "ddiastHeapConcatbytes",
+		"slicebytetostring": "ddiastHeapSlicebytetostring", "stringtoslicebyte": "ddiastHeapStringtoslicebyte",
+		"stringtoslicerune": "ddiastHeapStringtoslicerune", "slicerunetostring": "ddiastHeapSlicerunetostring",
+		"growslice": "ddiastHeapGrowslice", "growsliceBuf": "",
+	}
 	seen := make(map[string]bool)
 	for len(pending) > 0 {
 		name := pending[len(pending)-1]
@@ -125,6 +131,8 @@ func checkRuntimeReentry(source []byte) error {
 				if id, ok := n.Fun.(*ast.Ident); ok {
 					if id.Name == "append" || id.Name == "string" {
 						problem = fmt.Errorf("%s: %s call", fset.Position(n.Pos()), id.Name)
+					} else if caller, hooked := protected[id.Name]; hooked && caller != name {
+						problem = fmt.Errorf("%s: unprotected %s call", fset.Position(n.Pos()), id.Name)
 					} else if funcs[id.Name] != nil {
 						pending = append(pending, id.Name)
 					}
@@ -154,5 +162,9 @@ func TestRuntimeHooksDoNotReenter(t *testing.T) {
 	changed := strings.Replace(string(source), "func ddiastHeapConcatstrings(a []string) string {", "func ddiastHeapConcatstrings(a []string) string {\n_ = \"a\" + \"b\"", 1)
 	if changed == string(source) || checkRuntimeReentry([]byte(changed)) == nil {
 		t.Fatal("string addition negative control passed")
+	}
+	changed = strings.Replace(string(source), "func ddiastTaintedStrings(a []string) bool {", "func ddiastTaintedStrings(a []string) bool {\n_ = concatstrings(nil, a)", 1)
+	if changed == string(source) || checkRuntimeReentry([]byte(changed)) == nil {
+		t.Fatal("unprotected runtime call negative control passed")
 	}
 }
