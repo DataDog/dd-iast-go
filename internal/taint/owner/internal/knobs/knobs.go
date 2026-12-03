@@ -9,12 +9,13 @@ package knobs
 import "github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 
 var (
-	StartStep     func(int)
-	SpanStartStep func(*tracer.Span, int)
-	BeforeCAS     func(string)
-	SlotRead      func()
-	AfterPin      func()
-	BeforePin     func()
-	HiddenWrapper func() uint32
-	NoSnapshot    func() bool
+	BeforeTableAllocation func()
+	StartStep             func(int)
+	SpanStartStep         func(*tracer.Span, int)
+	BeforeCAS             func(string)
+	SlotRead              func()
+	AfterPin              func()
+	BeforePin             func()
+	HiddenWrapper         func() uint32
+	NoSnapshot            func() bool
 )
