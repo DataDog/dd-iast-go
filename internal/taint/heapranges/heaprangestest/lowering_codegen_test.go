@@ -175,7 +175,7 @@ func escapeDecisions(output []byte) ([]string, error) {
 		m := escapeLine.FindStringSubmatch(line)
 		if m == nil || strings.HasSuffix(m[2], ":") || strings.Contains(line, "ddiast") ||
 			strings.Contains(line, "__dd_orchestrion_gls_") || strings.Contains(m[1], "gls_accessors.go") ||
-			strings.Contains(m[1], "otelc.runtime_inject.go") {
+			strings.Contains(m[1], "otelc.runtime_inject.go") || filepath.Base(m[1]) == "otelc.runtime_gls.go" {
 			continue
 		}
 		if packageName == program && !strings.Contains(filepath.ToSlash(m[1]), "/lowerprog/") {
@@ -214,7 +214,21 @@ func compareEscapes(plain, woven []byte) error {
 		return fmt.Errorf("missing escape decisions: plain=%d woven=%d", len(a), len(b))
 	}
 	if strings.Join(a, "\n") != strings.Join(b, "\n") {
-		return fmt.Errorf("escape decisions differ: plain=%d woven=%d", len(a), len(b))
+		counts := make(map[string]int)
+		for _, line := range a {
+			counts[line]--
+		}
+		for _, line := range b {
+			counts[line]++
+		}
+		var differences []string
+		for line, count := range counts {
+			if count != 0 {
+				differences = append(differences, fmt.Sprintf("%+d %s", count, line))
+			}
+		}
+		sort.Strings(differences)
+		return fmt.Errorf("escape decisions differ: plain=%d woven=%d\n%s", len(a), len(b), strings.Join(differences, "\n"))
 	}
 	return nil
 }
@@ -310,6 +324,18 @@ func TestGateSequenceRejectsExtraLoad(t *testing.T) {
 	fn.lines = append(fn.lines[:2], append([]string{"\t0x01\tMOVQ\t8(AX), BX"}, fn.lines[2:]...)...)
 	if err := checkGateSequence(fn, "amd64"); err == nil {
 		t.Fatal("extra load negative control passed")
+	}
+}
+
+func TestEscapeDiagnosticsIgnoreOtelcGLS(t *testing.T) {
+	plain := []byte("# runtime\n/runtime/string.go:1: buf does not escape\n# github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest/internal/lowerprog\n/lowerprog/main.go:1: arg does not escape\n")
+	woven := []byte("# runtime\n/runtime/otelc.runtime_gls.go:1: leaking param: val\n/runtime/string.go:1: buf does not escape\n# github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest/internal/lowerprog\n/lowerprog/main.go:1: arg does not escape\n")
+	if err := compareEscapes(plain, woven); err != nil {
+		t.Fatal(err)
+	}
+	woven = append(woven, []byte("/lowerprog/main.go:2: arg escapes to heap\n")...)
+	if err := compareEscapes(plain, woven); err == nil || !strings.Contains(err.Error(), "arg escapes to heap") {
+		t.Fatalf("escape diagnostic missing from difference: %v", err)
 	}
 }
 

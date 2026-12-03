@@ -33,7 +33,7 @@ func TestWeavingKeepsLanguageSemantics(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, "go", args...) //nolint:gosec // The test runs the Go tool on its own program.
-		cmd.Env = append(os.Environ(), "GOCACHE="+filepath.Join(dir, name+"-cache"), "OTELC_WORK_DIR="+filepath.Join(dir, name+"-work"))
+		cmd.Env = append(os.Environ(), "GOCACHE="+filepath.Join(dir, name+"-cache"), "OTELC_WORK_DIR="+filepath.Join(dir, name+"-work"), "OTELC_BUILD_FLAGS=")
 		if output, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("build %s: %v: %s", name, err, output)
 		}
