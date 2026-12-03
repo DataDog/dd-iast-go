@@ -9,6 +9,9 @@ package knobs
 import "unsafe"
 
 var (
+	HookWord        func(uint64, bool) uint64
+	HookCounts      func(bool, uint32) uint64
+	HookReady       func(uint64) bool
 	CheckEpoch      func() bool
 	ReclaimRound    func()
 	PauseReclaimer  func(bool)
