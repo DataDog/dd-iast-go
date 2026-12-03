@@ -22,16 +22,6 @@ type rangeBackend struct {
 	setOwner       func(heapranges.Owner)
 }
 
-// CurrentGoroutineOwner returns the current goroutine's request owner.
-func CurrentGoroutineOwner() heapranges.Owner {
-	return productionBackend.goroutineOwner()
-}
-
-// SetCurrentGoroutineOwner sets the current goroutine's request owner.
-func SetCurrentGoroutineOwner(owner heapranges.Owner) {
-	productionBackend.setOwner(owner)
-}
-
 var productionBackend = rangeBackend{
 	enabled:        heapranges.Enabled,
 	start:          heapranges.StartOwner,

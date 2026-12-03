@@ -31,6 +31,11 @@ func setLabelStackRefused(origin heapranges.Origin) bool {
 	return result == heapranges.SetNothing
 }
 
+//go:nocheckptr
+func invalidPointerRefused(origin heapranges.Origin) bool {
+	return heapranges.SetLabel(unsafe.Pointer(uintptr(1)), 8, origin, heapranges.Immutable) == heapranges.SetNothing //nolint:gosec,govet // The address is classified without dereferencing it.
+}
+
 func exerciseSet(scenario string) bool {
 	if knobs.InitSlabWorker == nil || knobs.SetGate == nil || knobs.CompareEntry == nil || knobs.ReadEntry == nil ||
 		knobs.MakeRecord == nil || knobs.RecordDetails == nil || knobs.SetFailures == nil || knobs.SnapshotsOff == nil ||
@@ -69,7 +74,7 @@ func exerciseSet(scenario string) bool {
 		knobs.SetGate(1)
 		constant := unsafe.Pointer(unsafe.StringData("constant")) //nolint:gosec // The test reads static string data.
 		if heapranges.SetLabel(constant, 8, a, heapranges.Immutable) != heapranges.SetNothing ||
-			heapranges.SetLabel(unsafe.Pointer(uintptr(1)), 8, a, heapranges.Immutable) != heapranges.SetNothing || //nolint:gosec,govet // The runtime classifies this address without dereferencing it.
+			!invalidPointerRefused(a) ||
 			!setLabelStackRefused(a) || heapranges.SetLabel(p, 8, a, heapranges.Immutable) != heapranges.SetComplete ||
 			heapranges.SetLabel(unsafe.Add(p, 4), 8, b, heapranges.Immutable) != heapranges.SetPartial {
 			return false
