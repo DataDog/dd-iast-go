@@ -8,11 +8,20 @@ package owner
 import (
 	"reflect"
 	"strconv"
+	"sync"
 	"testing"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner/internal/knobs"
 )
+
+type testSpanMetadata struct{}
+
+func (*testSpanMetadata) Get(string) (string, bool) { return "", false }
+
+type embeddedMu struct{ mu sync.RWMutex }
+type embeddedIntegration struct{ integration string }
+type embeddedMeta struct{ meta testSpanMetadata }
 
 func TestServerSpanLayoutCheck(t *testing.T) {
 	if !tracerLayout.valid {
@@ -20,6 +29,34 @@ func TestServerSpanLayoutCheck(t *testing.T) {
 	}
 	if findSpanLayout(reflect.TypeOf(struct{ mu int }{})).valid {
 		t.Fatal("invalid layout accepted")
+	}
+	if !findSpanLayout(reflect.TypeOf(struct {
+		mu          sync.RWMutex
+		integration string
+		meta        testSpanMetadata
+	}{})).valid {
+		t.Fatal("direct fields were rejected")
+	}
+	for _, layout := range []any{
+		struct {
+			embeddedMu
+			integration string
+			meta        testSpanMetadata
+		}{embeddedMu: embeddedMu{mu: sync.RWMutex{}}},
+		struct {
+			mu sync.RWMutex
+			embeddedIntegration
+			meta testSpanMetadata
+		}{embeddedIntegration: embeddedIntegration{integration: "net/http"}},
+		struct {
+			mu          sync.RWMutex
+			integration string
+			embeddedMeta
+		}{embeddedMeta: embeddedMeta{meta: testSpanMetadata{}}},
+	} {
+		if findSpanLayout(reflect.TypeOf(layout)).valid {
+			t.Fatalf("embedded field accepted: %T", layout)
+		}
 	}
 }
 
