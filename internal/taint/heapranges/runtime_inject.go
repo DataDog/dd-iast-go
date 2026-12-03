@@ -10,8 +10,169 @@ package runtime
 import (
 	ddheapatomic "internal/runtime/atomic"
 	ddheapgc "internal/runtime/gc"
+	ddheapmath "internal/runtime/math"
 	ddheapunsafe "unsafe"
 )
+
+//go:nosplit
+func ddiastHookReady(hook uint64) bool {
+	gp := getg()
+	if gp.ddiastOwner>>56 == hook {
+		gp.ddiastOwner &^= uint64(255) << 56
+		return false
+	}
+	mp := gp.m
+	return gp == mp.curg && mp.locks == 0 && mp.mallocing == 0 && mp.p != 0 && mp.dying == 0
+}
+
+func ddiastHookOwner() uint64 { return 0 }
+
+var ddiastHookCounts [8]ddheapatomic.Uint64
+var ddiastHookCountEnabled ddheapatomic.Uint32
+
+//go:linkname ddiastTestHookWord github.com/DataDog/dd-iast-go/internal/taint/heapranges.testHookWord
+func ddiastTestHookWord(value uint64, write bool) uint64 {
+	gp := getg()
+	if write {
+		gp.ddiastOwner = value
+	}
+	return gp.ddiastOwner
+}
+
+//go:linkname ddiastTestHookCounts github.com/DataDog/dd-iast-go/internal/taint/heapranges.testHookCounts
+func ddiastTestHookCounts(enable bool, hook uint32) uint64 {
+	if hook == 0 {
+		for i := range ddiastHookCounts {
+			ddiastHookCounts[i].Store(0)
+		}
+		if enable {
+			ddiastHookCountEnabled.Store(1)
+		} else {
+			ddiastHookCountEnabled.Store(0)
+		}
+		return 0
+	}
+	return ddiastHookCounts[hook-1].Load()
+}
+
+//go:linkname ddiastTestHookReady github.com/DataDog/dd-iast-go/internal/taint/heapranges.testHookReady
+func ddiastTestHookReady(hook uint64) bool { return ddiastHookReady(hook) }
+
+//go:nosplit
+func ddiastCountHook(hook int) {
+	if ddiastHookCountEnabled.Load() != 0 {
+		ddiastHookCounts[hook-1].Add(1)
+	}
+}
+
+//go:noinline
+//go:nosplit
+func ddiastTaintedStrings(a []string) bool {
+	for i := 0; i < len(a); i++ {
+		p := ddheapunsafe.Pointer(ddheapunsafe.StringData(a[i]))
+		n := uintptr(len(a[i]))
+		if ddiastMayHaveTaint(p, n) && ddiastAny(p, n) {
+			return true
+		}
+	}
+	return false
+}
+
+//go:noinline
+//go:nosplit
+func ddiastTaintedBytes(p *byte, n int) bool {
+	return n >= 2 && ddiastMayHaveTaint(ddheapunsafe.Pointer(p), uintptr(n)) && ddiastAny(ddheapunsafe.Pointer(p), uintptr(n))
+}
+
+//go:noinline
+//go:nosplit
+func ddiastTaintedString(s string) bool {
+	p, n := ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), uintptr(len(s))
+	return ddiastMayHaveTaint(p, n) && ddiastAny(p, n)
+}
+
+//go:noinline
+//go:nosplit
+func ddiastTaintedRunes(a []rune) bool {
+	if len(a) == 0 {
+		return false
+	}
+	p, n := ddheapunsafe.Pointer(ddheapunsafe.SliceData(a)), uintptr(len(a))*4
+	return ddiastMayHaveTaint(p, n) && ddiastAny(p, n)
+}
+
+//go:noinline
+//go:nosplit
+func ddiastTaintedGrow(p ddheapunsafe.Pointer, newLen, num int, et *_type) bool {
+	if et.Pointers() || et.Size_ == 0 || p == nil || newLen < 0 || newLen <= num {
+		return false
+	}
+	n, overflow := ddheapmath.MulUintptr(uintptr(newLen-num), et.Size_)
+	return !overflow && ddiastMayHaveTaint(p, n) && ddiastAny(p, n)
+}
+
+//go:noinline
+func ddiastHeapConcatstrings(a []string) string {
+	ddiastCountHook(1)
+	gp := getg()
+	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 1<<56
+	r := concatstrings(nil, a)
+	return *(*string)(noescape(ddheapunsafe.Pointer(&r)))
+}
+
+//go:noinline
+func ddiastHeapConcatbytes(a []string) []byte {
+	ddiastCountHook(2)
+	gp := getg()
+	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 2<<56
+	r := concatbytes(nil, a)
+	return *(*[]byte)(noescape(ddheapunsafe.Pointer(&r)))
+}
+
+//go:noinline
+func ddiastHeapSlicebytetostring(ptr *byte, n int) string {
+	ddiastCountHook(3)
+	gp := getg()
+	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 3<<56
+	r := slicebytetostring(nil, ptr, n)
+	return *(*string)(noescape(ddheapunsafe.Pointer(&r)))
+}
+
+//go:noinline
+func ddiastHeapStringtoslicebyte(s string) []byte {
+	ddiastCountHook(4)
+	gp := getg()
+	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 4<<56
+	r := stringtoslicebyte(nil, s)
+	return *(*[]byte)(noescape(ddheapunsafe.Pointer(&r)))
+}
+
+//go:noinline
+func ddiastHeapStringtoslicerune(s string) []rune {
+	ddiastCountHook(5)
+	gp := getg()
+	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 5<<56
+	r := stringtoslicerune(nil, s)
+	return *(*[]rune)(noescape(ddheapunsafe.Pointer(&r)))
+}
+
+//go:noinline
+func ddiastHeapSlicerunetostring(a []rune) string {
+	ddiastCountHook(6)
+	gp := getg()
+	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 6<<56
+	r := slicerunetostring(nil, a)
+	return *(*string)(noescape(ddheapunsafe.Pointer(&r)))
+}
+
+//go:noinline
+func ddiastHeapGrowslice(p ddheapunsafe.Pointer, newLen, oldCap, num int, et *_type) slice {
+	ddiastCountHook(7)
+	gp := getg()
+	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 7<<56
+	r := growslice(p, newLen, oldCap, num, et)
+	return *(*slice)(noescape(ddheapunsafe.Pointer(&r)))
+}
 
 var (
 	ddiastHeapGate   ddheapatomic.Uint32
@@ -57,6 +218,18 @@ var (
 	_ bool                                            = msanenabled
 	_ [ddheapgc.MaxObjsPerSpan - 1024]byte
 	_ [1024 - ddheapgc.MaxObjsPerSpan]byte
+)
+
+var (
+	_ func(uintptr, uintptr) (uintptr, bool)                                             = ddheapmath.MulUintptr
+	_ func(*tmpBuf, []string) string                                                     = concatstrings
+	_ func(*tmpBuf, []string) []byte                                                     = concatbytes
+	_ func(*tmpBuf, *byte, int) string                                                   = slicebytetostring
+	_ func(*tmpBuf, string) []byte                                                       = stringtoslicebyte
+	_ func(*[tmpStringBufSize]rune, string) []rune                                       = stringtoslicerune
+	_ func(*tmpBuf, []rune) string                                                       = slicerunetostring
+	_ func(ddheapunsafe.Pointer, int, int, int, *_type) slice                            = growslice
+	_ func(ddheapunsafe.Pointer, int, int, int, *_type, ddheapunsafe.Pointer, int) slice = growsliceBuf
 )
 
 const (
