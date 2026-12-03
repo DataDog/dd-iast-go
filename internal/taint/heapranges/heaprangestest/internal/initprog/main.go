@@ -266,7 +266,7 @@ func main() {
 		result.ReuseError = exerciseReuseTable(os.Args[2])
 	}
 	if len(os.Args) > 2 && os.Args[1] == "reuse-cleanup" {
-		result.ReuseError = exerciseCleanupSweep(os.Args[2] == "disabled", os.Args[2] == "retained")
+		result.ReuseError = exerciseCleanupSweep(os.Args[2])
 	}
 	if len(os.Args) > 2 && os.Args[1] == "reuse-matrix" {
 		result.ReuseError = exerciseReuseMatrix(os.Args[2])

@@ -24,7 +24,7 @@ import (
 
 func TestClearBeforeReuse(t *testing.T) {
 	testReuse(t, "reuse", "2", map[string]string{"enabled": "enabled", "disabled": "disabled"})
-	testReuse(t, "reuse-cleanup", "2", map[string]string{"live cleanup and dead neighbor": "enabled", "cleanup sweep hook disabled": "disabled", "retained neighbor control": "retained"})
+	testReuse(t, "reuse-cleanup", "2", map[string]string{"live cleanup and dead neighbor": "enabled", "cleanup sweep hook disabled": "disabled", "retained neighbor control": "retained", "partially retained neighbors": "partially-retained"})
 	testReuse(t, "reuse-table", "2", map[string]string{"detached table": "detached", "stale table": "stale"})
 	testReuse(t, "reuse-nonheap", "2", map[string]string{"stack static and manual": "nonheap"})
 	testReuse(t, "reuse-model", "2", map[string]string{"random range model": "model"})
