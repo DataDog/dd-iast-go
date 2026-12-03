@@ -1979,22 +1979,22 @@ func ddiastPoisonAndRetire(span *mspan, index, processor, knobs uint32) {
 
 //go:linkname ddiastSet github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSet
 //go:nosplit
-func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind uint8, scratch ddheapunsafe.Pointer) bool {
+func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind uint8, scratch ddheapunsafe.Pointer) uint8 {
 	gate := ddiastHeapGate.Load()
 	if gate != 1 {
 		start, end := ddiastProbeStart.Load(), ddiastProbeEnd.Load()
 		address := uintptr(p)
 		if gate != 0 || start == 0 || address < start || address >= end || n > end-address {
-			return false
+			return 0
 		}
 	}
 	if requestedKind > 2 {
-		return false
+		return 0
 	}
 	knobs := ddiastTestKnobs.Load()
 	span, offset, index := ddiastClassify(p, n)
 	if span == nil {
-		return false
+		return 0
 	}
 	mp, processor := ddiastEnter()
 	if mp == nil {
@@ -2003,11 +2003,12 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 			ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
 		}
 		KeepAlive(p)
-		return false
+		return 0
 	}
 	work := (*[64]ddiastRange)(scratch)
 	var snapshot, snapshotKnown uint32
-	var snapDone, conflict, result bool
+	var snapDone, conflict bool
+	var result uint8
 	for attempt := 0; attempt < 4; attempt++ {
 		old := ddiastReadEntry(span, index)
 		if old == ddiastEntryPoison {
@@ -2082,7 +2083,10 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 			fail = ddiastKnobFailSet(uint32(attempt))
 		}
 		if !fail && ddiastPublishEntry(span, index, old, next, processor, knobs) {
-			result = ctx.complete
+			result = 2
+			if ctx.complete {
+				result = 1
+			}
 			break
 		}
 		if ddiastRecordEntry(next) {
