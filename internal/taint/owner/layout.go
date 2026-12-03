@@ -47,7 +47,7 @@ func findSpanLayout(t reflect.Type) spanLayout {
 	integration, b := t.FieldByName("integration")
 	meta, c := t.FieldByName("meta")
 	metadata := reflect.TypeOf((*spanMetadata)(nil)).Elem()
-	if !a || !b || !c || mu.Type != reflect.TypeOf(sync.RWMutex{}) || integration.Type.Kind() != reflect.String || !reflect.PointerTo(meta.Type).Implements(metadata) {
+	if !a || !b || !c || len(mu.Index) != 1 || len(integration.Index) != 1 || len(meta.Index) != 1 || mu.Type != reflect.TypeOf(sync.RWMutex{}) || integration.Type.Kind() != reflect.String || !reflect.PointerTo(meta.Type).Implements(metadata) {
 		return spanLayout{}
 	}
 	return spanLayout{mu.Offset, integration.Offset, meta.Offset, meta.Type, true}
@@ -66,23 +66,25 @@ func checkMissingWrapper(span *tracer.Span) {
 	}
 	p := unsafe.Pointer(span) //nolint:gosec // Offsets are checked against the tracer type.
 	mu := (*sync.RWMutex)(unsafe.Add(p, tracerLayout.mu))
-	var component, kind string
+	var kind, name string
 	func() {
 		mu.RLock()
 		defer mu.RUnlock()
-		component = *(*string)(unsafe.Add(p, tracerLayout.integration))
+		component := *(*string)(unsafe.Add(p, tracerLayout.integration))
+		var bit uint32
+		switch component {
+		case "net/http":
+			bit, name = 1, "BeforeHandle"
+		case "go-chi/chi.v5":
+			bit, name = 2, "StartRequestSpan"
+		}
+		if bit == 0 || bits&bit != 0 {
+			return
+		}
 		meta := reflect.NewAt(tracerLayout.metaType, unsafe.Add(p, tracerLayout.meta)).Interface().(spanMetadata)
 		kind, _ = meta.Get(ext.SpanKind)
 	}()
-	var bit uint32
-	var name string
-	switch component {
-	case "net/http":
-		bit, name = 1, "BeforeHandle"
-	case "go-chi/chi.v5":
-		bit, name = 2, "StartRequestSpan"
-	}
-	if kind == ext.SpanKindServer && bit != 0 && bits&bit == 0 && missingReported.CompareAndSwap(false, true) {
+	if kind == ext.SpanKindServer && missingReported.CompareAndSwap(false, true) {
 		telemetry.ServerWrapperMissing.Add(1)
 		heapranges.Trip("missing server wrapper: " + name)
 	}
