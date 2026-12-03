@@ -48,17 +48,34 @@ var (
 	_            [21 - unsafe.Offsetof(writeRange{}.flags)]byte
 	_            [unsafe.Offsetof(writeRange{}.flags) - 21]byte
 	runtimeClear func(unsafe.Pointer, uintptr, unsafe.Pointer)
-	runtimeSet   func(unsafe.Pointer, uintptr, Origin, Kind, unsafe.Pointer) bool
+	runtimeSet   func(unsafe.Pointer, uintptr, Origin, Kind, unsafe.Pointer) uint8
 	runtimeCopy  func(unsafe.Pointer, unsafe.Pointer, uintptr, Kind, Owner, unsafe.Pointer) bool
+)
+
+// SetResult reports whether the runtime published the requested label.
+type SetResult uint8
+
+const (
+	// SetNothing means no label was published.
+	SetNothing SetResult = iota
+	// SetComplete means the full label was published.
+	SetComplete
+	// SetPartial means a label was published for only part of the range.
+	SetPartial
 )
 
 // Set labels the requested range with an origin.
 func Set(p unsafe.Pointer, n uintptr, origin Origin, kind Kind) bool {
+	return SetLabel(p, n, origin, kind) == SetComplete
+}
+
+// SetLabel reports whether the label was published completely, partly, or not at all.
+func SetLabel(p unsafe.Pointer, n uintptr, origin Origin, kind Kind) SetResult {
 	if runtimeSet == nil {
-		return false
+		return SetNothing
 	}
 	var work [64]writeRange
-	return runtimeSet(noescape(p), n, origin, kind, noescape(unsafe.Pointer(&work[0]))) //nolint:gosec // The runtime uses scratch space only during the call.
+	return SetResult(runtimeSet(noescape(p), n, origin, kind, noescape(unsafe.Pointer(&work[0])))) //nolint:gosec // The runtime uses scratch space only during the call.
 }
 
 // Copy propagates ranges after the bytes have been copied to dst.
