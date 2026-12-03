@@ -6,17 +6,22 @@
 package evidence
 
 import (
+	"math"
 	"strings"
 
 	"github.com/DataDog/dd-iast-go/internal/config"
 )
 
 func mask(n int) string {
+	return strings.Repeat("*", maskLength(n, config.TruncationMaxValue))
+}
+
+func maskLength(n int, limit uint64) int {
 	if n <= 0 {
-		return ""
+		return 0
 	}
-	if uint64(n) > config.TruncationMaxValue {
-		n = int(config.TruncationMaxValue) + 1 //nolint:gosec // The limit is less than n.
+	if limit < uint64(n) && limit < uint64(math.MaxInt) {
+		return int(limit) + 1
 	}
-	return strings.Repeat("*", n)
+	return n
 }

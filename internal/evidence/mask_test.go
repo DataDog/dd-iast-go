@@ -6,6 +6,7 @@
 package evidence
 
 import (
+	"math"
 	"testing"
 
 	"github.com/DataDog/dd-iast-go/internal/config"
@@ -20,4 +21,26 @@ func TestMaskIsBounded(t *testing.T) {
 	require.Equal(t, "***", mask(3))
 	require.Equal(t, "********", mask(8))
 	require.Equal(t, "*********", mask(10<<20))
+}
+
+func TestMaskLengthIntegerBounds(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		n     int
+		limit uint64
+		want  int
+	}{
+		{"negative input", -1, 0, 0},
+		{"zero limit", 1, 0, 1},
+		{"below limit", 3, 8, 3},
+		{"above limit", 10, 8, 9},
+		{"maximum input and smaller limit", math.MaxInt, uint64(math.MaxInt) - 1, math.MaxInt},
+		{"maximum int limit", math.MaxInt, uint64(math.MaxInt), math.MaxInt},
+		{"limit above maximum int", 3, uint64(math.MaxInt) + 1, 3},
+		{"maximum uint64 limit", 3, math.MaxUint64, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, maskLength(tc.n, tc.limit))
+		})
+	}
 }
