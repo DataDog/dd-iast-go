@@ -80,6 +80,18 @@ func ddiastTestUnsafeContext(s string, a []rune, mode uint32) bool {
 		releasem(mp)
 		return ok
 	}
+	if mode == 5 {
+		var gp g
+		var mp m
+		gp.m = &mp
+		mp.curg = &gp
+		mp.p = getg().m.p
+		if !ddiastSafeContext(&gp) {
+			return false
+		}
+		mp.mallocing = 1
+		return !ddiastSafeContext(&gp)
+	}
 	return false
 }
 
@@ -394,6 +406,13 @@ func ddiastRuneSegments(out *[131]ddiastMapSegment, source *ddiastMapSource, dst
 	var temp [4]byte
 	changeLength := !decode && ddiastTestRuneLength.Load() != 0
 	for srcPos < srcLen {
+		if srcLen > uintptr(ddiastSnapshotSize) && srcPos >= uintptr(ddiastSnapshotSize)-4 {
+			if count == uint32(len(out)) || dstPos >= dstLen {
+				return fallback(2 | 4)
+			}
+			out[count] = ddiastMapSegment{dstOff: uint32(dstPos), dstLen: uint32(dstLen - dstPos), srcOff: uint32(srcPos), srcLen: uint32(srcLen - srcPos), flags: 2 | 4}
+			return out[:count+1]
+		}
 		var srcNext, dstNext uintptr
 		if decode {
 			srcNext = srcPos + 1
