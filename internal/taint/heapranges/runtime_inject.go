@@ -27,7 +27,12 @@ func ddiastHookReady(hook uint64) bool {
 //go:nosplit
 func ddiastSafeContext(gp *g) bool {
 	mp := gp.m
-	return gp == mp.curg && mp.locks == 0 && mp.mallocing == 0 && mp.p != 0 && mp.dying == 0
+	return ddiastSafeContextValues(gp == mp.curg, mp.locks, mp.mallocing, mp.p != 0, mp.dying)
+}
+
+//go:nosplit
+func ddiastSafeContextValues(current bool, locks, mallocing int32, hasP bool, dying int32) bool {
+	return current && locks == 0 && mallocing == 0 && hasP && dying == 0
 }
 
 func ddiastHookOwner() uint64 { return ddiastTestOwner.Load() }
@@ -81,16 +86,7 @@ func ddiastTestUnsafeContext(s string, a []rune, mode uint32) bool {
 		return ok
 	}
 	if mode == 5 {
-		var gp g
-		var mp m
-		gp.m = &mp
-		mp.curg = &gp
-		mp.p = getg().m.p
-		if !ddiastSafeContext(&gp) {
-			return false
-		}
-		mp.mallocing = 1
-		return !ddiastSafeContext(&gp)
+		return ddiastSafeContextValues(true, 0, 0, true, 0) && !ddiastSafeContextValues(true, 0, 1, true, 0)
 	}
 	return false
 }
