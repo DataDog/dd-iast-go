@@ -176,7 +176,7 @@ func wovenClear(ddheapunsafe.Pointer, uintptr, ddheapunsafe.Pointer)
 
 //go:linkname wovenSet
 //go:noescape
-func wovenSet(ddheapunsafe.Pointer, uintptr, Origin, Kind, ddheapunsafe.Pointer) bool
+func wovenSet(ddheapunsafe.Pointer, uintptr, Origin, Kind, ddheapunsafe.Pointer) uint8
 
 //go:linkname wovenCopy
 //go:noescape
