@@ -53,7 +53,6 @@ func ParseRegexp(value string) (*regexp.Regexp, error) {
 	return regexp.Compile(value)
 }
 
-// ParseRegexpCaseInsensitive compiles a case-insensitive regular expression.
 func ParseRegexpCaseInsensitive(value string) (*regexp.Regexp, error) {
 	return regexp.Compile("(?i)" + value)
 }
