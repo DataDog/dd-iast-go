@@ -66,7 +66,7 @@ func TestScansAreIndependent(t *testing.T) {
 }
 
 func TestScanFailsClosed(t *testing.T) {
-	for _, query := range []string{"SELECT \x00 'secret'", "SELECT /* secret", "SELECT col$x", "SELECT q'[secret"} {
+	for _, query := range []string{"SELECT \x00 'secret'", "SELECT /* secret", "SELECT col$x", "SELECT V$SESSION FROM dual", "SELECT q'[secret"} {
 		t.Run(query, func(t *testing.T) {
 			_, ok := SensitiveIntervals(query, nil)
 			require.False(t, ok)
