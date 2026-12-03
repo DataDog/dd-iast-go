@@ -7,10 +7,15 @@ package evidence
 
 import (
 	"encoding/json"
+	"math"
 	"regexp"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/DataDog/dd-iast-go/internal/config"
+	"github.com/DataDog/dd-iast-go/internal/evidence/sqlscan"
+	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/stretchr/testify/require"
 )
 
@@ -84,6 +89,107 @@ func TestForeignPartsStayRedactedWhenDisabled(t *testing.T) {
 	}
 	require.True(t, tainted)
 	require.True(t, foreign)
+}
+
+func TestSensitiveIntervalUnion(t *testing.T) {
+	intervals := []sqlscan.Interval{{Start: 7, End: 9}, {Start: 1, End: 4}, {Start: 3, End: 7}, {Start: 2, End: 2}, {Start: 10, End: 12}}
+	require.Equal(t, []sqlscan.Interval{{Start: 1, End: 9}, {Start: 10, End: 12}}, mergeSensitive(12, intervals))
+}
+
+func TestEvidenceWorkBudget(t *testing.T) {
+	testSettings(t)
+	for _, enabled := range []bool{true, false} {
+		config.RedactionEnabled = enabled
+		secret := "hiddenmarker"
+		query := strings.Repeat("x", maxEvidenceWork) + secret
+		part := Part{Start: maxEvidenceWork, End: len(query), Source: 0}
+		source := Source{Name: "field", Value: secret}
+		for _, build := range []func() (*model.Evidence, []model.Source, bool){
+			func() (*model.Evidence, []model.Source, bool) {
+				return BuildSQL(SQL{Query: query, Parts: []Part{part}, Sources: []Source{source}})
+			},
+			func() (*model.Evidence, []model.Source, bool) {
+				return BuildCommand(Command{Words: []Word{{Text: query, Parts: []Part{part}}}, Sources: []Source{source}})
+			},
+		} {
+			event, sources, ok := build()
+			require.True(t, ok)
+			require.Len(t, sources, 1)
+			require.True(t, sources[0].Redacted)
+			for _, valuePart := range event.ValueParts {
+				require.True(t, valuePart.Redacted)
+				require.Empty(t, valuePart.Value)
+			}
+			require.NotNil(t, event.ValueParts[len(event.ValueParts)-1].SourceIndex)
+			encoded, err := json.Marshal(struct {
+				E any
+				S any
+			}{event, sources})
+			require.NoError(t, err)
+			require.NotContains(t, string(encoded), secret)
+		}
+	}
+	config.RedactionEnabled = false
+	exact, _, ok := BuildSQL(SQL{Query: strings.Repeat("x", maxEvidenceWork)})
+	require.True(t, ok)
+	require.False(t, exact.ValueParts[0].Redacted)
+	previousLimit := config.TruncationMaxValue
+	t.Cleanup(func() { config.TruncationMaxValue = previousLimit })
+	config.TruncationMaxValue = math.MaxUint64
+	oversized := strings.Repeat("x", maxEvidenceWork) + "z"
+	result, _, ok := BuildSQL(SQL{Query: oversized, Parts: []Part{{Start: maxEvidenceWork, End: len(oversized), Source: 0}}, Sources: []Source{{Value: "z"}}})
+	require.True(t, ok)
+	require.Equal(t, model.TruncatedSideRight, result.ValueParts[0].Truncated)
+	require.LessOrEqual(t, len(result.ValueParts[0].Pattern)+len(result.ValueParts[1].Pattern), maxEvidenceWork)
+	largeSource := Source{Name: oversized, Value: oversized}
+	result, sources, ok := BuildSQL(SQL{Query: oversized, Parts: []Part{{Start: 0, End: len(oversized), Source: 0}}, Sources: []Source{largeSource}})
+	require.True(t, ok)
+	require.True(t, result.ValueParts[0].Redacted)
+	require.True(t, sources[0].Redacted)
+	require.Equal(t, model.TruncatedSideRight, sources[0].Truncated)
+	require.LessOrEqual(t, len(sources[0].Pattern)+len(sources[0].Name), maxEvidenceWork)
+	_, _, ok = BuildSQL(SQL{Query: "x", Sources: make([]Source, maxEvidenceWork+1)})
+	require.False(t, ok)
+	_, _, ok = BuildCommand(Command{Words: make([]Word, maxEvidenceWork+1)})
+	require.False(t, ok)
+}
+
+func BenchmarkSensitiveIntervalUnion(b *testing.B) {
+	for _, size := range []int{1024, 4096, 16384, maxEvidenceWork} {
+		b.Run(strconv.Itoa(size), func(b *testing.B) {
+			intervals := make([]sqlscan.Interval, size)
+			for i := range intervals {
+				intervals[i] = sqlscan.Interval{Start: 0, End: i + 1}
+			}
+			b.SetBytes(int64(size))
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = mergeSensitive(size, intervals)
+			}
+		})
+	}
+}
+
+func BenchmarkEvidenceWalk(b *testing.B) {
+	for _, size := range []int{1024, 4096, 16384} {
+		b.Run(strconv.Itoa(size), func(b *testing.B) {
+			text := strings.Repeat("xy", size)
+			parts := make([]Part, size)
+			intervals := make([]sqlscan.Interval, size)
+			for i := range parts {
+				parts[i] = Part{Start: 2 * i, End: 2*i + 1, Source: Foreign}
+				intervals[i] = sqlscan.Interval{Start: 2*i + 1, End: 2*i + 2}
+			}
+			b.SetBytes(int64(len(text)))
+			b.ReportAllocs()
+			for b.Loop() {
+				_, _, ok := build(text, len(text), parts, nil, intervals)
+				if !ok {
+					b.Fatal("evidence exceeded work budget")
+				}
+			}
+		})
+	}
 }
 
 func TestCommandArgumentsAreRedacted(t *testing.T) {

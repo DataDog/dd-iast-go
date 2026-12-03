@@ -29,7 +29,6 @@ func NewEvent() *Event {
 	}
 }
 
-// AddTaintedVulnerability adds a finding and maps its sources into the event.
 func (e *Event) AddTaintedVulnerability(vuln Vulnerability, sources []Source) bool {
 	if len(e.Vulnerabilities) >= config.VulnerabilitiesPerRequest {
 		return false
@@ -48,17 +47,18 @@ func (e *Event) AddTaintedVulnerability(vuln Vulnerability, sources []Source) bo
 			}
 		}
 		mapping := make([]int, len(sources))
-		for i, source := range sources {
-			index := -1
-			for j, existing := range e.Sources {
-				if existing == source {
-					index = j
-					break
-				}
+		indexes := make(map[Source]int, len(e.Sources)+len(sources))
+		for i, source := range e.Sources {
+			if _, ok := indexes[source]; !ok {
+				indexes[source] = i
 			}
-			if index < 0 {
+		}
+		for i, source := range sources {
+			index, ok := indexes[source]
+			if !ok {
 				index = len(e.Sources)
 				e.Sources = append(e.Sources, source)
+				indexes[source] = index
 			}
 			mapping[i] = index
 		}
