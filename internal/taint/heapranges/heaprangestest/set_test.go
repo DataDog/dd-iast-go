@@ -15,7 +15,16 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/build"
 )
 
+func TestSetLabelResult(t *testing.T) {
+	testSetScenarios(t, []string{"label-result"})
+}
+
 func TestSetRespectsOwnerLiveness(t *testing.T) {
+	testSetScenarios(t, []string{"sensitive-conflict", "sensitive-no-snapshot", "sensitive-unknown", "sensitive-existing-conflict", "unregistered", "live", "reverse", "absorbing", "ended", "reused", "same", "unknown", "no-snapshot", "exposed", "exposed-cc", "pool-empty", "cas-failed", "drop-on-failure", "limit", "model", "end-race"})
+}
+
+func testSetScenarios(t *testing.T, scenarios []string) {
+	t.Helper()
 	if !build.Instrumented() {
 		t.Skip("requires a woven build")
 	}
@@ -28,7 +37,7 @@ func TestSetRespectsOwnerLiveness(t *testing.T) {
 	}
 	program := initProgram(t)
 	t.Setenv("GOMAXPROCS", "2")
-	for _, scenario := range []string{"sensitive-conflict", "sensitive-no-snapshot", "sensitive-unknown", "sensitive-existing-conflict", "unregistered", "live", "reverse", "absorbing", "ended", "reused", "same", "unknown", "no-snapshot", "exposed", "exposed-cc", "pool-empty", "cas-failed", "drop-on-failure", "limit", "model", "end-race"} {
+	for _, scenario := range scenarios {
 		t.Run(scenario, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
