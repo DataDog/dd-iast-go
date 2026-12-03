@@ -25,6 +25,7 @@ import (
 	_ "github.com/DataDog/dd-iast-go/instrumentation/httptrace"
 	"github.com/DataDog/dd-iast-go/internal/build"
 	"github.com/DataDog/dd-iast-go/internal/config"
+	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/spans"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner"
@@ -438,8 +439,12 @@ func TestTaintAPIUsesTheCurrentOwner(t *testing.T) {
 		t.Fatal("finished owner accepted taint")
 	}
 	finishSecond()
+	before := telemetry.TaintDropped[telemetry.OwnerNotFound].Load()
 	if taint.TaintString(context.Background(), strings.Clone("no-owner"), taint.OriginHTTPRequestQuery, "none") {
 		t.Fatal("taint succeeded without an owner")
+	}
+	if telemetry.TaintDropped[telemetry.OwnerNotFound].Load() != before+1 {
+		t.Fatal("missing owner was not counted")
 	}
 }
 
