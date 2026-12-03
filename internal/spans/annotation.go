@@ -76,6 +76,11 @@ type Annotation struct {
 	// +checklocks:RWMutex
 	model.Event
 
+	// +checklocks:RWMutex
+	reservations map[int32]int
+	// +checklocks:RWMutex
+	reservationCount int
+
 	// Sampled is set when the annotation is created and never changes after.
 	Sampled bool
 
