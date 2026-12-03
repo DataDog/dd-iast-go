@@ -12,6 +12,15 @@ import (
 	ddheapunsafe "unsafe"
 )
 
+//go:linkname testHookWord
+func testHookWord(uint64, bool) uint64
+
+//go:linkname testHookCounts
+func testHookCounts(bool, uint32) uint64
+
+//go:linkname testHookReady
+func testHookReady(uint64) bool
+
 //go:linkname runtimeGate
 func runtimeGate() uint32
 
@@ -384,6 +393,9 @@ var _ = func() bool {
 	needWovenRuntime()
 	initEpoch()
 	runtimeReadMemoryCounters = readMemoryCounters
+	ddheapknobs.HookWord = testHookWord
+	ddheapknobs.HookCounts = testHookCounts
+	ddheapknobs.HookReady = testHookReady
 	ddheapknobs.CheckEpoch = testEpoch
 	runtimeTakeReclaimBatch = takeReclaimBatch
 	runtimeReclaimBatch = reclaimBatch
