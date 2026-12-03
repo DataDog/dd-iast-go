@@ -355,7 +355,7 @@ func TestRequestSlotIndexHasNoDataRace(t *testing.T) {
 	if !runChild(t) {
 		return
 	}
-	config.MaxConcurrentRequests = 1
+	config.MaxConcurrentRequests = 2
 	mock := mocktracer.Start()
 	defer mock.Stop()
 	for i := 0; i < 10000; i++ {
@@ -482,6 +482,20 @@ func TestRegistryBounds(t *testing.T) {
 	}
 	if taint.IsTaintedString(r.Context(), values[256]) {
 		t.Fatal("overflow label got a source")
+	}
+	config.TruncationMaxValue = 250
+	_, arenaRequest, finishArena, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "http://example.test/arena", nil))
+	defer finishArena()
+	arenaValues := make([]string, 130)
+	name := strings.Repeat("n", 256)
+	for i := range arenaValues {
+		arenaValues[i] = fmt.Sprintf("%03d%s", i, strings.Repeat("v", 247))
+		if !taint.TaintString(arenaRequest.Context(), arenaValues[i], taint.OriginHTTPRequestQuery, name) {
+			t.Fatalf("arena label %d failed", i)
+		}
+	}
+	if !taint.IsTaintedString(arenaRequest.Context(), arenaValues[128]) || taint.IsTaintedString(arenaRequest.Context(), arenaValues[129]) {
+		t.Fatal("source arena bound was not enforced")
 	}
 }
 
