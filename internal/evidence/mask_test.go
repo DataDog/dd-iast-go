@@ -34,6 +34,7 @@ func TestMaskLengthIntegerBounds(t *testing.T) {
 		{"zero limit", 1, 0, 1},
 		{"below limit", 3, 8, 3},
 		{"above limit", 10, 8, 9},
+		{"32-bit boundary", math.MaxInt, uint64(math.MaxInt32) - 1, math.MaxInt32},
 		{"maximum input and smaller limit", math.MaxInt, uint64(math.MaxInt) - 1, math.MaxInt},
 		{"maximum int limit", math.MaxInt, uint64(math.MaxInt), math.MaxInt},
 		{"limit above maximum int", 3, uint64(math.MaxInt) + 1, 3},
@@ -43,4 +44,9 @@ func TestMaskLengthIntegerBounds(t *testing.T) {
 			require.Equal(t, tc.want, maskLength(tc.n, tc.limit))
 		})
 	}
+	expected := int64(math.MaxInt32)
+	if uint64(math.MaxInt) > uint64(math.MaxInt32) {
+		expected++
+	}
+	require.Equal(t, expected, int64(maskLength(math.MaxInt, uint64(math.MaxInt32))))
 }
