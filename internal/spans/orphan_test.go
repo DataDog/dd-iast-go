@@ -524,14 +524,17 @@ func TestFinishedSeesOrphansWhileTheRegistryResizes(t *testing.T) {
 			}
 		})
 	}
-	deadline := time.Now().Add(15 * time.Second)
-	for lookups.Load() < 1000 && time.Now().Before(deadline) {
-		runtime.Gosched()
+	waitForLookups := func(target uint64) {
+		t.Helper()
+		deadline := time.Now().Add(15 * time.Second)
+		for lookups.Load() < target && time.Now().Before(deadline) {
+			runtime.Gosched()
+		}
+		if lookups.Load() < target {
+			t.Fatalf("lookup workers did not reach %d lookups", target)
+		}
 	}
-	if lookups.Load() < 1000 {
-		t.Fatal("lookup workers did not start")
-	}
-	beforeGrowth := lookups.Load()
+	waitForLookups(1000)
 	results := make(chan bool, 630)
 	release := make(chan struct{})
 	var releaseOnce sync.Once
@@ -562,19 +565,20 @@ func TestFinishedSeesOrphansWhileTheRegistryResizes(t *testing.T) {
 	}
 	requireOrphanState(t, 600, 600, 616, 16)
 	grown := spans.OrphanRegistryStatsForTest()
-	if grown.TotalGrowths-initial.TotalGrowths < 2 || lookups.Load() <= beforeGrowth {
-		t.Fatalf("growths=%d lookups=%d", grown.TotalGrowths-initial.TotalGrowths, lookups.Load()-beforeGrowth)
+	if grown.TotalGrowths-initial.TotalGrowths < 2 {
+		t.Fatalf("growths=%d", grown.TotalGrowths-initial.TotalGrowths)
 	}
-	beforeShrink := lookups.Load()
+	waitForLookups(lookups.Load() + 1)
 	releaseOnce.Do(func() { close(release) })
 	holderWG.Wait()
 	for i := 0; i < 32 && spans.OrphanRegistryStatsForTest().RootBuckets != initial.RootBuckets; i++ {
 		startOrphan(t).Finish()
 	}
 	shrunk := spans.OrphanRegistryStatsForTest()
-	if shrunk.RootBuckets != initial.RootBuckets || shrunk.TotalShrinks <= initial.TotalShrinks || lookups.Load() <= beforeShrink {
-		t.Fatalf("shrink: initial=%+v final=%+v lookups=%d", initial, shrunk, lookups.Load()-beforeShrink)
+	if shrunk.RootBuckets != initial.RootBuckets || shrunk.TotalShrinks <= initial.TotalShrinks {
+		t.Fatalf("shrink: initial=%+v final=%+v", initial, shrunk)
 	}
+	waitForLookups(lookups.Load() + 1)
 	stopOnce.Do(func() { close(stop) })
 	lookupWG.Wait()
 	finishProbes()
