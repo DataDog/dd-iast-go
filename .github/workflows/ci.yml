@@ -661,12 +661,15 @@ jobs:
         run: |
           set -o pipefail
           if [[ "$TOOL" == orchestrion ]]; then
-            go tool orchestrion go test -timeout=30m -count=1 -v -run '^TestCompileTimeLayoutChecks$' ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/codegen.txt"
+            go tool orchestrion go test -timeout=30m -count=1 -v -run '^(TestCompileTimeLayoutChecks|TestLoweringFramesAndEscapes)$' ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/codegen.txt"
           else
-            scripts/otelc-test.sh -timeout=30m -count=1 -v '-run=^TestCompileTimeLayoutChecks$' | tee "$RUNNER_TEMP/codegen.txt"
+            scripts/otelc-test.sh -timeout=30m -count=1 -v '-run=^(TestCompileTimeLayoutChecks|TestLoweringFramesAndEscapes)$' | tee "$RUNNER_TEMP/codegen.txt"
           fi
           for target in default_linux_amd64 default_linux_arm64 default_darwin_arm64 freegc_linux_amd64 freegc_linux_arm64; do
             grep -q -- "--- PASS: TestCompileTimeLayoutChecks/$target " "$RUNNER_TEMP/codegen.txt"
+          done
+          for target in default_linux_amd64 default_linux_arm64 default_darwin_arm64; do
+            grep -q -- "--- PASS: TestLoweringFramesAndEscapes/$target " "$RUNNER_TEMP/codegen.txt"
           done
 
   generated-template:
