@@ -21,6 +21,21 @@ func setOrigin(slot, generation, source uint64) heapranges.Origin {
 	return heapranges.Origin(generation | slot<<40 | source<<46)
 }
 
+//go:noinline
+//go:nocheckptr
+func setLabelStackRefused(origin heapranges.Origin) bool {
+	var value [8]byte
+	address := uintptr(unsafe.Pointer(&value[0]))                                                             //nolint:gosec // The call only classifies the local address.
+	result := heapranges.SetLabel(unsafe.Pointer(address), uintptr(len(value)), origin, heapranges.Immutable) //nolint:gosec,govet // The call only classifies the local address.
+	runtime.KeepAlive(&value)
+	return result == heapranges.SetNothing
+}
+
+//go:nocheckptr
+func invalidPointerRefused(origin heapranges.Origin) bool {
+	return heapranges.SetLabel(unsafe.Pointer(uintptr(1)), 8, origin, heapranges.Immutable) == heapranges.SetNothing //nolint:gosec,govet // The address is classified without dereferencing it.
+}
+
 func exerciseSet(scenario string) bool {
 	if knobs.InitSlabWorker == nil || knobs.SetGate == nil || knobs.CompareEntry == nil || knobs.ReadEntry == nil ||
 		knobs.MakeRecord == nil || knobs.RecordDetails == nil || knobs.SetFailures == nil || knobs.SnapshotsOff == nil ||
@@ -51,6 +66,20 @@ func exerciseSet(scenario string) bool {
 	var buffer [heapranges.MaxRanges]heapranges.Range
 	ranges := func(n uintptr) []heapranges.Range { return heapranges.Ranges(p, n, buffer[:0]) }
 	switch scenario {
+	case "label-result":
+		knobs.SetGate(0)
+		if heapranges.SetLabel(p, 8, a, heapranges.Immutable) != heapranges.SetNothing {
+			return false
+		}
+		knobs.SetGate(1)
+		constant := unsafe.Pointer(unsafe.StringData("constant")) //nolint:gosec // The test reads static string data.
+		if heapranges.SetLabel(constant, 8, a, heapranges.Immutable) != heapranges.SetNothing ||
+			!invalidPointerRefused(a) ||
+			!setLabelStackRefused(a) || heapranges.SetLabel(p, 8, a, heapranges.Immutable) != heapranges.SetComplete ||
+			heapranges.SetLabel(unsafe.Add(p, 4), 8, b, heapranges.Immutable) != heapranges.SetPartial {
+			return false
+		}
+		return slices.Equal(ranges(12), []heapranges.Range{{Len: 4, Origin: a}, {Off: 4, Len: 4, Flags: 1}, {Off: 8, Len: 4, Origin: b}})
 	case "sensitive-conflict":
 		if !heapranges.Set(p, 8, a, heapranges.Immutable) || heapranges.Set(p, 8, b|1<<54, heapranges.Immutable) {
 			return false

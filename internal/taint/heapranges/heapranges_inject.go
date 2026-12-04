@@ -173,7 +173,7 @@ func wovenClear(ddheapunsafe.Pointer, uintptr, ddheapunsafe.Pointer)
 
 //go:linkname wovenSet
 //go:noescape
-func wovenSet(ddheapunsafe.Pointer, uintptr, Origin, Kind, ddheapunsafe.Pointer) bool
+func wovenSet(ddheapunsafe.Pointer, uintptr, Origin, Kind, ddheapunsafe.Pointer) uint8
 
 //go:linkname wovenCopy
 //go:noescape
@@ -191,6 +191,18 @@ func testChainLengths(uint32) (uint32, uint32)
 
 //go:linkname testRecordDetails
 func testRecordDetails(uint32, uint64, uint8, uint8, uint8, uint32) bool
+
+//go:linkname wovenGoroutineOwner
+func wovenGoroutineOwner() Owner
+
+//go:linkname wovenSetGoroutineOwner
+func wovenSetGoroutineOwner(Owner)
+
+//go:linkname wovenSetGoroutineToken
+func wovenSetGoroutineToken(uint8)
+
+//go:linkname wovenTakeGoroutineToken
+func wovenTakeGoroutineToken(uint8) bool
 
 //go:linkname wovenStartOwner
 func wovenStartOwner(uint32, uint64) bool
@@ -494,6 +506,10 @@ var _ = func() bool {
 	runtimeSet = wovenSet
 	runtimeCopy = wovenCopy
 	runtimeMap = wovenMap
+	runtimeGoroutineOwner = wovenGoroutineOwner
+	runtimeSetGoroutineOwner = wovenSetGoroutineOwner
+	runtimeSetGoroutineToken = wovenSetGoroutineToken
+	runtimeTakeGoroutineToken = wovenTakeGoroutineToken
 	runtimeStartOwner = wovenStartOwner
 	runtimeEndOwner = wovenEndOwner
 	runtimeOwnerLive = wovenOwnerLive

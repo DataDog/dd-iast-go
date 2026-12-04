@@ -29,6 +29,17 @@ __RUNTIME__
       - add-struct-field:
           name: ddiastOwner
           type: uint64
+  - id: heap.goroutine-destroy
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: gdestroy
+    advice:
+      - prepend-statements:
+          template: gp.ddiastOwner = 0
   - id: heap.lowering.concatstrings
     tracer-internal: true
     join-point:
