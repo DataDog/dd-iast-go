@@ -35,7 +35,12 @@ func ddiastSafeContextValues(current bool, locks, mallocing int32, hasP bool, dy
 	return current && locks == 0 && mallocing == 0 && hasP && dying == 0
 }
 
-func ddiastHookOwner() uint64 { return ddiastTestOwner.Load() }
+func ddiastHookOwner() uint64 {
+	if owner := ddiastGoroutineOwner(); owner != 0 {
+		return owner
+	}
+	return ddiastTestOwner.Load()
+}
 
 var ddiastTestOwner ddheapatomic.Uint64
 var ddiastTestRuneLength ddheapatomic.Uint32
