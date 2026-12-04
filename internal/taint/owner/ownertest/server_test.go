@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"unsafe"
@@ -39,7 +40,16 @@ func runChild(t *testing.T) bool {
 	if !build.Instrumented() {
 		t.Skip("instrumentation required")
 	}
+	if (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
+		t.Skip("taint tracking is not supported on this platform")
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && unsupportedSanitizer(info) {
+		t.Skip("taint tracking is not supported with this sanitizer")
+	}
 	if os.Getenv("OWNER_TEST_CHILD") != "" {
+		if !heapranges.Enabled() {
+			t.Fatal("taint tracking did not start")
+		}
 		return true
 	}
 	args := []string{"-test.run=^" + t.Name() + "$"}
@@ -59,6 +69,32 @@ func runChild(t *testing.T) bool {
 		t.Fatalf("child failed: %v\n%s", err, out)
 	}
 	return false
+}
+
+func unsupportedSanitizer(info *debug.BuildInfo) bool {
+	for _, setting := range info.Settings {
+		if (setting.Key == "-asan" || setting.Key == "-msan") && setting.Value == "true" {
+			return true
+		}
+	}
+	return false
+}
+
+func TestUnsupportedSanitizer(t *testing.T) {
+	for _, tc := range []struct {
+		key, value string
+		want       bool
+	}{
+		{"-asan", "true", true},
+		{"-msan", "true", true},
+		{"-race", "true", false},
+		{"-asan", "false", false},
+	} {
+		info := &debug.BuildInfo{Settings: []debug.BuildSetting{{Key: tc.key, Value: tc.value}}}
+		if got := unsupportedSanitizer(info); got != tc.want {
+			t.Fatalf("%s=%s: got %t, want %t", tc.key, tc.value, got, tc.want)
+		}
+	}
 }
 
 func TestServerWrappersBindOneOwnerPerRequest(t *testing.T) {
@@ -114,6 +150,34 @@ func TestMissingServerWrapperTurnsTaintOff(t *testing.T) {
 	span.Finish()
 	if heapranges.Enabled() {
 		t.Fatal("missing wrapper did not trip taint tracking")
+	}
+}
+
+func TestStartRequestSpanBindsOwner(t *testing.T) {
+	if !runChild(t) {
+		return
+	}
+	value := strings.Clone("request-value")
+	p := unsafe.Pointer(unsafe.StringData(value)) //nolint:gosec // value stays live through the calls.
+	if len(owner.Attribute(context.Background(), p, uintptr(len(value)), nil)) != 0 || owner.IsTainted(context.Background(), p, uintptr(len(value))) {
+		t.Fatal("unowned value has taint")
+	}
+	mock := mocktracer.Start()
+	defer mock.Stop()
+	r := httptest.NewRequest("GET", "http://example.test/path", nil)
+	span, ctx, finish := httptrace.StartRequestSpan(r)
+	if span == nil || heapranges.GoroutineOwner() == heapranges.NoOwner {
+		t.Fatal("request has no span or owner")
+	}
+	if !taint.TaintString(ctx, value, taint.OriginHTTPRequestPath, "path") || !taint.IsTaintedString(ctx, value) {
+		t.Fatal("request did not retain its taint")
+	}
+	if taint.TaintString(ctx, value, taint.Origin("unknown"), "") || taint.TaintBytes(ctx, []byte(value), taint.Origin("unknown"), "") {
+		t.Fatal("unknown origin was accepted")
+	}
+	finish(200, nil)
+	if taint.IsTaintedString(ctx, value) {
+		t.Fatal("finished request retained its taint")
 	}
 }
 
