@@ -65,6 +65,63 @@ func TestRecordBoundsWithFakeBackend(t *testing.T) {
 	table.finish(2)
 }
 
+func TestSourceNameAndValueLimits(t *testing.T) {
+	name := strings.Repeat("a", 255) + "é" + "tail"
+	if got := namePrefix(name); got != strings.Repeat("a", 255) {
+		t.Fatalf("name prefix = %q", got)
+	}
+	if got, truncated := valuePrefix("éé", 3); got != "éé" || truncated {
+		t.Fatalf("value prefix = %q, truncated = %t", got, truncated)
+	}
+	backend := fake()
+	table := newTable(1, backend.backend())
+	owner := table.start(1)
+	data := []byte("valid")
+	p := unsafe.Pointer(&data[0]) //nolint:gosec // The test keeps data live through the call.
+	for _, tc := range []struct {
+		p unsafe.Pointer
+		n uintptr
+	}{
+		{nil, 2}, {p, 1}, {p, 64*1024 + 1},
+	} {
+		if table.addSource(owner, tc.p, tc.n, heapranges.Immutable, constants.OriginHttpRequestPath, "", "") {
+			t.Fatal("invalid source was accepted")
+		}
+	}
+	if backend.sets.Load() != 0 {
+		t.Fatal("invalid source reached the backend")
+	}
+	if _, ok := table.slots[0].source(0); ok {
+		t.Fatal("missing record was accepted")
+	}
+	table.finish(1)
+}
+
+func TestAttributionRespectsBusyAndZeroLimits(t *testing.T) {
+	previous := config.MaxRangeCount
+	t.Cleanup(func() { config.MaxRangeCount = previous })
+	backend := fake()
+	table := newTable(1, backend.backend())
+	owner := table.start(1)
+	data := []byte("value")
+	p := unsafe.Pointer(&data[0]) //nolint:gosec // The test keeps data live through the call.
+	backend.rangeData = []heapranges.Range{{Off: 0, Len: 5}}
+	config.MaxRangeCount = 0
+	if len(table.attribute(owner, p, uintptr(len(data)), nil)) != 0 {
+		t.Fatal("zero range limit returned attribution")
+	}
+	config.MaxRangeCount = 1
+	s := &table.slots[0]
+	s.mu.Lock()
+	before := telemetry.TaintDropped[telemetry.OwnerBusy].Load()
+	parts := table.attribute(owner, p, uintptr(len(data)), nil)
+	s.mu.Unlock()
+	if len(parts) != 0 || telemetry.TaintDropped[telemetry.OwnerBusy].Load() != before+1 {
+		t.Fatal("busy owner returned attribution or was not counted")
+	}
+	table.finish(1)
+}
+
 func TestAttributionUsesOnlyTheCurrentOwner(t *testing.T) {
 	previous := config.MaxRangeCount
 	config.MaxRangeCount = 10
