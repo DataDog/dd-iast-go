@@ -23,11 +23,11 @@ type submission struct {
 	value float64
 }
 
-// record returns a CountFunc that records each submission in out.
-func record(out *[]submission) heartbeat.CountFunc {
-	return func(name string, tags []string, value float64) {
+func record(out *[]submission) heartbeat.Metrics {
+	count := func(name string, tags []string, value float64) {
 		*out = append(*out, submission{name, tags, value})
 	}
+	return heartbeat.Metrics{Count: count, Gauge: count}
 }
 
 // setCounters sets the test values of the telemetry counters, and restores the
@@ -150,6 +150,77 @@ func TestCount(t *testing.T) {
 	assert.NotPanics(t, func() {
 		heartbeat.Count(instrumentation.Instance.TelemetryMetrics())("test.metric", nil, 1)
 	})
+}
+
+func TestReportHeapTaintFailures(t *testing.T) {
+	previous := config.TelemetryVerbosity
+	config.TelemetryVerbosity = config.LogLevelInformation
+	t.Cleanup(func() { config.TelemetryVerbosity = previous })
+	telemetry.HeapTaintTrips.Store(1)
+	telemetry.HeapTaintProbeFailures.Store(2)
+	t.Cleanup(func() {
+		telemetry.HeapTaintTrips.Store(0)
+		telemetry.HeapTaintProbeFailures.Store(0)
+	})
+	var got []submission
+	heartbeat.Report(record(&got))
+	assert.Contains(t, got, submission{"taint.breaker.tripped", nil, 1})
+	assert.Contains(t, got, submission{"taint.self_test.failure", nil, 2})
+	assert.Zero(t, telemetry.HeapTaintTrips.Load())
+	assert.Zero(t, telemetry.HeapTaintProbeFailures.Load())
+}
+
+func TestReportHeapTaintMemory(t *testing.T) {
+	previous := config.TelemetryVerbosity
+	previousProvider := telemetry.HeapTaintMemory()
+	t.Cleanup(func() {
+		config.TelemetryVerbosity = previous
+		telemetry.SetHeapTaintMemory(previousProvider)
+	})
+	config.TelemetryVerbosity = config.LogLevelInformation
+
+	want := []submission{
+		{"taint.memory.mapped_bytes", nil, 1},
+		{"taint.memory.live_bytes", []string{"kind:records"}, 2},
+		{"taint.memory.live_bytes", []string{"kind:tables"}, 3},
+		{"taint.memory.live_bytes", []string{"kind:queues"}, 4},
+		{"taint.memory.live_bytes", []string{"kind:snapshots"}, 5},
+		{"taint.memory.pending_bytes", nil, 6},
+		{"taint.memory.lost_bytes", []string{"reason:retirement"}, 7},
+		{"taint.memory.lost_bytes", []string{"reason:reclaim"}, 8},
+		{"taint.memory.lost_bytes", []string{"reason:table"}, 9},
+		{"taint.memory.lost_bytes", []string{"reason:slab_tail"}, 10},
+	}
+	telemetry.SetHeapTaintMemory(func(yield func(string, string, uint64)) {
+		for _, s := range want {
+			tag := ""
+			if len(s.tags) != 0 {
+				tag = s.tags[0]
+			}
+			yield(s.name, tag, uint64(s.value))
+		}
+	})
+	var counts, gauges []submission
+	metrics := heartbeat.Metrics{Count: record(&counts).Count, Gauge: record(&gauges).Gauge}
+	telemetry.HeapTaintTrips.Store(1)
+	t.Cleanup(func() { telemetry.HeapTaintTrips.Store(0) })
+	heartbeat.Report(metrics)
+	assert.Equal(t, want, gauges)
+	assert.Contains(t, counts, submission{"taint.breaker.tripped", nil, 1})
+	for _, s := range counts {
+		assert.NotContains(t, []string{"taint.memory.mapped_bytes", "taint.memory.live_bytes", "taint.memory.pending_bytes", "taint.memory.lost_bytes"}, s.name)
+	}
+
+	telemetry.SetHeapTaintMemory(nil)
+	gauges = nil
+	heartbeat.Report(metrics)
+	assert.Empty(t, gauges)
+	telemetry.SetHeapTaintMemory(func(yield func(string, string, uint64)) { yield("unexpected", "", 1) })
+	config.TelemetryVerbosity = config.LogLevelOff
+	counts, gauges = nil, nil
+	heartbeat.Report(metrics)
+	assert.Empty(t, counts)
+	assert.Empty(t, gauges)
 }
 
 func TestReportDroppedReports(t *testing.T) {
