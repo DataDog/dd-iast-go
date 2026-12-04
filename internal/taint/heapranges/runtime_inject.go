@@ -43,6 +43,9 @@ func ddiastSafeContextValues(current bool, locks, mallocing int32, hasP bool, dy
 }
 
 func ddiastHookOwner() uint64 {
+	if owner := ddiastGoroutineOwner(); owner != 0 {
+		return owner
+	}
 	knobs := ddiastTestKnobs.Load()
 	if knobs&ddiastKnobHookOwner != 0 {
 		return ddiastKnobGetHookOwner()
