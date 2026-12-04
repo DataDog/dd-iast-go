@@ -17,9 +17,106 @@ aspects:
           imports:
             ddheapatomic: internal/runtime/atomic
             ddheapgc: internal/runtime/gc
+            ddheapmath: internal/runtime/math
             ddheapunsafe: unsafe
           template: |-
 __RUNTIME__
+  - id: heap.goroutine
+    tracer-internal: true
+    join-point:
+      struct-definition: runtime.g
+    advice:
+      - add-struct-field:
+          name: ddiastOwner
+          type: uint64
+  - id: heap.lowering.concatstrings
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: concatstrings
+    advice:
+      - prepend-statements:
+          template: if ddiastHeapGate.Load() == 1 && ddiastHookReady(1) && ddiastTaintedStrings(a) { return ddiastHeapConcatstrings(a) }
+  - id: heap.lowering.concatbytes
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: concatbytes
+    advice:
+      - prepend-statements:
+          template: if ddiastHeapGate.Load() == 1 && ddiastHookReady(2) && ddiastTaintedStrings(a) { return ddiastHeapConcatbytes(a) }
+  - id: heap.lowering.slicebytetostring
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: slicebytetostring
+    advice:
+      - prepend-statements:
+          template: if ddiastHeapGate.Load() == 1 && ddiastHookReady(3) && ddiastTaintedBytes(ptr, n) { return ddiastHeapSlicebytetostring(ptr, n) }
+  - id: heap.lowering.stringtoslicebyte
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: stringtoslicebyte
+    advice:
+      - prepend-statements:
+          template: if ddiastHeapGate.Load() == 1 && ddiastHookReady(4) && ddiastTaintedString(s) { return ddiastHeapStringtoslicebyte(s) }
+  - id: heap.lowering.stringtoslicerune
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: stringtoslicerune
+    advice:
+      - prepend-statements:
+          template: if ddiastHeapGate.Load() == 1 && ddiastHookReady(5) && ddiastTaintedString(s) { return ddiastHeapStringtoslicerune(s) }
+  - id: heap.lowering.slicerunetostring
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: slicerunetostring
+    advice:
+      - prepend-statements:
+          template: if ddiastHeapGate.Load() == 1 && ddiastHookReady(6) && ddiastTaintedRunes(a) { return ddiastHeapSlicerunetostring(a) }
+  - id: heap.lowering.growslice
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: growslice
+    advice:
+      - prepend-statements:
+          template: if ddiastHeapGate.Load() == 1 && ddiastHookReady(7) && ddiastTaintedGrow(oldPtr, newLen, num, et) { return ddiastHeapGrowslice(oldPtr, newLen, oldCap, num, et) }
+  - id: heap.lowering.growsliceBuf
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: growsliceBuf
+    advice:
+      - prepend-statements:
+          template: if ddiastHeapGate.Load() == 1 && ddiastHookReady(8) && ddiastTaintedGrow(oldPtr, newLen, num, et) { return ddiastHeapGrowslice(oldPtr, newLen, oldCap, num, et) }
   - id: heap.sweep
     tracer-internal: true
     join-point:

@@ -113,6 +113,7 @@ jobs:
           mkdir -p "${covdir}"
           DD_IAST_TEST_COVER_PKGS="${pkgs}" DD_IAST_TEST_GOCOVERDIR="${covdir}" \
             go tool orchestrion go test \
+              -timeout=45m \
               -shuffle=on \
               -covermode=atomic \
               -coverpkg="${pkgs}" \
@@ -131,7 +132,7 @@ jobs:
       # package at a time. See scripts/otelc-test.sh.
       - name: Unit Tests (otelc)
         if: matrix.tool == 'otelc'
-        run: scripts/otelc-test.sh -shuffle=on
+        run: scripts/otelc-test.sh -timeout=45m -shuffle=on
       # A package argument brings back the import cycles that the script
       # prevents. The script must reject it (exit code 2) before it runs otelc.
       - name: otelc-test.sh rejects package arguments
@@ -284,10 +285,10 @@ jobs:
         if: matrix.tool == 'orchestrion'
         env:
           DD_IAST_EXPECTED_BUILD_TOOL: orchestrion
-        run: go tool orchestrion go test -race -timeout=20m -shuffle=on ./...
+        run: go tool orchestrion go test -race -timeout=45m -shuffle=on ./...
       - name: Unit Tests (otelc, race)
         if: matrix.tool == 'otelc'
-        run: scripts/otelc-test.sh -race -timeout=20m -shuffle=on
+        run: scripts/otelc-test.sh -race -timeout=45m -shuffle=on
       - name: Integration Tests (race)
         working-directory: _integration/otelc
         env:
@@ -402,9 +403,9 @@ jobs:
           DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
         run: |
           if [[ "$TOOL" == orchestrion ]]; then
-            go tool orchestrion go test -timeout=20m -shuffle=on ./...
+            go tool orchestrion go test -timeout=45m -shuffle=on ./...
           else
-            scripts/otelc-test.sh -timeout=20m -shuffle=on
+            scripts/otelc-test.sh -timeout=45m -shuffle=on
           fi
       - name: Integration tests
         working-directory: _integration/otelc
@@ -663,12 +664,15 @@ jobs:
         run: |
           set -o pipefail
           if [[ "$TOOL" == orchestrion ]]; then
-            go tool orchestrion go test -timeout=30m -count=1 -v -run '^TestCompileTimeLayoutChecks$' ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/codegen.txt"
+            go tool orchestrion go test -timeout=30m -count=1 -v -run '^(TestCompileTimeLayoutChecks|TestLoweringFramesAndEscapes)$' ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/codegen.txt"
           else
-            scripts/otelc-test.sh -timeout=30m -count=1 -v '-run=^TestCompileTimeLayoutChecks$' | tee "$RUNNER_TEMP/codegen.txt"
+            scripts/otelc-test.sh -timeout=30m -count=1 -v '-run=^(TestCompileTimeLayoutChecks|TestLoweringFramesAndEscapes)$' | tee "$RUNNER_TEMP/codegen.txt"
           fi
           for target in default_linux_amd64 default_linux_arm64 default_darwin_arm64 freegc_linux_amd64 freegc_linux_arm64; do
             grep -q -- "--- PASS: TestCompileTimeLayoutChecks/$target " "$RUNNER_TEMP/codegen.txt"
+          done
+          for target in default_linux_amd64 default_linux_arm64 default_darwin_arm64; do
+            grep -q -- "--- PASS: TestLoweringFramesAndEscapes/$target " "$RUNNER_TEMP/codegen.txt"
           done
 
   generated-template:

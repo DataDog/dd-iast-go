@@ -1,0 +1,66 @@
+// Unless explicitly stated otherwise all files in this repository are licensed
+// under the Apache License Version 2.0.
+// This product includes software developed at Datadog (https://www.datadoghq.com/).
+// Copyright 2026-present Datadog, Inc.
+
+package otelc_test
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/DataDog/dd-iast-go/internal/build"
+)
+
+func TestWeavingKeepsLanguageSemantics(t *testing.T) {
+	if !build.Instrumented() {
+		t.Skip("requires a woven build")
+	}
+	dir := t.TempDir()
+	buildProgram := func(name string, woven bool) string {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		args := []string{"build", "-o", path, "./cmd/semantics"}
+		if woven {
+			args = append([]string{"tool", build.Tool(), "go"}, args...)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "go", args...) //nolint:gosec // The test runs the Go tool on its own program.
+		cmd.Env = append(os.Environ(), "GOCACHE="+filepath.Join(dir, name+"-cache"), "OTELC_WORK_DIR="+filepath.Join(dir, name+"-work"), "OTELC_BUILD_FLAGS=")
+		if output, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("build %s: %v: %s", name, err, output)
+		}
+		return path
+	}
+	plain := buildProgram("plain", false)
+	woven := buildProgram("woven", true)
+	run := func(path, enabled string) ([]byte, string) {
+		t.Helper()
+		cmd := exec.Command(path)
+		cmd.Env = append(os.Environ(), "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED="+enabled, "DD_IAST_TAINT_MEMORY_LIMIT=67108864", "DD_TRACE_STARTUP_LOGS=false", "DD_INSTRUMENTATION_TELEMETRY_ENABLED=false", "GOMAXPROCS=2")
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		output, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("run %s (%s): %v: %s", path, enabled, err, stderr.String())
+		}
+		return output, stderr.String()
+	}
+	want, _ := run(plain, "true")
+	for _, enabled := range []string{"false", "true"} {
+		got, stderr := run(woven, enabled)
+		if !bytes.Equal(got, want) {
+			t.Errorf("tracking %s:\n%s\nwant:\n%s", enabled, got, want)
+		}
+		if enabled == "true" && !strings.Contains(stderr, "semantics: tainted") {
+			t.Errorf("tracking positive control missing: %s", stderr)
+		}
+	}
+}
