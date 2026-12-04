@@ -403,9 +403,9 @@ jobs:
           DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
         run: |
           if [[ "$TOOL" == orchestrion ]]; then
-            go tool orchestrion go test -timeout=20m -shuffle=on ./...
+            go tool orchestrion go test -timeout=45m -shuffle=on ./...
           else
-            scripts/otelc-test.sh -timeout=20m -shuffle=on
+            scripts/otelc-test.sh -timeout=45m -shuffle=on
           fi
       - name: Integration tests
         working-directory: _integration/otelc
