@@ -18,7 +18,7 @@ sql_db_querycontext:
     recv: "*DB"
   do:
     - inject_code:
-        raw: __dd__iast_ReportSQL__(ctx, query, 0)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 0) }
 
 sql_db_execcontext:
   target: database/sql
@@ -27,7 +27,7 @@ sql_db_execcontext:
     recv: "*DB"
   do:
     - inject_code:
-        raw: __dd__iast_ReportSQL__(ctx, query, 1)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 1) }
 
 sql_db_preparecontext:
   target: database/sql
@@ -36,7 +36,7 @@ sql_db_preparecontext:
     recv: "*DB"
   do:
     - inject_code:
-        raw: __dd__iast_ReportSQL__(ctx, query, 2)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 2) }
 
 sql_tx_querycontext:
   target: database/sql
@@ -45,7 +45,7 @@ sql_tx_querycontext:
     recv: "*Tx"
   do:
     - inject_code:
-        raw: __dd__iast_ReportSQL__(ctx, query, 3)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 3) }
 
 sql_tx_execcontext:
   target: database/sql
@@ -54,7 +54,7 @@ sql_tx_execcontext:
     recv: "*Tx"
   do:
     - inject_code:
-        raw: __dd__iast_ReportSQL__(ctx, query, 4)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 4) }
 
 sql_tx_preparecontext:
   target: database/sql
@@ -63,7 +63,7 @@ sql_tx_preparecontext:
     recv: "*Tx"
   do:
     - inject_code:
-        raw: __dd__iast_ReportSQL__(ctx, query, 5)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 5) }
 
 sql_conn_querycontext:
   target: database/sql
@@ -72,7 +72,7 @@ sql_conn_querycontext:
     recv: "*Conn"
   do:
     - inject_code:
-        raw: __dd__iast_ReportSQL__(ctx, query, 6)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 6) }
 
 sql_conn_execcontext:
   target: database/sql
@@ -81,7 +81,7 @@ sql_conn_execcontext:
     recv: "*Conn"
   do:
     - inject_code:
-        raw: __dd__iast_ReportSQL__(ctx, query, 7)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 7) }
 
 sql_conn_preparecontext:
   target: database/sql
@@ -90,7 +90,7 @@ sql_conn_preparecontext:
     recv: "*Conn"
   do:
     - inject_code:
-        raw: __dd__iast_ReportSQL__(ctx, query, 8)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 8) }
 
 exec_declarations:
   target: os/exec
@@ -106,4 +106,4 @@ exec_start:
     recv: "*Cmd"
   do:
     - inject_code:
-        raw: __dd__iast_ReportCommand__(c.ctx, c.Path, c.Args)
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportCommand__(c.ctx, c.Path, c.Args) }
