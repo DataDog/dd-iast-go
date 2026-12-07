@@ -209,9 +209,11 @@ func TestSQLSinks(t *testing.T) {
 			}
 		})
 	}
-	findings := sinkRequest(t, func(ctx context.Context, value string) { _, _ = db.ExecContext(ctx, "select ?", value) })
-	if len(findings) != 0 {
-		t.Fatalf("bound argument reported: %+v", findings)
+	for _, query := range []string{"select ?", "select $1"} {
+		findings := sinkRequest(t, func(ctx context.Context, value string) { _, _ = db.ExecContext(ctx, query, value) })
+		if len(findings) != 0 {
+			t.Fatalf("bound argument for %q reported: %+v", query, findings)
+		}
 	}
 }
 
@@ -233,6 +235,18 @@ func TestCommandSinks(t *testing.T) {
 		{"output", func(_ context.Context, value string) { _, _ = exec.Command("/bin/echo", value).Output() }},                  //nolint:gosec // The test checks untrusted command arguments.
 		{"combined output", func(_ context.Context, value string) { _, _ = exec.Command("/bin/echo", value).CombinedOutput() }}, //nolint:gosec // The test checks untrusted command arguments.
 		{"context", func(ctx context.Context, value string) { _ = exec.CommandContext(ctx, "/bin/echo", value).Run() }},         //nolint:gosec // The test checks untrusted command arguments.
+		{"context start", func(ctx context.Context, value string) {
+			cmd := exec.CommandContext(ctx, "/bin/echo", value) //nolint:gosec // The test checks untrusted command arguments.
+			if cmd.Start() == nil {
+				_ = cmd.Wait()
+			}
+		}},
+		{"context output", func(ctx context.Context, value string) { _, _ = exec.CommandContext(ctx, "/bin/echo", value).Output() }}, //nolint:gosec // The test checks untrusted command arguments.
+		{"context combined output", func(ctx context.Context, value string) {
+			_, _ = exec.CommandContext(ctx, "/bin/echo", value).CombinedOutput() //nolint:gosec // The test checks untrusted command arguments.
+		}},
+		{"tainted name", func(_ context.Context, value string) { _ = exec.Command(value).Run() }},
+		{"tainted context name", func(ctx context.Context, value string) { _ = exec.CommandContext(ctx, value).Run() }}, //nolint:gosec // The test checks an untrusted command name.
 	}
 	for _, tc := range calls {
 		t.Run(tc.name, func(t *testing.T) {
@@ -263,7 +277,7 @@ func TestHooksDoNotPanicDuringInit(t *testing.T) {
 		for _, mode := range []string{"true", "false"} {
 			t.Run(mode, func(t *testing.T) {
 				cmd := exec.Command(os.Args[0], "-test.run=^TestHooksDoNotPanicDuringInit$") //nolint:gosec // The test runs its own binary.
-				cmd.Env = append(os.Environ(), "IAST_INIT_SINK_CHILD="+mode, "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED="+mode, "DD_IAST_REQUEST_SAMPLING=100")
+				cmd.Env = append(os.Environ(), "IAST_INIT_SINK_CHILD="+mode, "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED="+mode, "DD_IAST_REQUEST_SAMPLING=100", "IAST_INIT_VALUE=init", "IAST_INIT_SUFFIX=-sink")
 				if output, err := cmd.CombinedOutput(); err != nil {
 					t.Fatalf("child: %v: %s", err, output)
 				}
@@ -271,8 +285,8 @@ func TestHooksDoNotPanicDuringInit(t *testing.T) {
 		}
 		return
 	}
-	if initsinks.Initial != "init-sink" {
-		t.Fatal("initializer did not run")
+	if initsinks.Initial != "init-sink" || initsinks.InitResult != "init-sink" {
+		t.Fatalf("initializer = %q, init = %q", initsinks.Initial, initsinks.InitResult)
 	}
 	if mode == "false" {
 		return

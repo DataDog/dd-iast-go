@@ -40,7 +40,13 @@ func BuildSQL(input SQL) (*model.Evidence, []model.Source, bool) {
 			sensitive = []sqlscan.Interval{{Start: 0, End: len(input.Query)}}
 		}
 	}
-	return build(input.Query, len(input.Query), parts, input.Sources, sensitive)
+	result, sources, ok := build(input.Query, len(input.Query), parts, input.Sources, sensitive)
+	if ok {
+		for i := range result.ValueParts {
+			result.ValueParts[i].Value = strings.Clone(result.ValueParts[i].Value)
+		}
+	}
+	return result, sources, ok
 }
 
 func BuildCommand(input Command) (*model.Evidence, []model.Source, bool) {

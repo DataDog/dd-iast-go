@@ -37,23 +37,30 @@ func hasTaint(value string) bool {
 	return result
 }
 
-func attributed(ctx context.Context, value string, sources *[]evidence.Source, sql bool) ([]evidence.Part, bool) {
+func attributed(ctx context.Context, value string, sources *[]evidence.Source, indexes map[heapranges.Origin]int, sql bool) ([]evidence.Part, bool) {
 	var storage [heapranges.MaxRanges]owner.Segment
 	p := unsafe.Pointer(unsafe.StringData(value)) //nolint:gosec // The string remains live for the call.
 	segments := owner.Attribute(ctx, p, uintptr(len(value)), storage[:0])
-	parts, found := partsFromSegments(segments, sources, sql)
+	parts, found := partsFromSegments(segments, sources, indexes, sql)
 	runtime.KeepAlive(value)
 	return parts, found
 }
 
-func partsFromSegments(segments []owner.Segment, sources *[]evidence.Source, sql bool) ([]evidence.Part, bool) {
+func partsFromSegments(segments []owner.Segment, sources *[]evidence.Source, indexes map[heapranges.Origin]int, sql bool) ([]evidence.Part, bool) {
 	parts := make([]evidence.Part, 0, len(segments))
 	found := false
 	for _, segment := range segments {
 		part := evidence.Part{Start: int(segment.Range.Off), End: int(segment.Range.Off) + int(segment.Range.Len), Source: evidence.Foreign, Sensitive: uint64(segment.Range.Origin)&(1<<54) != 0}
 		if segment.Known {
-			part.Source = len(*sources)
-			*sources = append(*sources, evidence.Source{Origin: segment.Source.Origin, Name: segment.Source.Name, Value: segment.Source.Value, Sensitive: part.Sensitive, Truncated: segment.Source.Truncated})
+			key := segment.Range.Origin & ((1 << 54) - 1)
+			index, ok := indexes[key]
+			if !ok {
+				index = len(*sources)
+				indexes[key] = index
+				*sources = append(*sources, evidence.Source{Origin: segment.Source.Origin, Name: segment.Source.Name, Value: segment.Source.Value, Truncated: segment.Source.Truncated})
+			}
+			part.Source = index
+			(*sources)[index].Sensitive = (*sources)[index].Sensitive || part.Sensitive
 			if sql && segment.Range.Marks&heapranges.SQLInjectionMark != 0 {
 				part.SecureMarks = []constants.VulnerabilityType{constants.VulnerabilityTypeSqlInjection}
 			} else {
@@ -77,7 +84,7 @@ func ReportSQL(ctx context.Context, query string, hook uint8) {
 	owner.WithSpan(ctx, func(span *tracer.Span) {
 		vulnerability.ReportTainted(span, constants.VulnerabilityTypeSqlInjection, func() (*model.Evidence, []model.Source, bool) {
 			input := evidence.SQL{Query: query}
-			parts, found := attributed(ctx, query, &input.Sources, true)
+			parts, found := attributed(ctx, query, &input.Sources, make(map[heapranges.Origin]int), true)
 			if !found {
 				return nil, nil, false
 			}
@@ -115,8 +122,9 @@ func ReportCommand(ctx context.Context, path string, args []string) {
 				words = words[1:]
 			}
 			partCount := 0
+			indexes := make(map[heapranges.Origin]int)
 			for _, word := range append([]string{path}, words...) {
-				parts, owned := attributed(ctx, word, &input.Sources, false)
+				parts, owned := attributed(ctx, word, &input.Sources, indexes, false)
 				partCount += len(parts)
 				if partCount > 65536 || len(input.Sources) > 65536 {
 					return nil, nil, false
