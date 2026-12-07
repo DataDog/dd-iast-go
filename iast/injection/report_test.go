@@ -21,9 +21,11 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/spans"
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner"
 	"github.com/DataDog/dd-iast-go/taint"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
+	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 )
 
 func TestReports(t *testing.T) {
@@ -50,6 +52,10 @@ func TestReports(t *testing.T) {
 	config.VulnerabilitiesPerRequest = 100
 	mock := mocktracer.Start()
 	defer mock.Stop()
+	owner.WithSpan(context.Background(), nil)
+	owner.WithSpan(context.Background(), func(*tracer.Span) {
+		t.Error("unexpected owner before request")
+	})
 	request := httptest.NewRequest("GET", "http://example.test/", nil)
 	span, ctx, finish := owner.WrapStartRequestSpan(request)
 	defer finish(200, nil)
@@ -66,6 +72,24 @@ func TestReports(t *testing.T) {
 	injection.ReportCommand(ctx, "/bin/echo", []string{"/bin/echo", value})
 	injection.ReportCommand(ctx, value, []string{value})
 	injection.ReportCommand(ctx, value, []string{"different"})
+	otherSpan := tracer.StartSpan("other")
+	defer otherSpan.Finish()
+	defer spans.Finished(otherSpan)
+	otherOwner := owner.Start(otherSpan, otherSpan.Context().SpanID())
+	if otherOwner == heapranges.NoOwner {
+		t.Fatal("could not start second owner")
+	}
+	heapranges.SetGoroutineOwner(otherOwner)
+	defer heapranges.SetGoroutineOwner(heapranges.NoOwner)
+	injection.ReportSQL(context.Background(), value, 0)
+	injection.ReportCommand(context.Background(), value, []string{value})
+	otherAnn := spans.AnnotationFor(otherSpan)
+	otherAnn.RLock()
+	otherCount := len(otherAnn.Vulnerabilities)
+	otherAnn.RUnlock()
+	if otherCount != 0 {
+		t.Fatalf("foreign source produced %d findings", otherCount)
+	}
 	ann := spans.AnnotationFor(span)
 	ann.RLock()
 	findings := append([]model.Vulnerability(nil), ann.Vulnerabilities...)
