@@ -9,6 +9,8 @@ import (
 	"context"
 	"unsafe"
 
+	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
+
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
@@ -21,6 +23,29 @@ func fromContext(ctx context.Context) heapranges.Owner {
 		}
 	}
 	return heapranges.GoroutineOwner()
+}
+
+// WithSpan calls fn while the current request owner is pinned.
+func WithSpan(ctx context.Context, fn func(*tracer.Span)) {
+	if !heapranges.Enabled() || fn == nil {
+		return
+	}
+	t := globalTable.Load()
+	if t == nil {
+		return
+	}
+	t.withSpan(fromContext(ctx), fn)
+}
+
+func (t *table) withSpan(requestOwner heapranges.Owner, fn func(*tracer.Span)) {
+	s := t.pin(requestOwner)
+	if s == nil {
+		return
+	}
+	defer t.unpin(requestOwner)
+	if span := s.serverSpan.Load(); span != nil {
+		fn(span)
+	}
 }
 
 // AddSource labels memory for the current request.
