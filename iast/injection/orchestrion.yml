@@ -1,0 +1,155 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+---
+meta:
+  name: github.com/DataDog/dd-iast-go/iast/injection
+  description: SQL and command injection detection
+
+aspects:
+  - id: sql-DB-QueryContext
+    join-point:
+      all-of:
+        - import-path: database/sql
+        - function-body:
+            function:
+              - receiver: "*database/sql.DB"
+              - name: QueryContext
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/iast/injection
+          imports:
+            context: context
+          template: |-
+            //go:linkname __dd__iast_ReportSQL__ github.com/DataDog/dd-iast-go/iast/injection.ReportSQL
+            func __dd__iast_ReportSQL__(context.Context, string, uint8)
+
+            //go:linkname __dd__iast_RegisterSQLSinks__ github.com/DataDog/dd-iast-go/iast/injection.RegisterSQLSinks
+            func __dd__iast_RegisterSQLSinks__(uint)
+
+            func init() { __dd__iast_RegisterSQLSinks__(9) }
+      - prepend-statements:
+          template: __dd__iast_ReportSQL__(ctx, query, 0)
+
+  - id: sql-DB-ExecContext
+    join-point:
+      all-of:
+        - import-path: database/sql
+        - function-body:
+            function:
+              - receiver: "*database/sql.DB"
+              - name: ExecContext
+    advice:
+      - prepend-statements:
+          template: __dd__iast_ReportSQL__(ctx, query, 1)
+
+  - id: sql-DB-PrepareContext
+    join-point:
+      all-of:
+        - import-path: database/sql
+        - function-body:
+            function:
+              - receiver: "*database/sql.DB"
+              - name: PrepareContext
+    advice:
+      - prepend-statements:
+          template: __dd__iast_ReportSQL__(ctx, query, 2)
+
+  - id: sql-Tx-QueryContext
+    join-point:
+      all-of:
+        - import-path: database/sql
+        - function-body:
+            function:
+              - receiver: "*database/sql.Tx"
+              - name: QueryContext
+    advice:
+      - prepend-statements:
+          template: __dd__iast_ReportSQL__(ctx, query, 3)
+
+  - id: sql-Tx-ExecContext
+    join-point:
+      all-of:
+        - import-path: database/sql
+        - function-body:
+            function:
+              - receiver: "*database/sql.Tx"
+              - name: ExecContext
+    advice:
+      - prepend-statements:
+          template: __dd__iast_ReportSQL__(ctx, query, 4)
+
+  - id: sql-Tx-PrepareContext
+    join-point:
+      all-of:
+        - import-path: database/sql
+        - function-body:
+            function:
+              - receiver: "*database/sql.Tx"
+              - name: PrepareContext
+    advice:
+      - prepend-statements:
+          template: __dd__iast_ReportSQL__(ctx, query, 5)
+
+  - id: sql-Conn-QueryContext
+    join-point:
+      all-of:
+        - import-path: database/sql
+        - function-body:
+            function:
+              - receiver: "*database/sql.Conn"
+              - name: QueryContext
+    advice:
+      - prepend-statements:
+          template: __dd__iast_ReportSQL__(ctx, query, 6)
+
+  - id: sql-Conn-ExecContext
+    join-point:
+      all-of:
+        - import-path: database/sql
+        - function-body:
+            function:
+              - receiver: "*database/sql.Conn"
+              - name: ExecContext
+    advice:
+      - prepend-statements:
+          template: __dd__iast_ReportSQL__(ctx, query, 7)
+
+  - id: sql-Conn-PrepareContext
+    join-point:
+      all-of:
+        - import-path: database/sql
+        - function-body:
+            function:
+              - receiver: "*database/sql.Conn"
+              - name: PrepareContext
+    advice:
+      - prepend-statements:
+          template: __dd__iast_ReportSQL__(ctx, query, 8)
+
+  - id: exec-Cmd-Start
+    join-point:
+      all-of:
+        - import-path: os/exec
+        - function-body:
+            function:
+              - receiver: "*os/exec.Cmd"
+              - name: Start
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/iast/injection
+          imports:
+            context: context
+          template: |-
+            //go:linkname __dd__iast_ReportCommand__ github.com/DataDog/dd-iast-go/iast/injection.ReportCommand
+            func __dd__iast_ReportCommand__(context.Context, string, []string)
+
+            //go:linkname __dd__iast_RegisterCommandSinks__ github.com/DataDog/dd-iast-go/iast/injection.RegisterCommandSinks
+            func __dd__iast_RegisterCommandSinks__(uint)
+
+            func init() { __dd__iast_RegisterCommandSinks__(1) }
+      - prepend-statements:
+          template: __dd__iast_ReportCommand__(c.ctx, c.Path, c.Args)
