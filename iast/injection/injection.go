@@ -9,6 +9,7 @@ package injection
 import (
 	"context"
 	"runtime"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
@@ -22,15 +23,9 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/vulnerability"
 )
 
-// RegisterSQLSinks records the number of instrumented SQL sinks.
-func RegisterSQLSinks(count uint) {
-	telemetry.InstrumentedSink[constants.VulnerabilityTypeSqlInjection].Add(uint64(count))
-}
-
-// RegisterCommandSinks records the number of instrumented command sinks.
-func RegisterCommandSinks(count uint) {
-	telemetry.InstrumentedSink[constants.VulnerabilityTypeCommandInjection].Add(uint64(count))
-}
+// The woven standard library can run before this package's coverage metadata is ready.
+var hooksReady atomic.Bool
+var sqlWoven, commandWoven bool
 
 func hasTaint(value string) bool {
 	if len(value) == 0 {

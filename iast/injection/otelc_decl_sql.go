@@ -9,13 +9,17 @@ package sql
 
 import (
 	"context"
+	"sync/atomic"
 	_ "unsafe"
 )
 
 //go:linkname __dd__iast_ReportSQL__ github.com/DataDog/dd-iast-go/iast/injection.ReportSQL
 func __dd__iast_ReportSQL__(context.Context, string, uint8)
 
-//go:linkname __dd__iast_RegisterSQLSinks__ github.com/DataDog/dd-iast-go/iast/injection.RegisterSQLSinks
-func __dd__iast_RegisterSQLSinks__(uint)
+//go:linkname __dd__iast_hooksReady__ github.com/DataDog/dd-iast-go/iast/injection.hooksReady
+var __dd__iast_hooksReady__ atomic.Bool
 
-func init() { __dd__iast_RegisterSQLSinks__(9) }
+//go:linkname __dd__iast_sqlWoven__ github.com/DataDog/dd-iast-go/iast/injection.sqlWoven
+var __dd__iast_sqlWoven__ bool
+
+func init() { __dd__iast_sqlWoven__ = true }

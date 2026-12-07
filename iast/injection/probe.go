@@ -14,6 +14,7 @@ import (
 	"sync/atomic"
 
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
+	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
 
@@ -54,6 +55,13 @@ func (probeRows) Close() error                               { return nil }
 func (probeRows) Next([]driver.Value) error                  { return io.EOF }
 
 func init() {
+	if sqlWoven {
+		telemetry.InstrumentedSink[constants.VulnerabilityTypeSqlInjection].Add(9)
+	}
+	if commandWoven {
+		telemetry.InstrumentedSink[constants.VulnerabilityTypeCommandInjection].Add(1)
+	}
+	hooksReady.Store(true)
 	if !heapranges.Enabled() {
 		return
 	}

@@ -22,16 +22,20 @@ aspects:
             - github.com/DataDog/dd-iast-go/iast/injection
           imports:
             context: context
+            ddiastatomic: sync/atomic
           template: |-
             //go:linkname __dd__iast_ReportSQL__ github.com/DataDog/dd-iast-go/iast/injection.ReportSQL
             func __dd__iast_ReportSQL__(context.Context, string, uint8)
 
-            //go:linkname __dd__iast_RegisterSQLSinks__ github.com/DataDog/dd-iast-go/iast/injection.RegisterSQLSinks
-            func __dd__iast_RegisterSQLSinks__(uint)
+            //go:linkname __dd__iast_hooksReady__ github.com/DataDog/dd-iast-go/iast/injection.hooksReady
+            var __dd__iast_hooksReady__ ddiastatomic.Bool
 
-            func init() { __dd__iast_RegisterSQLSinks__(9) }
+            //go:linkname __dd__iast_sqlWoven__ github.com/DataDog/dd-iast-go/iast/injection.sqlWoven
+            var __dd__iast_sqlWoven__ bool
+
+            func init() { __dd__iast_sqlWoven__ = true }
       - prepend-statements:
-          template: __dd__iast_ReportSQL__(ctx, query, 0)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 0) }
 
   - id: sql-DB-ExecContext
     join-point:
@@ -43,7 +47,7 @@ aspects:
               - name: ExecContext
     advice:
       - prepend-statements:
-          template: __dd__iast_ReportSQL__(ctx, query, 1)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 1) }
 
   - id: sql-DB-PrepareContext
     join-point:
@@ -55,7 +59,7 @@ aspects:
               - name: PrepareContext
     advice:
       - prepend-statements:
-          template: __dd__iast_ReportSQL__(ctx, query, 2)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 2) }
 
   - id: sql-Tx-QueryContext
     join-point:
@@ -67,7 +71,7 @@ aspects:
               - name: QueryContext
     advice:
       - prepend-statements:
-          template: __dd__iast_ReportSQL__(ctx, query, 3)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 3) }
 
   - id: sql-Tx-ExecContext
     join-point:
@@ -79,7 +83,7 @@ aspects:
               - name: ExecContext
     advice:
       - prepend-statements:
-          template: __dd__iast_ReportSQL__(ctx, query, 4)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 4) }
 
   - id: sql-Tx-PrepareContext
     join-point:
@@ -91,7 +95,7 @@ aspects:
               - name: PrepareContext
     advice:
       - prepend-statements:
-          template: __dd__iast_ReportSQL__(ctx, query, 5)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 5) }
 
   - id: sql-Conn-QueryContext
     join-point:
@@ -103,7 +107,7 @@ aspects:
               - name: QueryContext
     advice:
       - prepend-statements:
-          template: __dd__iast_ReportSQL__(ctx, query, 6)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 6) }
 
   - id: sql-Conn-ExecContext
     join-point:
@@ -115,7 +119,7 @@ aspects:
               - name: ExecContext
     advice:
       - prepend-statements:
-          template: __dd__iast_ReportSQL__(ctx, query, 7)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 7) }
 
   - id: sql-Conn-PrepareContext
     join-point:
@@ -127,7 +131,7 @@ aspects:
               - name: PrepareContext
     advice:
       - prepend-statements:
-          template: __dd__iast_ReportSQL__(ctx, query, 8)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 8) }
 
   - id: exec-Cmd-Start
     join-point:
@@ -143,13 +147,17 @@ aspects:
             - github.com/DataDog/dd-iast-go/iast/injection
           imports:
             context: context
+            ddiastatomic: sync/atomic
           template: |-
             //go:linkname __dd__iast_ReportCommand__ github.com/DataDog/dd-iast-go/iast/injection.ReportCommand
             func __dd__iast_ReportCommand__(context.Context, string, []string)
 
-            //go:linkname __dd__iast_RegisterCommandSinks__ github.com/DataDog/dd-iast-go/iast/injection.RegisterCommandSinks
-            func __dd__iast_RegisterCommandSinks__(uint)
+            //go:linkname __dd__iast_hooksReady__ github.com/DataDog/dd-iast-go/iast/injection.hooksReady
+            var __dd__iast_hooksReady__ ddiastatomic.Bool
 
-            func init() { __dd__iast_RegisterCommandSinks__(1) }
+            //go:linkname __dd__iast_commandWoven__ github.com/DataDog/dd-iast-go/iast/injection.commandWoven
+            var __dd__iast_commandWoven__ bool
+
+            func init() { __dd__iast_commandWoven__ = true }
       - prepend-statements:
-          template: __dd__iast_ReportCommand__(c.ctx, c.Path, c.Args)
+          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportCommand__(c.ctx, c.Path, c.Args) }
