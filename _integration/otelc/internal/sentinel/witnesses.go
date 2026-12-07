@@ -11,4 +11,5 @@ var witnesses = map[string]func() error{
 	"heap_concat_copy":   heapConcatCopy,
 	"heap_set_any_clear": heapSetAnyClear,
 	"heap_sweep_reuse":   heapSweepReuse,
+	"sink_report":        sinkReport,
 }

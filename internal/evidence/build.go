@@ -288,12 +288,16 @@ func build(text string, textLen int, parts []Part, sources []Source, sensitive [
 						name, _ = truncation.String(mask(min(len(name), sourceMaskLimit)), config.TruncationMaxValue)
 					}
 					source := model.NewSourceRedactedString(s.Origin, name, mask(min(len(s.Value), sourceMaskLimit)))
-					if len(s.Value) > sourceMaskLimit {
+					if len(s.Value) > sourceMaskLimit || s.Truncated != 0 {
 						source.Truncated = model.TruncatedSideRight
 					}
 					outputSources = append(outputSources, source)
 				} else {
-					outputSources = append(outputSources, model.NewSourceString(s.Origin, s.Name, s.Value))
+					source := model.NewSourceString(s.Origin, s.Name, s.Value)
+					if s.Truncated != 0 {
+						source.Truncated = s.Truncated
+					}
+					outputSources = append(outputSources, source)
 				}
 			}
 			if p.redacted {

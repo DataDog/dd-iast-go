@@ -6,7 +6,10 @@
 // Package evidence builds tainted vulnerability evidence.
 package evidence
 
-import "github.com/DataDog/dd-iast-go/internal/model/constants"
+import (
+	"github.com/DataDog/dd-iast-go/internal/model"
+	"github.com/DataDog/dd-iast-go/internal/model/constants"
+)
 
 // Foreign identifies a part whose source is not owned by the request.
 const Foreign = -1
@@ -15,6 +18,7 @@ type Source struct {
 	Origin      constants.Origin
 	Name, Value string
 	Sensitive   bool
+	Truncated   model.TruncatedSide
 }
 
 type Part struct {
