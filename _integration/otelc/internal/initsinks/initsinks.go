@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"os"
 	"os/exec"
 )
 
@@ -28,7 +29,10 @@ func (stmt) Query([]driver.Value) (driver.Rows, error)  { return nil, driver.Err
 func (tx) Commit() error                                { return nil }
 func (tx) Rollback() error                              { return nil }
 
+var initialBytes = []byte(os.Getenv("IAST_INIT_VALUE"))
 var Initial = call()
+var InitBytes []byte
+var InitResult string
 
 func call() string {
 	sql.Register("iast-init-test", drv{})
@@ -41,13 +45,15 @@ func call() string {
 		_ = db.Close()
 	}
 	_ = (&exec.Cmd{}).Start()
-	return string([]byte("init")) + "-sink"
+	return string(initialBytes) + os.Getenv("IAST_INIT_SUFFIX")
 }
 
 func init() {
+	InitBytes = []byte(os.Getenv("IAST_INIT_VALUE"))
+	InitResult = string(InitBytes) + os.Getenv("IAST_INIT_SUFFIX")
 	db, err := sql.Open("iast-init-test", "")
 	if err == nil {
-		rows, _ := db.QueryContext(context.Background(), Initial)
+		rows, _ := db.QueryContext(context.Background(), InitResult)
 		if rows != nil {
 			_ = rows.Close()
 		}
