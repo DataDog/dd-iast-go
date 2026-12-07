@@ -9,13 +9,17 @@ package exec
 
 import (
 	"context"
+	"sync/atomic"
 	_ "unsafe"
 )
 
 //go:linkname __dd__iast_ReportCommand__ github.com/DataDog/dd-iast-go/iast/injection.ReportCommand
 func __dd__iast_ReportCommand__(context.Context, string, []string)
 
-//go:linkname __dd__iast_RegisterCommandSinks__ github.com/DataDog/dd-iast-go/iast/injection.RegisterCommandSinks
-func __dd__iast_RegisterCommandSinks__(uint)
+//go:linkname __dd__iast_hooksReady__ github.com/DataDog/dd-iast-go/iast/injection.hooksReady
+var __dd__iast_hooksReady__ atomic.Bool
 
-func init() { __dd__iast_RegisterCommandSinks__(1) }
+//go:linkname __dd__iast_commandWoven__ github.com/DataDog/dd-iast-go/iast/injection.commandWoven
+var __dd__iast_commandWoven__ bool
+
+func init() { __dd__iast_commandWoven__ = true }
