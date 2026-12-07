@@ -29,15 +29,18 @@ func consumeProbe(hook uint8) bool {
 }
 
 type probeDriver struct{}
+type probeConnector struct{}
 type probeConn struct{}
 type probeStmt struct{}
 type probeTx struct{}
 type probeRows struct{}
 
-func (probeDriver) Open(string) (driver.Conn, error)  { return probeConn{}, nil }
-func (probeConn) Prepare(string) (driver.Stmt, error) { return probeStmt{}, nil }
-func (probeConn) Close() error                        { return nil }
-func (probeConn) Begin() (driver.Tx, error)           { return probeTx{}, nil }
+func (probeDriver) Open(string) (driver.Conn, error)                { return probeConn{}, nil }
+func (probeConnector) Connect(context.Context) (driver.Conn, error) { return probeConn{}, nil }
+func (probeConnector) Driver() driver.Driver                        { return probeDriver{} }
+func (probeConn) Prepare(string) (driver.Stmt, error)               { return probeStmt{}, nil }
+func (probeConn) Close() error                                      { return nil }
+func (probeConn) Begin() (driver.Tx, error)                         { return probeTx{}, nil }
 func (probeConn) QueryContext(context.Context, string, []driver.NamedValue) (driver.Rows, error) {
 	return probeRows{}, nil
 }
@@ -73,12 +76,7 @@ func init() {
 }
 
 func probeSinks() string {
-	const driverName = "datadog-iast-probe"
-	sql.Register(driverName, probeDriver{})
-	db, err := sql.Open(driverName, "")
-	if err != nil {
-		return "sink probe: open"
-	}
+	db := sql.OpenDB(probeConnector{})
 	defer func() { _ = db.Close() }()
 	ctx := context.Background()
 	tx, err := db.BeginTx(ctx, nil)

@@ -6,11 +6,13 @@
 package injection
 
 import (
+	"database/sql"
 	"database/sql/driver"
 	"errors"
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"testing"
 )
 
@@ -75,7 +77,12 @@ func TestProbeMissingHooks(t *testing.T) {
 		probed.Store((1 << 9) - 1)
 		want = "sink probe: Cmd.Start"
 	}
+	sql.Register("datadog-iast-probe", probeDriver{})
+	before := sql.Drivers()
 	if got := probeSinks(); got != want {
 		t.Fatalf("probeSinks = %q, want %q", got, want)
+	}
+	if after := sql.Drivers(); !slices.Equal(before, after) {
+		t.Fatalf("drivers changed: before %v, after %v", before, after)
 	}
 }
