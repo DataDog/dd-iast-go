@@ -64,13 +64,16 @@ func runLoweringProbe() (reason string) {
 			reason = "lowering probe: panic"
 		}
 	}()
+	if probeFailure == "loweringpanic" {
+		panic("lowering probe")
+	}
 	loweringProbeBytes = new([64]byte)
 	for i := 0; i < 16; i++ {
 		loweringProbeBytes[i] = 'a'
 	}
 	p := unsafe.Pointer(loweringProbeBytes) //nolint:gosec // The object remains live during the probe.
 	const origin Origin = 1
-	if !Set(p, 16, origin, Immutable) {
+	if probeFailure == "source" || !Set(p, 16, origin, Immutable) {
 		return "lowering probe: source"
 	}
 	loweringProbeRunes = new([16]rune)
@@ -103,8 +106,8 @@ func runLoweringProbe() (reason string) {
 		return "lowering probe: stringrunes"
 	}
 	result = loweringProbeRuneString(loweringProbeRunes[:16])
-	if probeFailure == "runesstring" || !loweringProbeRanges(unsafe.Pointer(unsafe.StringData(result)), uintptr(len(result)), 0, 16, origin) { //nolint:gosec // The result remains live during the call.
-		return "lowering probe: runesstring"
+	if probeFailure == "runestring" || !loweringProbeRanges(unsafe.Pointer(unsafe.StringData(result)), uintptr(len(result)), 0, 16, origin) { //nolint:gosec // The result remains live during the call.
+		return "lowering probe: runestring"
 	}
 	bytes = loweringProbeGrow(loweringProbeBytes[:16:16])
 	if probeFailure == "grow" || !loweringProbeRanges(unsafe.Pointer(unsafe.SliceData(bytes)), uintptr(len(bytes)), 0, 16, 0) { //nolint:gosec // The result remains live during the call.
