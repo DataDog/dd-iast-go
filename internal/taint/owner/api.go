@@ -12,6 +12,7 @@ import (
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
+	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
@@ -76,6 +77,18 @@ func Attribute(ctx context.Context, p unsafe.Pointer, n uintptr, buf []Segment) 
 		return buf[:0]
 	}
 	return t.attribute(fromContext(ctx), p, n, buf)
+}
+
+// AttributeCached reuses copied sources within one finding.
+func AttributeCached(ctx context.Context, p unsafe.Pointer, n uintptr, buf []Segment, cache map[heapranges.Origin]model.Source) []Segment {
+	if !heapranges.Enabled() || p == nil || n == 0 {
+		return buf[:0]
+	}
+	t := globalTable.Load()
+	if t == nil {
+		return buf[:0]
+	}
+	return t.attributeCached(fromContext(ctx), p, n, buf, cache)
 }
 
 // IsTainted reports whether the current request owns a labeled range.

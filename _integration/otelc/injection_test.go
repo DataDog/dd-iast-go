@@ -302,6 +302,34 @@ func TestHooksDoNotPanicDuringInit(t *testing.T) {
 	}
 }
 
+func TestCommandWrapperRedactionWithDifferentArgv0(t *testing.T) {
+	if !sinkChild(t) {
+		return
+	}
+	redaction := config.RedactionEnabled
+	config.RedactionEnabled = true
+	defer func() { config.RedactionEnabled = redaction }()
+	for _, wrapper := range []string{"sudo", "doas"} {
+		t.Run(wrapper, func(t *testing.T) {
+			findings := sinkRequest(t, func(_ context.Context, value string) {
+				cmd := exec.Command("/does-not-exist/" + wrapper) //nolint:gosec // The test checks command evidence without starting a program.
+				cmd.Args = []string{value, "safe-command", "secret-argument"}
+				_ = cmd.Start()
+			})
+			if len(findings) != 1 || findings[0].Evidence == nil {
+				t.Fatalf("findings: %+v", findings)
+			}
+			var raw strings.Builder
+			for _, part := range findings[0].Evidence.ValueParts {
+				raw.WriteString(part.Value)
+			}
+			if !strings.Contains(raw.String(), "safe-command") || strings.Contains(raw.String(), "secret-argument") || strings.Contains(raw.String(), "untrusted-input") {
+				t.Fatalf("unexpected command evidence: %+v", findings[0].Evidence)
+			}
+		})
+	}
+}
+
 func TestCommandPathDifferentFromFirstArgument(t *testing.T) {
 	if !sinkChild(t) {
 		return
