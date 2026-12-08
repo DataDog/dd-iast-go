@@ -113,7 +113,7 @@ func TestLoweringSelfTest(t *testing.T) {
 	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
 	t.Setenv(heapranges.EnvVarMemoryLimit, "4194304")
 	t.Setenv("GOMAXPROCS", "2")
-	for _, failure := range []string{"", "concat", "concatbytes", "bytestring", "stringbytes", "stringrunes", "runesstring", "grow", "growbuf"} {
+	for _, failure := range []string{"", "source", "loweringpanic", "concat", "concatbytes", "bytestring", "stringbytes", "stringrunes", "runestring", "grow", "growbuf"} {
 		name := failure
 		if name == "" {
 			name = "success"
@@ -139,8 +139,14 @@ func TestLoweringSelfTest(t *testing.T) {
 				if !got.Enabled || got.Gate != 1 || got.Reason != "" {
 					t.Fatalf("gate = %+v", got)
 				}
-			} else if got.Enabled || got.Gate != 3 || got.Reason != "lowering probe: "+failure || !strings.Contains(logs.String(), got.Reason) {
-				t.Fatalf("gate = %+v; logs = %s", got, logs.String())
+			} else {
+				reason := failure
+				if failure == "loweringpanic" {
+					reason = "panic"
+				}
+				if got.Enabled || got.Gate != 3 || got.Reason != "lowering probe: "+reason || !strings.Contains(logs.String(), got.Reason) {
+					t.Fatalf("gate = %+v; logs = %s", got, logs.String())
+				}
 			}
 		})
 	}

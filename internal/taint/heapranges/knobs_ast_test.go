@@ -175,8 +175,11 @@ func TestKnobWordGuardsEveryKnob(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, extra := range map[string]string{
-		"payload": "\nfunc ddiastBadPayload() { _ = ddiastRangeLimit.Load() }\n",
-		"helper":  "\nfunc ddiastBadHelper() { ddiastKnobGetRangeLimit() }\n",
+		"payload":     "\nfunc ddiastBadPayload() { _ = ddiastRangeLimit.Load() }\n",
+		"owner":       "\nfunc ddiastBadOwner() { _ = ddiastTestOwner.Load() }\n",
+		"rune length": "\nfunc ddiastBadRuneLength() { _ = ddiastTestRuneLength.Load() }\n",
+		"hook counts": "\nfunc ddiastBadCounts() { _ = ddiastHookCounts[0].Load() }\n",
+		"helper":      "\nfunc ddiastBadHelper() { ddiastKnobGetRangeLimit() }\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			changed := append(append([]byte(nil), source...), extra...)

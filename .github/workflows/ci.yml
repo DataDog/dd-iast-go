@@ -400,6 +400,8 @@ jobs:
           go-version: ${{ matrix.go }}
           tool: ${{ matrix.tool }}
           scope: platform
+      # Intel otelc heap range tests took about 32 minutes on a CI runner.
+      # They build several woven programs with separate caches.
       - name: Woven unit tests
         env:
           TOOL: ${{ matrix.tool }}

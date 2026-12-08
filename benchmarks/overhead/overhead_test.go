@@ -15,10 +15,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"unsafe"
 
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 )
@@ -34,6 +37,7 @@ var loweringString string
 var loweringBytes []byte
 var loweringRunes []rune
 var loweringCapacity int
+var smallBenchmarkSources [2][]byte
 
 //go:noinline
 func concat(a, b string) { loweringString = a + b }
@@ -94,6 +98,41 @@ func BenchmarkRuntimeLowerings(b *testing.B) {
 		})
 	}
 	resultInt.Store(int64(loweringCapacity))
+}
+
+//go:noinline
+func consumeSmallBytes(value []byte) byte { return value[0] }
+
+//go:noinline
+func smallStringBytes(value string) byte {
+	bytes := []byte(value)
+	bytes[0] ^= 1
+	return consumeSmallBytes(bytes)
+}
+
+func BenchmarkSmallStringBytes(b *testing.B) {
+	for i, name := range []string{"clean", "tainted"} {
+		b.Run(name, func(b *testing.B) {
+			if i == 1 && !heapranges.Enabled() {
+				b.Skip("requires woven heap tracking")
+			}
+			smallBenchmarkSources[i] = make([]byte, 8)
+			data := smallBenchmarkSources[i]
+			copy(data, "abcdefgh")
+			p := unsafe.Pointer(unsafe.SliceData(data)) //nolint:gosec // The source stays live for the benchmark.
+			if i == 1 && (!heapranges.Set(p, uintptr(len(data)), 1, heapranges.Immutable) || !heapranges.Any(p, uintptr(len(data)))) {
+				b.Fatal("could not taint source")
+			}
+			value := unsafe.String(unsafe.SliceData(data), len(data)) //nolint:gosec // The source stays live for the benchmark.
+			b.ReportAllocs()
+			var result byte
+			for b.Loop() {
+				result = smallStringBytes(value)
+			}
+			resultInt.Store(int64(result))
+			runtime.KeepAlive(data)
+		})
+	}
 }
 
 func BenchmarkHealth(b *testing.B) {

@@ -11,12 +11,47 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
 )
+
+func supportsHeapTracking(goos, goarch string, settings []debug.BuildSetting) bool {
+	if (goos != "linux" && goos != "darwin") || (goarch != "amd64" && goarch != "arm64") {
+		return false
+	}
+	for _, setting := range settings {
+		if (setting.Key == "-asan" || setting.Key == "-msan") && setting.Value == "true" {
+			return false
+		}
+	}
+	return true
+}
+
+func TestSupportsHeapTracking(t *testing.T) {
+	for _, test := range []struct {
+		name, goos, goarch string
+		settings           []debug.BuildSetting
+		want               bool
+	}{
+		{"linux", "linux", "amd64", nil, true},
+		{"darwin", "darwin", "arm64", nil, true},
+		{"windows", "windows", "amd64", nil, false},
+		{"386", "linux", "386", nil, false},
+		{"asan", "linux", "amd64", []debug.BuildSetting{{Key: "-asan", Value: "true"}}, false},
+		{"msan", "linux", "amd64", []debug.BuildSetting{{Key: "-msan", Value: "true"}}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := supportsHeapTracking(test.goos, test.goarch, test.settings); got != test.want {
+				t.Fatalf("got %v; want %v", got, test.want)
+			}
+		})
+	}
+}
 
 func TestWeavingKeepsLanguageSemantics(t *testing.T) {
 	if !build.Instrumented() {
@@ -54,12 +89,17 @@ func TestWeavingKeepsLanguageSemantics(t *testing.T) {
 		return output, stderr.String()
 	}
 	want, _ := run(plain, "true")
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		t.Fatal("build settings unavailable")
+	}
+	trackingSupported := supportsHeapTracking(runtime.GOOS, runtime.GOARCH, info.Settings)
 	for _, enabled := range []string{"false", "true"} {
 		got, stderr := run(woven, enabled)
 		if !bytes.Equal(got, want) {
 			t.Errorf("tracking %s:\n%s\nwant:\n%s", enabled, got, want)
 		}
-		if enabled == "true" && !strings.Contains(stderr, "semantics: tainted") {
+		if enabled == "true" && trackingSupported && !strings.Contains(stderr, "semantics: tainted") {
 			t.Errorf("tracking positive control missing: %s", stderr)
 		}
 	}

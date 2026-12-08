@@ -66,6 +66,8 @@ lowering_growslice:
   do:
     - inject_code:
         raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(7) && ddiastTaintedGrow(oldPtr, newLen, num, et) { return ddiastHeapGrowslice(oldPtr, newLen, oldCap, num, et) }
+# Token 8 is never set. This checks context before the heap grow path;
+# that path calls growslice with token 7 to prevent re-entry.
 lowering_growsliceBuf:
   target: runtime
   where:

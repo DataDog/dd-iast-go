@@ -106,6 +106,8 @@ __RUNTIME__
     advice:
       - prepend-statements:
           template: if ddiastHeapGate.Load() == 1 && ddiastHookReady(7) && ddiastTaintedGrow(oldPtr, newLen, num, et) { return ddiastHeapGrowslice(oldPtr, newLen, oldCap, num, et) }
+  # Token 8 is never set. This checks context before the heap grow path;
+  # that path calls growslice with token 7 to prevent re-entry.
   - id: heap.lowering.growsliceBuf
     tracer-internal: true
     join-point:

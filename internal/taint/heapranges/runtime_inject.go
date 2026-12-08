@@ -14,11 +14,18 @@ import (
 	ddheapunsafe "unsafe"
 )
 
+// Bits 56 through 63 hold the one-shot token for hooks 1 through 7.
+// Counter slots 0 through 6 count those hooks; slot 7 counts heap copies.
+const (
+	ddiastTokenShift = 56
+	ddiastTokenMask  = uint64(255) << ddiastTokenShift
+)
+
 //go:nosplit
 func ddiastHookReady(hook uint64) bool {
 	gp := getg()
-	if gp.ddiastOwner>>56 == hook {
-		gp.ddiastOwner &^= uint64(255) << 56
+	if gp.ddiastOwner>>ddiastTokenShift == hook {
+		gp.ddiastOwner &^= ddiastTokenMask
 		return false
 	}
 	return ddiastSafeContext(gp)
@@ -35,22 +42,35 @@ func ddiastSafeContextValues(current bool, locks, mallocing int32, hasP bool, dy
 	return current && locks == 0 && mallocing == 0 && hasP && dying == 0
 }
 
-func ddiastHookOwner() uint64 { return ddiastTestOwner.Load() }
+func ddiastHookOwner() uint64 {
+	knobs := ddiastTestKnobs.Load()
+	if knobs&ddiastKnobHookOwner != 0 {
+		return ddiastKnobGetHookOwner()
+	}
+	return 0
+}
 
-var ddiastTestOwner ddheapatomic.Uint64
-var ddiastTestRuneLength ddheapatomic.Uint32
+func ddiastKnobGetHookOwner() uint64   { return ddiastTestOwner.Load() }
+func ddiastKnobChangeRuneLength() bool { return ddiastTestRuneLength.Load() != 0 }
 
 //go:linkname ddiastTestSetRuneLength github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSetRuneLength
 func ddiastTestSetRuneLength(enabled bool) {
+	var value uint32
 	if enabled {
-		ddiastTestRuneLength.Store(1)
-	} else {
-		ddiastTestRuneLength.Store(0)
+		value = 1
 	}
+	ddiastSetTestKnob(&ddiastTestRuneLength, ddiastKnobRuneLength, value)
 }
 
 //go:linkname ddiastTestSetOwner github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSetHookOwner
-func ddiastTestSetOwner(owner uint64) { ddiastTestOwner.Store(owner) }
+func ddiastTestSetOwner(owner uint64) {
+	ddiastTestOwner.Store(owner)
+	if owner == 0 {
+		ddiastTestKnobs.And(^ddiastKnobHookOwner)
+	} else {
+		ddiastTestKnobs.Or(ddiastKnobHookOwner)
+	}
+}
 
 //go:linkname ddiastTestOnStack github.com/DataDog/dd-iast-go/internal/taint/heapranges.testOnStack
 func ddiastTestOnStack(p ddheapunsafe.Pointer) bool {
@@ -161,9 +181,6 @@ func ddiastTestStackConcat() bool {
 	return !ddiastTestOnStack(ddheapunsafe.Pointer(ddheapunsafe.StringData(r))) && r == "test"
 }
 
-var ddiastHookCounts [8]ddheapatomic.Uint64
-var ddiastHookCountEnabled ddheapatomic.Uint32
-
 //go:linkname ddiastTestHookWord github.com/DataDog/dd-iast-go/internal/taint/heapranges.testHookWord
 func ddiastTestHookWord(value uint64, write bool) uint64 {
 	gp := getg()
@@ -180,9 +197,9 @@ func ddiastTestHookCounts(enable bool, hook uint32) uint64 {
 			ddiastHookCounts[i].Store(0)
 		}
 		if enable {
-			ddiastHookCountEnabled.Store(1)
+			ddiastTestKnobs.Or(ddiastKnobHookCounts)
 		} else {
-			ddiastHookCountEnabled.Store(0)
+			ddiastTestKnobs.And(^ddiastKnobHookCounts)
 		}
 		return 0
 	}
@@ -194,10 +211,14 @@ func ddiastTestHookReady(hook uint64) bool { return ddiastHookReady(hook) }
 
 //go:nosplit
 func ddiastCountHook(hook int) {
-	if ddiastHookCountEnabled.Load() != 0 {
-		ddiastHookCounts[hook-1].Add(1)
+	knobs := ddiastTestKnobs.Load()
+	if knobs&ddiastKnobHookCounts != 0 {
+		ddiastKnobCountHook(hook)
 	}
 }
+
+//go:nosplit
+func ddiastKnobCountHook(hook int) { ddiastHookCounts[hook-1].Add(1) }
 
 //go:noinline
 //go:nosplit
@@ -259,8 +280,10 @@ func ddiastHeapCopyStrings(dst ddheapunsafe.Pointer, a []string, kind uint8) {
 	var offset uintptr
 	for _, s := range a {
 		n := uintptr(len(s))
-		if ddiastTaintedString(s) {
-			ddiastHeapCopy(ddheapunsafe.Add(dst, offset), ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), n, kind)
+		src := ddheapunsafe.Pointer(ddheapunsafe.StringData(s))
+		part := ddheapunsafe.Add(dst, offset)
+		if part != src && ddiastTaintedString(s) {
+			ddiastHeapCopy(part, src, n, kind)
 		}
 		offset += n
 	}
@@ -270,7 +293,7 @@ func ddiastHeapCopyStrings(dst ddheapunsafe.Pointer, a []string, kind uint8) {
 func ddiastHeapConcatstrings(a []string) string {
 	ddiastCountHook(1)
 	gp := getg()
-	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 1<<56
+	gp.ddiastOwner = gp.ddiastOwner&^ddiastTokenMask | 1<<ddiastTokenShift
 	r := concatstrings(nil, a)
 	ddiastHeapCopyStrings(ddheapunsafe.Pointer(ddheapunsafe.StringData(r)), a, 0)
 	return *(*string)(noescape(ddheapunsafe.Pointer(&r)))
@@ -280,7 +303,7 @@ func ddiastHeapConcatstrings(a []string) string {
 func ddiastHeapConcatbytes(a []string) []byte {
 	ddiastCountHook(2)
 	gp := getg()
-	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 2<<56
+	gp.ddiastOwner = gp.ddiastOwner&^ddiastTokenMask | 2<<ddiastTokenShift
 	r := concatbytes(nil, a)
 	ddiastHeapCopyStrings(ddheapunsafe.Pointer(ddheapunsafe.SliceData(r)), a, 2)
 	return *(*[]byte)(noescape(ddheapunsafe.Pointer(&r)))
@@ -290,7 +313,7 @@ func ddiastHeapConcatbytes(a []string) []byte {
 func ddiastHeapSlicebytetostring(ptr *byte, n int) string {
 	ddiastCountHook(3)
 	gp := getg()
-	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 3<<56
+	gp.ddiastOwner = gp.ddiastOwner&^ddiastTokenMask | 3<<ddiastTokenShift
 	r := slicebytetostring(nil, ptr, n)
 	ddiastHeapCopy(ddheapunsafe.Pointer(ddheapunsafe.StringData(r)), ddheapunsafe.Pointer(ptr), uintptr(n), 0)
 	return *(*string)(noescape(ddheapunsafe.Pointer(&r)))
@@ -300,7 +323,7 @@ func ddiastHeapSlicebytetostring(ptr *byte, n int) string {
 func ddiastHeapStringtoslicebyte(s string) []byte {
 	ddiastCountHook(4)
 	gp := getg()
-	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 4<<56
+	gp.ddiastOwner = gp.ddiastOwner&^ddiastTokenMask | 4<<ddiastTokenShift
 	r := stringtoslicebyte(nil, s)
 	ddiastHeapCopy(ddheapunsafe.Pointer(ddheapunsafe.SliceData(r)), ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), uintptr(len(s)), 2)
 	return *(*[]byte)(noescape(ddheapunsafe.Pointer(&r)))
@@ -310,7 +333,7 @@ func ddiastHeapStringtoslicebyte(s string) []byte {
 func ddiastHeapStringtoslicerune(s string) []rune {
 	ddiastCountHook(5)
 	gp := getg()
-	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 5<<56
+	gp.ddiastOwner = gp.ddiastOwner&^ddiastTokenMask | 5<<ddiastTokenShift
 	r := stringtoslicerune(nil, s)
 	ddiastMapRunes(ddheapunsafe.Pointer(ddheapunsafe.SliceData(r)), uintptr(len(r))*4, ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), uintptr(len(s)), s, nil, true)
 	return *(*[]rune)(noescape(ddheapunsafe.Pointer(&r)))
@@ -320,17 +343,20 @@ func ddiastHeapStringtoslicerune(s string) []rune {
 func ddiastHeapSlicerunetostring(a []rune) string {
 	ddiastCountHook(6)
 	gp := getg()
-	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 6<<56
+	gp.ddiastOwner = gp.ddiastOwner&^ddiastTokenMask | 6<<ddiastTokenShift
 	r := slicerunetostring(nil, a)
 	ddiastMapRunes(ddheapunsafe.Pointer(ddheapunsafe.StringData(r)), uintptr(len(r)), ddheapunsafe.Pointer(ddheapunsafe.SliceData(a)), uintptr(len(a))*4, "", a, false)
 	return *(*string)(noescape(ddheapunsafe.Pointer(&r)))
 }
 
+// ddiastHeapGrowslice does not use the caller's stack buffer. Tainted growth
+// allocates on the heap, so its capacity can differ from an unwoven build.
+//
 //go:noinline
 func ddiastHeapGrowslice(p ddheapunsafe.Pointer, newLen, oldCap, num int, et *_type) slice {
 	ddiastCountHook(7)
 	gp := getg()
-	gp.ddiastOwner = gp.ddiastOwner&^(uint64(255)<<56) | 7<<56
+	gp.ddiastOwner = gp.ddiastOwner&^ddiastTokenMask | 7<<ddiastTokenShift
 	r := growslice(p, newLen, oldCap, num, et)
 	ddiastHeapCopy(r.array, p, uintptr(newLen-num)*et.Size_, 2)
 	return *(*slice)(noescape(ddheapunsafe.Pointer(&r)))
@@ -400,7 +426,11 @@ func ddiastRuneSegments(out *[131]ddiastMapSegment, source *ddiastMapSource, dst
 	var previous uint64
 	var started bool
 	var temp [4]byte
-	changeLength := !decode && ddiastTestRuneLength.Load() != 0
+	knobs := ddiastTestKnobs.Load()
+	changeLength := false
+	if !decode && knobs&ddiastKnobRuneLength != 0 {
+		changeLength = ddiastKnobChangeRuneLength()
+	}
 	for srcPos < srcLen {
 		if srcLen > uintptr(ddiastSnapshotSize) && srcPos >= uintptr(ddiastSnapshotSize)-4 {
 			if count == uint32(len(out)) || dstPos >= dstLen {
@@ -533,38 +563,44 @@ const (
 	ddiastKnobRangeLimit
 	ddiastKnobPauseRetire
 	ddiastKnobPauseSlab
+	ddiastKnobHookOwner
+	ddiastKnobRuneLength
+	ddiastKnobHookCounts
 )
 
 var (
-	ddiastTestKnobs     ddheapatomic.Uint32
-	ddiastRangeLimit    ddheapatomic.Uint32
-	ddiastSnapshotsOff  ddheapatomic.Uint32
-	ddiastClearFailures ddheapatomic.Uint32
-	ddiastSetFailures   ddheapatomic.Uint32
-	ddiastCopyFailures  ddheapatomic.Uint32
-	ddiastMapFailures   ddheapatomic.Uint32
-	ddiastClearHooksOff ddheapatomic.Uint32
-	ddiastWatchM        ddheapatomic.Uint64
-	ddiastWatchCount    uint32
-	ddiastWatchPointers [256]uintptr
-	ddiastPauseReader   ddheapatomic.Uint32
-	ddiastReaderPaused  ddheapatomic.Uint32
-	ddiastSkipAnnounce  ddheapatomic.Uint32
-	ddiastPausePublish  ddheapatomic.Uint32
-	ddiastPublishPaused ddheapatomic.Uint32
-	ddiastPauseBatch    ddheapatomic.Uint32
-	ddiastBatchPaused   ddheapatomic.Uint32
-	ddiastHoldStarted   ddheapatomic.Uint32
-	ddiastHoldRelease   ddheapatomic.Uint32
-	ddiastPausePop      ddheapatomic.Uint32
-	ddiastPopPaused     ddheapatomic.Uint32
-	ddiastPauseTimeout  ddheapatomic.Uint32
-	ddiastPauseRetire   ddheapatomic.Uint64
-	ddiastRetirePaused  ddheapatomic.Uint32
-	ddiastRetireRelease ddheapatomic.Uint32
-	ddiastPauseSlab     ddheapatomic.Uint64
-	ddiastSlabPaused    ddheapatomic.Uint32
-	ddiastSlabRelease   ddheapatomic.Uint32
+	ddiastTestKnobs      ddheapatomic.Uint32
+	ddiastTestOwner      ddheapatomic.Uint64
+	ddiastTestRuneLength ddheapatomic.Uint32
+	ddiastHookCounts     [8]ddheapatomic.Uint64
+	ddiastRangeLimit     ddheapatomic.Uint32
+	ddiastSnapshotsOff   ddheapatomic.Uint32
+	ddiastClearFailures  ddheapatomic.Uint32
+	ddiastSetFailures    ddheapatomic.Uint32
+	ddiastCopyFailures   ddheapatomic.Uint32
+	ddiastMapFailures    ddheapatomic.Uint32
+	ddiastClearHooksOff  ddheapatomic.Uint32
+	ddiastWatchM         ddheapatomic.Uint64
+	ddiastWatchCount     uint32
+	ddiastWatchPointers  [256]uintptr
+	ddiastPauseReader    ddheapatomic.Uint32
+	ddiastReaderPaused   ddheapatomic.Uint32
+	ddiastSkipAnnounce   ddheapatomic.Uint32
+	ddiastPausePublish   ddheapatomic.Uint32
+	ddiastPublishPaused  ddheapatomic.Uint32
+	ddiastPauseBatch     ddheapatomic.Uint32
+	ddiastBatchPaused    ddheapatomic.Uint32
+	ddiastHoldStarted    ddheapatomic.Uint32
+	ddiastHoldRelease    ddheapatomic.Uint32
+	ddiastPausePop       ddheapatomic.Uint32
+	ddiastPopPaused      ddheapatomic.Uint32
+	ddiastPauseTimeout   ddheapatomic.Uint32
+	ddiastPauseRetire    ddheapatomic.Uint64
+	ddiastRetirePaused   ddheapatomic.Uint32
+	ddiastRetireRelease  ddheapatomic.Uint32
+	ddiastPauseSlab      ddheapatomic.Uint64
+	ddiastSlabPaused     ddheapatomic.Uint32
+	ddiastSlabRelease    ddheapatomic.Uint32
 )
 
 //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime

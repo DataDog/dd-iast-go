@@ -38,6 +38,7 @@ type namedString string
 
 var pointerResult []*byte
 var unicodeResult []byte
+var exposedSource []byte
 
 //go:noinline
 func genericGrow[T ~[]byte](a T) T { return append(a, 1) }
@@ -47,6 +48,9 @@ func genericConcat[T ~string](a T) T { return a + "!" }
 
 //go:noinline
 func growPointers(a []*byte) { pointerResult = append(a, nil) }
+
+//go:noinline
+func growRunes(a []rune) { runesResult = append(a, 'z') }
 
 //go:noinline
 func growEmpty(a []struct{}) []struct{} { return append(a, struct{}{}) }
@@ -172,6 +176,22 @@ func checkRanges() {
 		os.Exit(5)
 	}
 	expectRanges("concat alias", dataPointer(stringResult), uintptr(len(stringResult)), heapranges.Range{Off: 1, Len: 2, Origin: originA}, heapranges.Range{Off: 4, Len: 2, Origin: originB})
+	exposedSource = make([]byte, 16)
+	exposed := exposedSource
+	copy(exposed, "abcdefghijklmnop")
+	if !heapranges.Set(bytePointer(exposed), 8, originA, heapranges.Exposed) {
+		os.Exit(22)
+	}
+	exposedString := unsafe.String(&exposed[0], len(exposed)) //nolint:gosec // The source remains live during the test.
+	knobs.HookCounts(true, 0)
+	concat(exposedString, "")
+	if dataPointer(stringResult) != bytePointer(exposed) || knobs.HookCounts(true, 8) != 0 {
+		fmt.Fprintln(os.Stderr, "exposed alias was copied")
+		os.Exit(23)
+	}
+	knobs.HookCounts(false, 0)
+	expectRanges("concat exposed alias", dataPointer(stringResult), uintptr(len(stringResult)), heapranges.Range{Len: 8, Origin: originA})
+	runtime.KeepAlive(exposed)
 	concatBytes("x", s)
 	expectRanges("concat bytes", bytePointer(bytesResult), uintptr(len(bytesResult)), heapranges.Range{Off: 2, Len: 2, Origin: originA}, heapranges.Range{Off: 5, Len: 2, Origin: originB})
 	bytesToString(sourceBytes)
@@ -184,6 +204,14 @@ func checkRanges() {
 	knobs.SetHookOwner(uint64(owner))
 	grow(sourceBytes[:6:6])
 	expectRanges("grow", bytePointer(bytesResult), uintptr(len(bytesResult)), heapranges.Range{Off: 1, Len: 2, Origin: originA}, heapranges.Range{Off: 4, Len: 2, Origin: originB})
+	sourceRunes = []rune("abcd")
+	growSource := sourceRunes
+	if !heapranges.Set(runePointer(growSource), 8, originA, heapranges.Immutable) {
+		os.Exit(24)
+	}
+	growRunes(growSource[:4:4])
+	expectRanges("grow runes", runePointer(runesResult), uintptr(len(runesResult))*4, heapranges.Range{Len: 8, Origin: originA})
+	runtime.KeepAlive(growSource)
 	knobs.HookCounts(true, 0)
 	growBuffer(sourceBytes[:2:2])
 	if knobs.HookCounts(true, 8) != 1 || knobs.OnStack(bytePointer(bytesResult)) {
