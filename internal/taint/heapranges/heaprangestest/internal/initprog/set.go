@@ -135,6 +135,26 @@ func exerciseSet(scenario string) bool {
 		next := setOrigin(3, 6, 2)
 		return heapranges.Set(p, 8, a, heapranges.Immutable) && heapranges.EndOwner(3, 5) && heapranges.StartOwner(3, 6) &&
 			heapranges.Set(p, 8, next, heapranges.Immutable) && slices.Equal(ranges(8), []heapranges.Range{{Len: 8, Origin: next}})
+	case "relabel-exposed-path":
+		result := new([65537]byte)
+		defer runtime.KeepAlive(result)
+		dst := addr(&result[0])
+		next := setOrigin(3, 5, 2)
+		if !heapranges.AttachSnapshotArea(3, 5) || !heapranges.Set(p, 8, a, heapranges.Exposed) ||
+			!heapranges.Copy(dst, p, 8, heapranges.Immutable, heapranges.OwnerOf(3, 5)) ||
+			!heapranges.Set(dst, 8, next, heapranges.Immutable) {
+			return false
+		}
+		if !slices.Equal(heapranges.Ranges(dst, 8, buffer[:0]), []heapranges.Range{{Len: 8, Origin: next, Flags: 2}}) {
+			return false
+		}
+		knobs.SnapshotsOff(1)
+		if !slices.Equal(heapranges.Ranges(dst, 8, buffer[:0]), []heapranges.Range{{Len: 8, Flags: 2}}) {
+			return false
+		}
+		knobs.SnapshotsOff(0)
+		return !heapranges.Set(dst, 8, b, heapranges.Immutable) &&
+			slices.Equal(heapranges.Ranges(dst, 8, buffer[:0]), []heapranges.Range{{Len: 8, Flags: 3}})
 	case "same":
 		next := setOrigin(3, 5, 2)
 		return heapranges.Set(p, 8, a, heapranges.Immutable) && heapranges.Set(p, 8, next, heapranges.Immutable) &&
