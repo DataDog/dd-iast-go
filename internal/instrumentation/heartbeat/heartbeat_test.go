@@ -192,7 +192,8 @@ func TestReportOwnerMetrics(t *testing.T) {
 		assert.Contains(t, got, submission{"taint.dropped", []string{"reason:" + reason}, float64(i + 1)})
 		assert.Zero(t, telemetry.TaintDropped[i].Load())
 	}
-	assert.Contains(t, got, submission{"request.tainted", nil, 2})
+	assert.Contains(t, got, submission{"request.owner.bound", nil, 2})
+	assert.NotContains(t, got, submission{"request.tainted", nil, 2})
 	assert.Contains(t, got, submission{"taint.wrapper.missing", nil, 3})
 	assert.Zero(t, telemetry.TaintedRequests.Load())
 	assert.Zero(t, telemetry.ServerWrapperMissing.Load())

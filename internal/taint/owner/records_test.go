@@ -122,6 +122,46 @@ func TestAttributionRespectsBusyAndZeroLimits(t *testing.T) {
 	table.finish(1)
 }
 
+func TestIsTaintedFindsOwnedRangesPastAttributionLimit(t *testing.T) {
+	previous := config.MaxRangeCount
+	config.MaxRangeCount = 1
+	t.Cleanup(func() { config.MaxRangeCount = previous })
+	backend := fake()
+	table := newTable(2, backend.backend())
+	owner, other := table.start(1), table.start(2)
+	data := []byte("value")
+	p := unsafe.Pointer(&data[0]) //nolint:gosec // The test keeps data live through the call.
+	if !table.addSource(owner, p, uintptr(len(data)), heapranges.Immutable, constants.OriginHttpRequestPath, "name", "value") {
+		t.Fatal("source refused")
+	}
+	backend.rangeData = []heapranges.Range{
+		{Off: 0, Len: 1, Origin: heapranges.Origin(other)},
+		{Off: 1, Len: 1, Origin: heapranges.Origin(owner)},
+	}
+	if !table.isTainted(owner, p, uintptr(len(data))) {
+		t.Fatal("owned range past the attribution limit was missed")
+	}
+	backend.rangeData = []heapranges.Range{{Off: 0, Len: 1, Origin: heapranges.Origin(owner)}}
+	isTaintedAllocs := testing.AllocsPerRun(100, func() { table.isTainted(owner, p, uintptr(len(data))) })
+	attributeAllocs := testing.AllocsPerRun(100, func() { table.attribute(owner, p, uintptr(len(data)), nil) })
+	if isTaintedAllocs >= attributeAllocs {
+		t.Fatalf("isTainted allocated %v times; attribution allocated %v", isTaintedAllocs, attributeAllocs)
+	}
+	backend.rangeData = []heapranges.Range{
+		{Origin: heapranges.Origin(other)},
+		{Origin: heapranges.Origin(owner), Flags: 1},
+		{Origin: heapranges.Origin(uint64(owner) | 1<<46)},
+	}
+	if table.isTainted(owner, p, uintptr(len(data))) {
+		t.Fatal("foreign, conflicting or missing source was accepted")
+	}
+	table.finish(1)
+	if table.isTainted(owner, p, uintptr(len(data))) {
+		t.Fatal("stale owner was accepted")
+	}
+	table.finish(2)
+}
+
 func TestAttributionUsesOnlyTheCurrentOwner(t *testing.T) {
 	previous := config.MaxRangeCount
 	config.MaxRangeCount = 10

@@ -25,6 +25,10 @@ var finishObserver atomic.Pointer[func(*tracer.Span)]
 
 // RegisterFinishObserver sets the observer for finished spans.
 func RegisterFinishObserver(observer func(*tracer.Span)) {
+	if observer == nil {
+		finishObserver.Store(nil)
+		return
+	}
 	finishObserver.Store(&observer)
 }
 
