@@ -22,6 +22,27 @@ type Segment struct {
 	Known  bool
 }
 
+func (t *table) isTainted(owner heapranges.Owner, p unsafe.Pointer, n uintptr) bool {
+	s := t.pin(owner)
+	if s == nil {
+		return false
+	}
+	defer t.unpin(owner)
+	var storage [heapranges.MaxRanges]heapranges.Range
+	ranges := t.backend.ranges(p, n, storage[:0])
+	if !s.mu.TryLock() {
+		telemetry.TaintDropped[telemetry.OwnerBusy].Add(1)
+		return false
+	}
+	defer s.mu.Unlock() // +checklocksignore — TryLock is not modeled by checklocks.
+	for _, r := range ranges {
+		if r.Flags&1 == 0 && r.Origin.Owner() == owner && uint16(uint64(r.Origin)>>46&0xff) < s.recordCount {
+			return true
+		}
+	}
+	return false
+}
+
 func (t *table) attribute(owner heapranges.Owner, p unsafe.Pointer, n uintptr, buf []Segment) []Segment {
 	buf = buf[:0]
 	s := t.pin(owner)

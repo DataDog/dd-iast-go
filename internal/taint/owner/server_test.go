@@ -8,12 +8,30 @@ package owner
 import (
 	"context"
 	"net/http"
+	"sync"
 	"testing"
 
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
+
+func TestWrapperInstallationIsConcurrent(t *testing.T) {
+	previous := installed.Swap(0)
+	t.Cleanup(func() { installed.Store(previous) })
+	var workers sync.WaitGroup
+	for i := range 100 {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			EnterServerWrapper(uint8(9 + i%2))
+		}()
+	}
+	workers.Wait()
+	if installed.Load() != 3 {
+		t.Fatalf("installed bits = %d, want 3", installed.Load())
+	}
+}
 
 func TestBindRejectsMissingRequestData(t *testing.T) {
 	ctx := context.Background()

@@ -34,7 +34,10 @@ func EnterServerWrapper(token uint8) bool {
 	if heapranges.TakeGoroutineToken(token) {
 		return false
 	}
-	installed.Or(1 << (token - 9))
+	bit := uint32(1) << (token - 9)
+	if installed.Load()&bit == 0 {
+		installed.Or(bit)
+	}
 	return heapranges.Enabled()
 }
 

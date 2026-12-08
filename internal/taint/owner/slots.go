@@ -119,7 +119,9 @@ func (t *table) startSpan(span *tracer.Span, id uint64) heapranges.Owner {
 		if !compare(s, "start", state, state|transitionBit) {
 			failures++
 			if failures >= 4 {
-				break
+				t.busy.Add(-1)
+				telemetry.TaintDropped[telemetry.OwnerBusy].Add(1)
+				return heapranges.NoOwner
 			}
 			continue
 		}

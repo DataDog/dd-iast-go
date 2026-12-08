@@ -2,7 +2,7 @@
 # under the Apache License Version 2.0.
 # This product includes software developed at Datadog (https://www.datadoghq.com/).
 # Copyright 2026-present Datadog, Inc.
-version: v1.2.1-0
+version: v1.3.0
 owner_declarations:
   target: github.com/DataDog/dd-trace-go/v2/instrumentation/httptrace
   do:

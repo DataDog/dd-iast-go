@@ -181,6 +181,41 @@ func TestStartRequestSpanBindsOwner(t *testing.T) {
 	}
 }
 
+func TestInvalidSourcesDoNotCountMissingOwner(t *testing.T) {
+	if !runChild(t) {
+		return
+	}
+	before := telemetry.TaintDropped[telemetry.OwnerNotFound].Load()
+	for _, value := range []string{"", "x", strings.Repeat("x", 64*1024+1)} {
+		if taint.TaintString(context.Background(), value, taint.OriginHTTPRequestPath, "") {
+			t.Fatal("invalid source was accepted")
+		}
+	}
+	if telemetry.TaintDropped[telemetry.OwnerNotFound].Load() != before {
+		t.Fatal("invalid source counted as missing owner")
+	}
+}
+
+func TestStartRequestSpanAllocationsWithTaintEnabled(t *testing.T) {
+	if !runChild(t) {
+		return
+	}
+	mock := mocktracer.Start()
+	defer mock.Stop()
+	r := httptest.NewRequest("GET", "http://example.test/path", nil)
+	allocations := testing.AllocsPerRun(100, func() {
+		_, ctx, finish := httptrace.StartRequestSpan(r, tracer.ResourceName("request"))
+		if heapranges.GoroutineOwner() == heapranges.NoOwner || ctx == nil {
+			t.Fatal("wrapper did not bind an owner")
+		}
+		finish(200, nil)
+	})
+	if allocations <= 0 {
+		t.Fatalf("unexpected allocation count: %v", allocations)
+	}
+	t.Logf("StartRequestSpan with taint: %.1f allocations per call", allocations)
+}
+
 func TestStartRequestSpanAllocations(t *testing.T) {
 	mock := mocktracer.Start()
 	defer mock.Stop()
@@ -193,12 +228,27 @@ func TestStartRequestSpanAllocations(t *testing.T) {
 }
 
 func TestServerWrappersMatchUnwovenBehavior(t *testing.T) {
+	testServerWrappersMatchUnwovenBehavior(t, false)
+}
+
+func TestServerWrappersMatchUnwovenBehaviorWithTaintEnabled(t *testing.T) {
+	if !runChild(t) {
+		return
+	}
+	testServerWrappersMatchUnwovenBehavior(t, true)
+}
+
+func testServerWrappersMatchUnwovenBehavior(t *testing.T, enabled bool) {
+	t.Helper()
 	mock := mocktracer.Start()
 	defer mock.Stop()
 	r := httptest.NewRequest("GET", "http://example.test/path", nil)
 	_, returned, finish, handled := httptrace.BeforeHandle(nil, httptest.NewRecorder(), r)
 	if returned == nil || returned.URL.String() != r.URL.String() || handled || finish == nil {
 		t.Fatal("wrapper changed return values")
+	}
+	if enabled && heapranges.GoroutineOwner() == heapranges.NoOwner {
+		t.Fatal("wrapper did not bind an owner")
 	}
 	finish()
 	defer func() {

@@ -25,7 +25,7 @@ func fromContext(ctx context.Context) heapranges.Owner {
 
 // AddSource labels memory for the current request.
 func AddSource(ctx context.Context, p unsafe.Pointer, n uintptr, kind heapranges.Kind, origin constants.Origin, name, value string) bool {
-	if !heapranges.Enabled() {
+	if !heapranges.Enabled() || p == nil || n < 2 || n > 64*1024 {
 		return false
 	}
 	t := globalTable.Load()
@@ -62,11 +62,5 @@ func IsTainted(ctx context.Context, p unsafe.Pointer, n uintptr) bool {
 	if t == nil {
 		return false
 	}
-	var storage [heapranges.MaxRanges]Segment
-	for _, segment := range t.attribute(fromContext(ctx), p, n, storage[:0]) {
-		if segment.Known {
-			return true
-		}
-	}
-	return false
+	return t.isTainted(fromContext(ctx), p, n)
 }

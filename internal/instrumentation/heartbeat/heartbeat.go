@@ -106,7 +106,7 @@ func Report(metrics Metrics) {
 		}
 	}
 	if cnt := telemetry.TaintedRequests.Swap(0); cnt != 0 {
-		count("request.tainted", nil, float64(cnt))
+		count("request.owner.bound", nil, float64(cnt))
 	}
 	if cnt := telemetry.ServerWrapperMissing.Swap(0); cnt != 0 {
 		count("taint.wrapper.missing", nil, float64(cnt))

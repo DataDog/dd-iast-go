@@ -13,6 +13,7 @@ import (
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/config"
+	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner/internal/knobs"
 )
@@ -284,8 +285,13 @@ func TestOwnerWorkIsBounded(t *testing.T) {
 			calls++
 		}
 	}
+	busy := telemetry.TaintDropped[telemetry.OwnerBusy].Load()
+	full := telemetry.TaintDropped[telemetry.OwnerTableFull].Load()
 	if table.start(1) != heapranges.NoOwner || calls != 4 || table.busy.Load() != 0 {
 		t.Fatal("start did not stop after four failed comparisons")
+	}
+	if telemetry.TaintDropped[telemetry.OwnerBusy].Load() != busy+1 || telemetry.TaintDropped[telemetry.OwnerTableFull].Load() != full {
+		t.Fatal("contention was not counted as busy")
 	}
 	knobs.BeforeCAS = nil
 	owner := table.start(2)
