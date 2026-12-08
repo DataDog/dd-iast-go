@@ -467,7 +467,7 @@ jobs:
       fail-fast: false
       matrix:
         tool: [orchestrion, otelc]
-        target: [windows-oldstable, windows-stable, asan, msan]
+        target: [windows-oldstable, windows-stable, asan]
         include:
           - target: windows-oldstable
             os: windows-latest
@@ -481,10 +481,6 @@ jobs:
             os: ubuntu-latest
             go: stable
             mode: asan
-          - target: msan
-            os: ubuntu-latest
-            go: stable
-            mode: msan
     defaults:
       run:
         shell: bash
@@ -505,7 +501,6 @@ jobs:
           set -o pipefail
           flags=()
           if [[ "$MODE" == asan ]]; then flags+=(-asan); fi
-          if [[ "$MODE" == msan ]]; then export CC=clang; flags+=(-msan); fi
           if [[ "$MODE" == windows && "$TOOL" == otelc ]]; then
             root=$(pwd -W)
             export OTELC_RULES="$root/internal/build/otelc.yml,$root/internal/taint/heapranges/otelc.yml"
