@@ -197,7 +197,7 @@ jobs:
 
       - name: Upload test results to Test Optimization
         if: always()
-        uses: DataDog/system-tests/.github/actions/datadog_ci@b6eb2935445cedcf102f2dd459c71763f4f888c6
+        uses: DataDog/system-tests/.github/actions/datadog_ci@e50a67eefd00154a6754c04867b7d5b70541f815
         with:
           push_to_test_optimization: "true"
 
