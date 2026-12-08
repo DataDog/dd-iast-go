@@ -19,6 +19,10 @@ func TestSetLabelResult(t *testing.T) {
 	testSetScenarios(t, []string{"label-result"})
 }
 
+func TestSetKeepsExposedPathOnRelabel(t *testing.T) {
+	testSetScenarios(t, []string{"relabel-exposed-path"})
+}
+
 func TestSetRespectsOwnerLiveness(t *testing.T) {
 	testSetScenarios(t, []string{"sensitive-conflict", "sensitive-no-snapshot", "sensitive-unknown", "sensitive-existing-conflict", "unregistered", "live", "reverse", "absorbing", "ended", "reused", "same", "unknown", "no-snapshot", "exposed", "exposed-cc", "pool-empty", "cas-failed", "drop-on-failure", "limit", "model", "end-race"})
 }

@@ -1849,7 +1849,7 @@ func ddiastSetAppend(ctx *ddiastSetWork, item ddiastRange) {
 }
 
 //go:nosplit
-func ddiastSetNew(ctx *ddiastSetWork, begin, end uint32) {
+func ddiastSetNew(ctx *ddiastSetWork, begin, end uint32, flags uint8) {
 	if begin >= end {
 		return
 	}
@@ -1859,7 +1859,7 @@ func ddiastSetNew(ctx *ddiastSetWork, begin, end uint32) {
 		if limit > knownEnd {
 			limit = knownEnd
 		}
-		item := ddiastRange{offset: begin, length: uint32(limit - uint64(begin)), origin: ctx.origin}
+		item := ddiastRange{offset: begin, length: uint32(limit - uint64(begin)), origin: ctx.origin, flags: flags}
 		if ctx.kind == 2 {
 			item.snapshot = ctx.snapshot
 			if ctx.snapshot != ^uint32(0) {
@@ -1870,7 +1870,7 @@ func ddiastSetNew(ctx *ddiastSetWork, begin, end uint32) {
 		begin = uint32(limit)
 	}
 	if begin < end {
-		ddiastSetAppend(ctx, ddiastRange{offset: begin, length: end - begin, origin: ctx.origin & ddiastSensitive})
+		ddiastSetAppend(ctx, ddiastRange{offset: begin, length: end - begin, origin: ctx.origin & ddiastSensitive, flags: flags})
 		ctx.complete = false
 	}
 }
@@ -1920,7 +1920,7 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 			}
 			if item.offset >= ctx.end {
 				if cursor < ctx.end {
-					ddiastSetNew(ctx, cursor, ctx.end)
+					ddiastSetNew(ctx, cursor, ctx.end, 0)
 					cursor = ctx.end
 				}
 				ddiastSetAppend(ctx, item)
@@ -1938,7 +1938,7 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 				hi = ctx.end
 			}
 			if cursor < lo {
-				ddiastSetNew(ctx, cursor, lo)
+				ddiastSetNew(ctx, cursor, lo, 0)
 			}
 			generation := item.origin & ddiastOriginGenerationMask
 			ownerMask := uint64(1<<46 - 1)
@@ -1954,7 +1954,7 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 				ctx.complete = false
 				ctx.conflict = true
 			} else {
-				ddiastSetNew(ctx, lo, hi)
+				ddiastSetNew(ctx, lo, hi, item.flags&ddiastFlagExposedPath)
 			}
 			cursor = hi
 			if itemEnd > uint64(ctx.end) {
@@ -1967,7 +1967,7 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 		return false
 	}
 	if cursor < ctx.end {
-		ddiastSetNew(ctx, cursor, ctx.end)
+		ddiastSetNew(ctx, cursor, ctx.end, 0)
 	}
 	return !ctx.invalid
 }
