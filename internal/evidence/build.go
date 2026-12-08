@@ -109,7 +109,7 @@ func BuildCommand(input Command) (*model.Evidence, []model.Source, bool) {
 		redacted := cmdredact.Sensitive(words, config.RedactionValuePattern)
 		pos := 0
 		for i, word := range words {
-			if redacted[i] {
+			if redacted[i] || input.Words[i].Redact {
 				intervals = append(intervals, sqlscan.Interval{Start: pos, End: pos + len(word)})
 			}
 			pos += len(word) + 1

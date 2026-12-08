@@ -35,8 +35,9 @@ type SQL struct {
 }
 
 type Word struct {
-	Text  string
-	Parts []Part
+	Text   string
+	Parts  []Part
+	Redact bool
 }
 
 type Command struct {

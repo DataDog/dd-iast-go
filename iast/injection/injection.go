@@ -37,10 +37,10 @@ func hasTaint(value string) bool {
 	return result
 }
 
-func attributed(ctx context.Context, value string, sources *[]evidence.Source, indexes map[heapranges.Origin]int, sql bool) ([]evidence.Part, bool) {
+func attributed(ctx context.Context, value string, sources *[]evidence.Source, indexes map[heapranges.Origin]int, cache map[heapranges.Origin]model.Source, sql bool) ([]evidence.Part, bool) {
 	var storage [heapranges.MaxRanges]owner.Segment
 	p := unsafe.Pointer(unsafe.StringData(value)) //nolint:gosec // The string remains live for the call.
-	segments := owner.Attribute(ctx, p, uintptr(len(value)), storage[:0])
+	segments := owner.AttributeCached(ctx, p, uintptr(len(value)), storage[:0], cache)
 	parts, found := partsFromSegments(segments, sources, indexes, sql)
 	runtime.KeepAlive(value)
 	return parts, found
@@ -78,19 +78,22 @@ func ReportSQL(ctx context.Context, query string, hook uint8) {
 		return
 	}
 	defer heapranges.Recover("SQL sink")
-	if !heapranges.Enabled() || !hasTaint(query) {
+	if !heapranges.Enabled() {
 		return
 	}
 	owner.WithSpan(ctx, func(span *tracer.Span) {
+		if !vulnerability.RecordSink(span, &telemetry.ExecutedSink.SqlInjection) || !hasTaint(query) {
+			return
+		}
 		vulnerability.ReportTainted(span, constants.VulnerabilityTypeSqlInjection, func() (*model.Evidence, []model.Source, bool) {
 			input := evidence.SQL{Query: query}
-			parts, found := attributed(ctx, query, &input.Sources, make(map[heapranges.Origin]int), true)
+			parts, found := attributed(ctx, query, &input.Sources, make(map[heapranges.Origin]int), make(map[heapranges.Origin]model.Source), true)
 			if !found {
 				return nil, nil, false
 			}
 			input.Parts = parts
 			return evidence.BuildSQL(input)
-		}, &telemetry.ExecutedSink.SqlInjection, sqlFrames()...)
+		}, nil, sqlFrames()...)
 	})
 }
 
@@ -100,43 +103,57 @@ func ReportCommand(ctx context.Context, path string, args []string) {
 		return
 	}
 	defer heapranges.Recover("command sink")
-	if !heapranges.Enabled() || len(args) > 65536 {
-		return
-	}
-	tainted := hasTaint(path)
-	for _, arg := range args {
-		if hasTaint(arg) {
-			tainted = true
-			break
-		}
-	}
-	if !tainted {
+	if !heapranges.Enabled() {
 		return
 	}
 	owner.WithSpan(ctx, func(span *tracer.Span) {
+		if !vulnerability.RecordSink(span, &telemetry.ExecutedSink.CommandInjection) || len(args) > 65536 {
+			return
+		}
+		tainted := hasTaint(path)
+		for _, arg := range args {
+			if hasTaint(arg) {
+				tainted = true
+				break
+			}
+		}
+		if !tainted {
+			return
+		}
 		vulnerability.ReportTainted(span, constants.VulnerabilityTypeCommandInjection, func() (*model.Evidence, []model.Source, bool) {
 			input := evidence.Command{}
 			found := false
-			words := args
-			if len(words) != 0 && len(path) != 0 && len(words[0]) != 0 && path == words[0] && unsafe.StringData(path) == unsafe.StringData(words[0]) { //nolint:gosec // Both strings remain live during the comparison.
-				words = words[1:]
-			}
 			partCount := 0
 			indexes := make(map[heapranges.Origin]int)
-			for _, word := range append([]string{path}, words...) {
-				parts, owned := attributed(ctx, word, &input.Sources, indexes, false)
+			cache := make(map[heapranges.Origin]model.Source)
+			add := func(word string, separate bool) bool {
+				parts, owned := attributed(ctx, word, &input.Sources, indexes, cache, false)
 				partCount += len(parts)
 				if partCount > 65536 || len(input.Sources) > 65536 {
+					return false
+				}
+				input.Words = append(input.Words, evidence.Word{Text: word, Parts: parts, Redact: separate})
+				found = found || owned
+				return true
+			}
+			if !add(path, false) {
+				return nil, nil, false
+			}
+			for _, word := range args[min(1, len(args)):] {
+				if !add(word, false) {
 					return nil, nil, false
 				}
-				input.Words = append(input.Words, evidence.Word{Text: word, Parts: parts})
-				found = found || owned
+			}
+			if len(args) > 0 && hasTaint(args[0]) && (path != args[0] || unsafe.StringData(path) != unsafe.StringData(args[0])) { //nolint:gosec // Both strings remain live during the comparison.
+				if !add(args[0], true) {
+					return nil, nil, false
+				}
 			}
 			if !found {
 				return nil, nil, false
 			}
 			return evidence.BuildCommand(input)
-		}, &telemetry.ExecutedSink.CommandInjection, commandFrames()...)
+		}, nil, commandFrames()...)
 	})
 }
 

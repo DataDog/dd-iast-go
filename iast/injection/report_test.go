@@ -18,6 +18,7 @@ import (
 	"github.com/DataDog/dd-iast-go/iast/injection"
 	"github.com/DataDog/dd-iast-go/internal/build"
 	"github.com/DataDog/dd-iast-go/internal/config"
+	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/spans"
@@ -63,6 +64,8 @@ func TestReports(t *testing.T) {
 	if !taint.TaintString(ctx, value, taint.OriginHTTPRequestParameter, "input") {
 		t.Fatal("could not label input")
 	}
+	sqlBefore := telemetry.ExecutedSink.SqlInjection.Load()
+	commandBefore := telemetry.ExecutedSink.CommandInjection.Load()
 	injection.ReportSQL(ctx, "", 0)
 	injection.ReportSQL(ctx, "select 1", 0)
 	injection.ReportSQL(ctx, value, 0)
@@ -72,6 +75,12 @@ func TestReports(t *testing.T) {
 	injection.ReportCommand(ctx, "/bin/echo", []string{"/bin/echo", value})
 	injection.ReportCommand(ctx, value, []string{value})
 	injection.ReportCommand(ctx, value, []string{"different"})
+	if got := telemetry.ExecutedSink.SqlInjection.Load() - sqlBefore; got != 3 {
+		t.Fatalf("SQL sink executions = %d, want 3", got)
+	}
+	if got := telemetry.ExecutedSink.CommandInjection.Load() - commandBefore; got != 6 {
+		t.Fatalf("command sink executions = %d, want 6", got)
+	}
 	otherSpan := tracer.StartSpan("other")
 	defer otherSpan.Finish()
 	defer spans.Finished(otherSpan)
