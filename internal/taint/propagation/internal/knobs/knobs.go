@@ -9,6 +9,8 @@ package knobs
 var (
 	// Ready reports whether the io.ReadAll wrapper is on.
 	Ready func() bool
+	// FailSelfTest runs the self-test of io.ReadAll again with a forced failure.
+	FailSelfTest func()
 	// Claims returns the number of io.ReadAll calls that took an observer.
 	Claims func() uint64
 	// FreeObservers returns the number of observers that no io.ReadAll call holds.
