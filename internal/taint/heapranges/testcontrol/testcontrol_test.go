@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"testing"
@@ -57,6 +58,13 @@ func TestTestControlKnobs(t *testing.T) {
 	}
 	if (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
 		t.Skip("unsupported platform")
+	}
+	if info, ok := debug.ReadBuildInfo(); ok {
+		for _, setting := range info.Settings {
+			if (setting.Key == "-asan" || setting.Key == "-msan") && setting.Value == "true" {
+				t.Skip("unsupported sanitizer")
+			}
+		}
 	}
 	if os.Getenv("TESTCONTROL_CHILD") == "" {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestTestControlKnobs$") //nolint:gosec // The test runs its own binary.

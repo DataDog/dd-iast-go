@@ -14,7 +14,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
 
-// probeFailure forces a self-test failure. Tests set it with the -X linker flag.
+// probeFailure forces a self-test failure, for tests.
 var probeFailure string
 
 // probeReader gives a labelled value in reads of at most 512 bytes, so that the result has several chunks.
@@ -33,7 +33,10 @@ func (r *probeReader) Read(p []byte) (int, error) {
 	return n, nil
 }
 
-func init() {
+func init() { startReadAll() }
+
+// startReadAll turns the io.ReadAll wrapper on when its self-test passes.
+func startReadAll() {
 	if !ioWoven || !heapranges.Enabled() {
 		return
 	}

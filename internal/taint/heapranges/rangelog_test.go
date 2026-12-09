@@ -66,8 +66,9 @@ func TestRangeLogReadsNoBytes(t *testing.T) {
 	if err := checkRecordReadsNoBytes(source); err != nil {
 		t.Fatal(err)
 	}
-	const anchor = "span, offset, index := ddiastClassify(p, n)\n\tif span != nil {\n\t\tddiastRecordSlow("
-	changed := strings.Replace(string(source), anchor, "_ = *(*byte)(p)\n\t"+anchor, 1)
+	// The anchor is on one line: a checkout can have other line endings.
+	const anchor = "ddiastRecordSlow(ranges, span, "
+	changed := strings.Replace(string(source), anchor, "_ = *(*byte)(p)\n"+anchor, 1)
 	if changed == string(source) || checkRecordReadsNoBytes([]byte(changed)) == nil {
 		t.Fatal("byte read negative control passed")
 	}

@@ -133,6 +133,10 @@ func ReadAll(r io.Reader) ([]byte, error) {
 
 func init() {
 	knobs.Ready = readAllReady.Load
+	knobs.FailSelfTest = func() {
+		probeFailure = "readall"
+		startReadAll()
+	}
 	knobs.Claims = claims.Load
 	knobs.FreeObservers = func() int {
 		if set := observers.Load(); set != nil {
