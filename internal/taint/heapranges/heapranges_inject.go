@@ -197,6 +197,9 @@ func wovenApplyRanges(ddheapunsafe.Pointer, ddheapunsafe.Pointer, uintptr, Kind,
 //go:linkname wovenDroppedWrites
 func wovenDroppedWrites() uint64
 
+//go:linkname wovenSetReadAllReady
+func wovenSetReadAllReady(bool)
+
 //go:linkname testRecord
 func testRecord(uint32, uint32, uint32) uint32
 
@@ -529,6 +532,7 @@ var _ = func() bool {
 	runtimeRecordRanges = wovenRecordRanges
 	runtimeApplyRanges = wovenApplyRanges
 	runtimeDroppedWrites = wovenDroppedWrites
+	runtimeSetReadAllReady = wovenSetReadAllReady
 	runtimeGoroutineOwner = wovenGoroutineOwner
 	runtimeSetGoroutineOwner = wovenSetGoroutineOwner
 	runtimeSetGoroutineToken = wovenSetGoroutineToken

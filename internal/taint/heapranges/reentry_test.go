@@ -60,7 +60,7 @@ func checkRuntimeReentry(source []byte) error {
 			}
 		}
 		if strings.HasPrefix(fn.Name.Name, "ddiastHeap") || strings.HasPrefix(fn.Name.Name, "ddiastTainted") || fn.Name.Name == "ddiastHookReady" ||
-			fn.Name.Name == "ddiastRecordRanges" || fn.Name.Name == "ddiastApplyRanges" {
+			fn.Name.Name == "ddiastRecordRanges" || fn.Name.Name == "ddiastApplyRanges" || fn.Name.Name == "ddiastReadAllIsReady" {
 			pending = append(pending, fn.Name.Name)
 		}
 	}
