@@ -1,0 +1,73 @@
+// Unless explicitly stated otherwise all files in this repository are licensed
+// under the Apache License Version 2.0.
+// This product includes software developed at Datadog (https://www.datadoghq.com/).
+// Copyright 2026-present Datadog, Inc.
+
+package heapranges
+
+import (
+	"runtime"
+	"unsafe"
+)
+
+// RangeLog holds the ranges of the pieces of an output, by output offset.
+// It keeps no reference to the memory that it recorded. The zero value is empty.
+type RangeLog struct {
+	ranges [64]writeRange
+	kinds  [64]uint8
+	count  uint32
+	_      uint32
+	full   uint64
+}
+
+var (
+	_                    [1616 - unsafe.Sizeof(RangeLog{})]byte
+	_                    [unsafe.Sizeof(RangeLog{}) - 1616]byte
+	_                    [1536 - unsafe.Offsetof(RangeLog{}.kinds)]byte
+	_                    [unsafe.Offsetof(RangeLog{}.kinds) - 1536]byte
+	_                    [1600 - unsafe.Offsetof(RangeLog{}.count)]byte
+	_                    [unsafe.Offsetof(RangeLog{}.count) - 1600]byte
+	_                    [1608 - unsafe.Offsetof(RangeLog{}.full)]byte
+	_                    [unsafe.Offsetof(RangeLog{}.full) - 1608]byte
+	runtimeRecordRanges  func(unsafe.Pointer, unsafe.Pointer, uintptr, uint64, unsafe.Pointer)
+	runtimeApplyRanges   func(unsafe.Pointer, unsafe.Pointer, uintptr, Kind, Owner, unsafe.Pointer) bool
+	runtimeDroppedWrites func() uint64
+)
+
+// Reset empties the log.
+func (log *RangeLog) Reset() {
+	log.count, log.full = 0, 0
+}
+
+// Record adds the ranges of the n bytes at p as the output bytes that start at offset at.
+// It does not read the bytes at p.
+func (log *RangeLog) Record(p unsafe.Pointer, n uintptr, at uint64) {
+	if runtimeRecordRanges == nil {
+		return
+	}
+	var work [64]writeRange
+	runtimeRecordRanges(noescape(unsafe.Pointer(log)), noescape(p), n, at, noescape(unsafe.Pointer(&work[0]))) //nolint:gosec // The runtime uses scratch space only during the call.
+	runtime.KeepAlive(log)
+	runtime.KeepAlive(p)
+}
+
+// Apply replaces the ranges of the n bytes at dst with the recorded ranges, after the bytes were written.
+// It reports whether the ranges of dst are now those of the log.
+func (log *RangeLog) Apply(dst unsafe.Pointer, n uintptr, kind Kind, self Owner) bool {
+	if runtimeApplyRanges == nil {
+		return false
+	}
+	var work [6][65]writeRange
+	ok := runtimeApplyRanges(noescape(unsafe.Pointer(log)), noescape(dst), n, kind, self, noescape(unsafe.Pointer(&work[0][0]))) //nolint:gosec // The runtime uses scratch space only during the call.
+	runtime.KeepAlive(log)
+	runtime.KeepAlive(dst)
+	return ok
+}
+
+// DroppedWrites returns the number of range records that the runtime dropped because it had no room to retire them.
+func DroppedWrites() uint64 {
+	if runtimeDroppedWrites == nil {
+		return 0
+	}
+	return runtimeDroppedWrites()
+}
