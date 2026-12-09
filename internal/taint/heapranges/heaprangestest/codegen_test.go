@@ -127,6 +127,7 @@ func checkAssembly(functions map[string]assemblyFunction, freegc bool, arch stri
 	entrypoints := []string{
 		wovenPrefix + "MayHaveTaint", wovenPrefix + "Any", wovenPrefix + "Ranges",
 		wovenPrefix + "Clear", wovenPrefix + "Set", wovenPrefix + "Copy", wovenPrefix + "Map",
+		wovenPrefix + "RecordRanges", wovenPrefix + "ApplyRanges",
 		"runtime.ddiastClassify", "runtime.ddiastSweepTaint", "runtime.ddiastReusableTaint",
 	}
 	for _, name := range entrypoints {
@@ -213,6 +214,7 @@ func TestHookPauseReachability(t *testing.T) {
 	for _, name := range []string{
 		wovenPrefix + "MayHaveTaint", wovenPrefix + "Any", wovenPrefix + "Ranges",
 		wovenPrefix + "Clear", wovenPrefix + "Set", wovenPrefix + "Copy", wovenPrefix + "Map",
+		wovenPrefix + "RecordRanges", wovenPrefix + "ApplyRanges",
 		"runtime.ddiastClassify", "runtime.ddiastSweepTaint", "runtime.ddiastReusableTaint",
 	} {
 		functions[name] = assemblyFunction{attributes: "nosplit"}
