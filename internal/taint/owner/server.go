@@ -103,6 +103,7 @@ func bind(ctx context.Context, r *http.Request, span *tracer.Span) context.Conte
 	t.unpin(owner)
 	telemetry.TaintedRequests.Add(1)
 	heapranges.SetGoroutineOwner(owner)
+	t.labelRequest(owner, r)
 	return context.WithValue(ctx, contextKey{}, requestHandle{owner: owner, uri: uri})
 }
 

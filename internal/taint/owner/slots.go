@@ -8,6 +8,7 @@ package owner
 import (
 	"sync"
 	"sync/atomic"
+	"weak"
 
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 
@@ -35,6 +36,18 @@ type slot struct {
 	arenaUsed   uint32
 	records     [256]sourceRecord
 	arena       [64 * 1024]byte
+	// bodyAddr is the address of the registered request body, for a scan with no lock.
+	// A match is confirmed with bodyWeak under mu.
+	bodyAddr atomic.Uintptr
+	// +checklocks:mu
+	bodyWeak weak.Pointer[byte]
+	// bodyRecord is 0 before the first body read, then 1 plus the index of the body record, or noBodyRecord.
+	// +checklocks:mu
+	bodyRecord uint16
+	// +checklocks:mu
+	bodyLimit uint32
+	// +checklocks:mu
+	bodyRead uint64
 }
 
 type table struct {
@@ -261,6 +274,9 @@ func (t *table) unpin(owner heapranges.Owner) {
 	}
 }
 
+// clean runs with the transition bit and no pin, so no other goroutine holds or takes the slot lock.
+//
+// +checklocksignore
 func (t *table) clean(index uint32, generation uint64) {
 	s := &t.slots[index]
 	t.backend.end(index, generation)
@@ -271,6 +287,9 @@ func (t *table) clean(index uint32, generation uint64) {
 	s.arenaUsed = 0
 	clear(s.records[:])
 	clear(s.arena[:])
+	s.bodyAddr.Store(0)
+	s.bodyWeak = weak.Pointer[byte]{}
+	s.bodyRecord, s.bodyLimit, s.bodyRead = 0, 0, 0
 	s.spanID.Store(0)
 	s.serverSpan.Store(nil)
 	s.state.Store(generation + 1)

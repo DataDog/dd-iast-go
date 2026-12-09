@@ -488,7 +488,8 @@ func TestRequestSlotIndexHasNoDataRace(t *testing.T) {
 	mock := mocktracer.Start()
 	defer mock.Stop()
 	for i := 0; i < 10000; i++ {
-		_, old, finishOld, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "http://example.test/a", nil))
+		// The 1-byte request target gets no label at owner start, so only the stale handle reaches the pause.
+		_, old, finishOld, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
 		paused, resume, done := make(chan struct{}), make(chan struct{}), make(chan bool, 1)
 		knobs.BeforePin = func() { close(paused); <-resume }
 		go func() {
@@ -496,7 +497,7 @@ func TestRequestSlotIndexHasNoDataRace(t *testing.T) {
 		}()
 		<-paused
 		finishOld()
-		_, next, finishNext, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "http://example.test/b", nil))
+		_, next, finishNext, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
 		close(resume)
 		if <-done {
 			t.Fatal("stale handle reached a new request")
@@ -628,7 +629,8 @@ func TestRegistryBounds(t *testing.T) {
 	}
 	mock := mocktracer.Start()
 	defer mock.Stop()
-	_, r, finish, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "http://example.test/a", nil))
+	// The 1-byte request targets get no label at owner start, so every record is for a value of this test.
+	_, r, finish, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
 	defer finish()
 	values := make([]string, 257)
 	for i := range values {
@@ -644,7 +646,7 @@ func TestRegistryBounds(t *testing.T) {
 		t.Fatal("overflow label got a source")
 	}
 	config.TruncationMaxValue = 250
-	_, arenaRequest, finishArena, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "http://example.test/arena", nil))
+	_, arenaRequest, finishArena, _ := httptrace.BeforeHandle(nil, httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
 	defer finishArena()
 	arenaValues := make([]string, 130)
 	name := strings.Repeat("n", 256)

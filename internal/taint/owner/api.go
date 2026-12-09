@@ -67,6 +67,33 @@ func AddSource(ctx context.Context, p unsafe.Pointer, n uintptr, kind heapranges
 	return t.addSource(requestOwner, p, n, kind, origin, name, value)
 }
 
+// LabelBody labels the n bytes that a request body Read wrote at p, for the request that registered receiver.
+func LabelBody(receiver, p unsafe.Pointer, n uintptr) {
+	if receiver == nil || p == nil || n == 0 || !heapranges.Enabled() {
+		return
+	}
+	t := globalTable.Load()
+	if t == nil || t.busy.Load() == 0 {
+		return
+	}
+	defer heapranges.Recover("request source: body")
+	t.labelBody(receiver, p, n)
+}
+
+// Relabel gives a more specific origin and a name to memory that has a coarse origin of the current request.
+// It never labels other memory.
+func Relabel(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
+	if p == nil || n < 2 || n > 64*1024 || !heapranges.Enabled() {
+		return
+	}
+	t := globalTable.Load()
+	if t == nil {
+		return
+	}
+	defer heapranges.Recover("request source: accessor")
+	t.relabel(fromContext(ctx), p, n, to, name)
+}
+
 // Attribute returns source information for the current request.
 func Attribute(ctx context.Context, p unsafe.Pointer, n uintptr, buf []Segment) []Segment {
 	if !heapranges.Enabled() || p == nil || n == 0 {
