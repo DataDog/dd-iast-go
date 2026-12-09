@@ -17,6 +17,8 @@ type rangeBackend struct {
 	end            func(uint32, uint64) bool
 	attach         func(uint32, uint64) bool
 	set            func(unsafe.Pointer, uintptr, heapranges.Origin, heapranges.Kind) heapranges.SetResult
+	clear          func(unsafe.Pointer, uintptr)
+	mayHaveTaint   func(unsafe.Pointer, uintptr) bool
 	ranges         func(unsafe.Pointer, uintptr, []heapranges.Range) []heapranges.Range
 	goroutineOwner func() heapranges.Owner
 	setOwner       func(heapranges.Owner)
@@ -28,6 +30,8 @@ var productionBackend = rangeBackend{
 	end:            heapranges.EndOwner,
 	attach:         heapranges.AttachSnapshotArea,
 	set:            heapranges.SetLabel,
+	clear:          heapranges.Clear,
+	mayHaveTaint:   heapranges.MayHaveTaint,
 	ranges:         heapranges.Ranges,
 	goroutineOwner: heapranges.GoroutineOwner,
 	setOwner:       heapranges.SetGoroutineOwner,
