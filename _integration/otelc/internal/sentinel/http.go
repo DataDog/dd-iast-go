@@ -6,6 +6,7 @@
 package sentinel
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -17,9 +18,11 @@ import (
 
 	"github.com/DataDog/dd-iast-go/internal/config"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
+	"github.com/DataDog/dd-iast-go/internal/spans"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner"
 	httptrace "github.com/DataDog/dd-trace-go/contrib/net/http/v2"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
+	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 )
 
 type sentinelRequest struct {
@@ -103,5 +106,103 @@ func http2BodyRead() error {
 			return fmt.Errorf("the request used %s", r.Proto)
 		}
 		return bodyReadLabelled(r)
+	})
+}
+
+func httpBodyRead() error {
+	request := sentinelRequest{method: http.MethodPost, target: "/", contentType: "text/plain", body: "sentinel-http1-body"}
+	return request.serve(func(r *http.Request) error {
+		if r.ProtoMajor != 1 {
+			return fmt.Errorf("the request used %s", r.Proto)
+		}
+		return bodyReadLabelled(r)
+	})
+}
+
+func stringLabelled(r *http.Request, value string, origin constants.Origin, name string) error {
+	if value == "" {
+		return errors.New("no value")
+	}
+	return labelled(r, unsafe.Pointer(unsafe.StringData(value)), len(value), origin, name) //nolint:gosec // The string stays live through the call.
+}
+
+// httpRequestAccessors checks the hook of each accessor of query and form values, cookies and path wildcards.
+func httpRequestAccessors() error {
+	request := sentinelRequest{
+		method: http.MethodPost, target: "/users/sentinel-path?id=sentinel-query&name=sentinel-form",
+		contentType: "application/x-www-form-urlencoded", body: "field=sentinel-field",
+		headers: map[string]string{"Cookie": "sid=sentinel-sid; all=sentinel-all; named=sentinel-named"},
+	}
+	return request.serve(func(r *http.Request) error {
+		var failures []error
+		check := func(accessor, value string, origin constants.Origin, name string) {
+			if err := stringLabelled(r, value, origin, name); err != nil {
+				failures = append(failures, fmt.Errorf("%s: %w", accessor, err))
+			}
+		}
+		check("url.Values.Get", r.URL.Query().Get("id"), constants.OriginHttpRequestParameter, "id")
+		check("Request.FormValue", r.FormValue("name"), constants.OriginHttpRequestParameter, "name")
+		check("Request.PostFormValue", r.PostFormValue("field"), constants.OriginHttpRequestParameter, "field")
+		if cookie, err := r.Cookie("sid"); err == nil {
+			check("Request.Cookie", cookie.Value, constants.OriginHttpRequestCookieValue, "sid")
+		} else {
+			failures = append(failures, fmt.Errorf("Request.Cookie: %w", err))
+		}
+		// Cookies gives every cookie its origin: it runs after the accessors that return one cookie.
+		for _, cookie := range r.CookiesNamed("named") {
+			check("Request.CookiesNamed", cookie.Value, constants.OriginHttpRequestCookieValue, "named")
+		}
+		for _, cookie := range r.Cookies() {
+			if cookie.Name == "all" {
+				check("Request.Cookies", cookie.Value, constants.OriginHttpRequestCookieValue, "all")
+			}
+		}
+		check("Request.PathValue", r.PathValue("id"), constants.OriginHttpRequestPathParameter, "id")
+		return errors.Join(failures...)
+	})
+}
+
+// ioReadAllChunks reads a body that io.ReadAll returns in a result of several chunks.
+func ioReadAllChunks() error {
+	request := sentinelRequest{method: http.MethodPost, target: "/", contentType: "text/plain", body: strings.Repeat("sentinel-chunk-", 200)}
+	return request.serve(func(r *http.Request) error {
+		body, err := io.ReadAll(r.Body)
+		if err != nil || len(body) != len(request.body) {
+			return fmt.Errorf("read %d bytes: %w", len(body), err)
+		}
+		return labelled(r, unsafe.Pointer(&body[0]), len(body), constants.OriginHttpRequestBody, "") //nolint:gosec // The body stays live through the call.
+	})
+}
+
+// httpRequestSQLFinding sends a query parameter of a request to a SQL sink with no other taint call.
+func httpRequestSQLFinding() error {
+	db, err := sql.Open("iast-init-test", "")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = db.Close() }()
+	request := sentinelRequest{method: http.MethodGet, target: "/?id=sentinel-injected"}
+	return request.serve(func(r *http.Request) error {
+		_, _ = db.ExecContext(r.Context(), "SELECT * FROM t WHERE c = '"+r.URL.Query().Get("id")+"'") //nolint:gosec // Deliberately exercise SQL injection detection.
+		span, ok := tracer.SpanFromContext(r.Context())
+		if !ok {
+			return errors.New("the request has no span")
+		}
+		ann := spans.AnnotationFor(span)
+		ann.RLock()
+		defer ann.RUnlock()
+		finding := false
+		for _, vulnerability := range ann.Vulnerabilities {
+			finding = finding || vulnerability.Type == constants.VulnerabilityTypeSqlInjection
+		}
+		if !finding {
+			return errors.New("no SQL injection finding")
+		}
+		for _, source := range ann.Sources {
+			if source.Origin == constants.OriginHttpRequestParameter && source.Name == "id" {
+				return nil
+			}
+		}
+		return fmt.Errorf("the finding does not name the query parameter: %+v", ann.Sources)
 	})
 }
