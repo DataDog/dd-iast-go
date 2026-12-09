@@ -121,3 +121,19 @@ func (s *slot) source(index uint8) (model.Source, bool) {
 	}
 	return result, true
 }
+
+func init() { knobs.Usage = usage }
+
+func usage() (records, arena int) {
+	t := globalTable.Load()
+	if t == nil {
+		return 0, 0
+	}
+	for i := range t.slots {
+		s := &t.slots[i]
+		s.mu.Lock()
+		records, arena = max(records, int(s.recordCount)), max(arena, int(s.arenaUsed))
+		s.mu.Unlock()
+	}
+	return records, arena
+}
