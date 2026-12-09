@@ -21,6 +21,7 @@ const (
 
 var (
 	slabWorkerClaimed   atomic.Bool
+	activeWorker        atomic.Pointer[slabWorker]
 	initialWorkerQueues atomic.Uint32
 	initialWorkerMapped atomic.Uint64
 )
@@ -37,7 +38,11 @@ func newSlabWorker(limit uint64) (*slabWorker, bool) {
 	if limit < slabSize || runtimePublishSlab == nil || runtimeReadySlabs == nil || runtimeTakeRefill == nil || runtimeAllocateUnits == nil || runtimeSetQueue == nil || !slabWorkerClaimed.CompareAndSwap(false, true) {
 		return nil, false
 	}
-	return initializeSlabWorker(limit, newSlabAllocator(limit))
+	worker, ok := initializeSlabWorker(limit, newSlabAllocator(limit))
+	if ok {
+		activeWorker.Store(worker)
+	}
+	return worker, ok
 }
 
 func initializeSlabWorker(limit uint64, allocator *slabAllocator) (*slabWorker, bool) {
