@@ -53,6 +53,17 @@ func ddiastHookOwner() uint64 {
 func ddiastKnobGetHookOwner() uint64   { return ddiastTestOwner.Load() }
 func ddiastKnobChangeRuneLength() bool { return ddiastTestRuneLength.Load() != 0 }
 
+func ddiastKnobTripRuneGate(stage uint32) {
+	if ddiastTestRuneGate.Load() == stage {
+		ddiastHeapGate.CompareAndSwap(1, 3)
+	}
+}
+
+//go:linkname ddiastTestSetRuneGate github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSetRuneGate
+func ddiastTestSetRuneGate(stage uint32) {
+	ddiastSetTestKnob(&ddiastTestRuneGate, ddiastKnobRuneGate, stage)
+}
+
 //go:linkname ddiastTestSetRuneLength github.com/DataDog/dd-iast-go/internal/taint/heapranges.testSetRuneLength
 func ddiastTestSetRuneLength(enabled bool) {
 	var value uint32
@@ -372,6 +383,13 @@ func ddiastMapRunes(dst ddheapunsafe.Pointer, dstLen uintptr, src ddheapunsafe.P
 	if dstLen == 0 || dstLen > uintptr(^uint32(0)) || srcLen > uintptr(^uint32(0)) {
 		return
 	}
+	knobs := ddiastTestKnobs.Load()
+	if knobs&ddiastKnobRuneGate != 0 {
+		ddiastKnobTripRuneGate(1)
+	}
+	if ddiastHeapGate.Load() != 1 {
+		return
+	}
 	span, offset, index := ddiastClassify(dst, dstLen)
 	if span == nil {
 		return
@@ -381,7 +399,6 @@ func ddiastMapRunes(dst ddheapunsafe.Pointer, dstLen uintptr, src ddheapunsafe.P
 	inputs[0] = ddiastMapInput{p: src, n: srcLen}
 	var sources [4]ddiastMapSource
 	mp, processor := ddiastEnter()
-	knobs := ddiastTestKnobs.Load()
 	if mp == nil {
 		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
 		return
@@ -389,6 +406,12 @@ func ddiastMapRunes(dst ddheapunsafe.Pointer, dstLen uintptr, src ddheapunsafe.P
 	ddiastMapInputs(inputs[:], &sources, (*ddiastMapWork)(noescape(ddheapunsafe.Pointer(&work.mapWork))))
 	ddiastLeave(mp, processor)
 	segments := ddiastRuneSegments(&work.segments, &sources[0], dstLen, srcLen, s, a, decode)
+	if knobs&ddiastKnobRuneGate != 0 {
+		ddiastKnobTripRuneGate(2)
+	}
+	if ddiastHeapGate.Load() != 1 {
+		return
+	}
 	mp, processor = ddiastEnter()
 	if mp == nil {
 		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
@@ -566,12 +589,14 @@ const (
 	ddiastKnobHookOwner
 	ddiastKnobRuneLength
 	ddiastKnobHookCounts
+	ddiastKnobRuneGate
 )
 
 var (
 	ddiastTestKnobs      ddheapatomic.Uint32
 	ddiastTestOwner      ddheapatomic.Uint64
 	ddiastTestRuneLength ddheapatomic.Uint32
+	ddiastTestRuneGate   ddheapatomic.Uint32
 	ddiastHookCounts     [8]ddheapatomic.Uint64
 	ddiastRangeLimit     ddheapatomic.Uint32
 	ddiastSnapshotsOff   ddheapatomic.Uint32
