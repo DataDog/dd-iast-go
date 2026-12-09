@@ -178,6 +178,7 @@ func TestKnobWordGuardsEveryKnob(t *testing.T) {
 		"payload":     "\nfunc ddiastBadPayload() { _ = ddiastRangeLimit.Load() }\n",
 		"owner":       "\nfunc ddiastBadOwner() { _ = ddiastTestOwner.Load() }\n",
 		"rune length": "\nfunc ddiastBadRuneLength() { _ = ddiastTestRuneLength.Load() }\n",
+		"rune gate":   "\nfunc ddiastBadRuneGate() { _ = ddiastTestRuneGate.Load() }\n",
 		"hook counts": "\nfunc ddiastBadCounts() { _ = ddiastHookCounts[0].Load() }\n",
 		"helper":      "\nfunc ddiastBadHelper() { ddiastKnobGetRangeLimit() }\n",
 	} {
