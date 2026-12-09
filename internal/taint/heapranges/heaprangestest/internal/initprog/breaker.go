@@ -51,7 +51,8 @@ func exerciseBreaker(mode string) string {
 		if knobs.CloneSpanTable == nil || knobs.PoisonEntry == nil {
 			return "invariant hooks unavailable"
 		}
-		first, second := new([256]byte), new([2048]byte)
+		// The second object has a size class that no self-test labels at start, so its span has no table yet.
+		first, second := new([256]byte), new([4096]byte)
 		if !heapranges.Set(addr(first), 256, 1, heapranges.Immutable) || !knobs.CloneSpanTable(addr(second), addr(first)) {
 			return "could not prepare mismatched span table"
 		}

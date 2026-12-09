@@ -21,22 +21,30 @@ type RangeLog struct {
 }
 
 var (
-	_                    [1616 - unsafe.Sizeof(RangeLog{})]byte
-	_                    [unsafe.Sizeof(RangeLog{}) - 1616]byte
-	_                    [1536 - unsafe.Offsetof(RangeLog{}.kinds)]byte
-	_                    [unsafe.Offsetof(RangeLog{}.kinds) - 1536]byte
-	_                    [1600 - unsafe.Offsetof(RangeLog{}.count)]byte
-	_                    [unsafe.Offsetof(RangeLog{}.count) - 1600]byte
-	_                    [1608 - unsafe.Offsetof(RangeLog{}.full)]byte
-	_                    [unsafe.Offsetof(RangeLog{}.full) - 1608]byte
-	runtimeRecordRanges  func(unsafe.Pointer, unsafe.Pointer, uintptr, uint64, unsafe.Pointer)
-	runtimeApplyRanges   func(unsafe.Pointer, unsafe.Pointer, uintptr, Kind, Owner, unsafe.Pointer) bool
-	runtimeDroppedWrites func() uint64
+	_                      [1616 - unsafe.Sizeof(RangeLog{})]byte
+	_                      [unsafe.Sizeof(RangeLog{}) - 1616]byte
+	_                      [1536 - unsafe.Offsetof(RangeLog{}.kinds)]byte
+	_                      [unsafe.Offsetof(RangeLog{}.kinds) - 1536]byte
+	_                      [1600 - unsafe.Offsetof(RangeLog{}.count)]byte
+	_                      [unsafe.Offsetof(RangeLog{}.count) - 1600]byte
+	_                      [1608 - unsafe.Offsetof(RangeLog{}.full)]byte
+	_                      [unsafe.Offsetof(RangeLog{}.full) - 1608]byte
+	runtimeRecordRanges    func(unsafe.Pointer, unsafe.Pointer, uintptr, uint64, unsafe.Pointer)
+	runtimeApplyRanges     func(unsafe.Pointer, unsafe.Pointer, uintptr, Kind, Owner, unsafe.Pointer) bool
+	runtimeDroppedWrites   func() uint64
+	runtimeSetReadAllReady func(bool)
 )
 
 // Reset empties the log.
 func (log *RangeLog) Reset() {
 	log.count, log.full = 0, 0
+}
+
+// Stop makes the log record nothing more: the output bytes from offset at have unknown ranges.
+func (log *RangeLog) Stop(at uint64) {
+	if log.full == 0 {
+		log.full = min(at, 1<<32-1) + 1
+	}
 }
 
 // Record adds the ranges of the n bytes at p as the output bytes that start at offset at.
@@ -70,4 +78,12 @@ func DroppedWrites() uint64 {
 		return 0
 	}
 	return runtimeDroppedWrites()
+}
+
+// SetReadAllReady turns the woven io.ReadAll hook on or off. The hook reads this flag in the runtime, where it
+// is valid before any package is initialized.
+func SetReadAllReady(ready bool) {
+	if runtimeSetReadAllReady != nil {
+		runtimeSetReadAllReady(ready)
+	}
 }
