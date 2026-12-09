@@ -17,6 +17,12 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
 
+// noescape hides a pointer from escape analysis, for callees that only read or copy the memory during the call.
+//
+//go:linkname noescape runtime.noescape
+//go:noescape
+func noescape(unsafe.Pointer) unsafe.Pointer
+
 func fromContext(ctx context.Context) heapranges.Owner {
 	if ctx != nil {
 		if h, ok := ctx.Value(contextKey{}).(requestHandle); ok {
@@ -77,7 +83,7 @@ func LabelBody(receiver, p unsafe.Pointer, n uintptr) {
 		return
 	}
 	defer heapranges.Recover("request source: body")
-	t.labelBody(receiver, p, n)
+	t.labelBody(receiver, noescape(p), n)
 }
 
 // Relabel gives a more specific origin and a name to memory that has a coarse origin of the current request.
@@ -91,7 +97,7 @@ func Relabel(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Orig
 		return
 	}
 	defer heapranges.Recover("request source: accessor")
-	t.relabel(fromContext(ctx), p, n, to, name)
+	t.relabel(fromContext(ctx), noescape(p), n, to, name)
 }
 
 // Attribute returns source information for the current request.

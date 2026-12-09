@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -86,6 +87,23 @@ var (
 	}
 )
 
+// sourcePackages are the rules that taint net/http request data and keep taint through io.ReadAll. They are
+// core rules: every setup matches them. The HTTP/2 body receiver is in net/http until go1.26, then in its own
+// package, so only the rule of the current Go minor matches.
+func sourcePackages() []sinkPackage {
+	http := sinkPackage{"net/http", "otelc_decl_http.go", "http_declarations", []string{"http1_body_read", "request_form_value", "request_post_form_value", "request_cookie", "request_cookies", "request_cookies_named", "request_path_value"}}
+	packages := []sinkPackage{
+		{"net/url", "otelc_decl_url.go", "url_declarations", []string{"url_values_get"}},
+		{"io", "otelc_decl_io.go", "io_declarations", []string{"io_read_all"}},
+	}
+	if version := runtime.Version(); version == "go1.26" || strings.HasPrefix(version, "go1.26.") {
+		http.rules = append(http.rules, "http2_bundled_body_read")
+	} else {
+		packages = append(packages, sinkPackage{"net/http/internal/http2", "otelc_decl_http2.go", "http2_declarations", []string{"http2_body_read"}})
+	}
+	return append(packages, http)
+}
+
 func (c Config) packages() (hash, cipher []sinkPackage) {
 	if c.Cipher {
 		return hashPackages, cipherPackages
@@ -106,6 +124,7 @@ func sinkCount(packages []sinkPackage) uint64 {
 func Run(t *testing.T, cfg Config) {
 	t.Run("BuildTool", checkBuildTool)
 	t.Run("InstrumentedSinks", func(t *testing.T) { checkInstrumentedSinks(t, cfg) })
+	t.Run("InstrumentedSources", checkInstrumentedSources)
 	t.Run("MatchedRules", func(t *testing.T) { checkMatchedRules(t, cfg) })
 
 	t.Run("WeakHash", checkWeakHash)
@@ -160,6 +179,23 @@ func checkInstrumentedSinks(t *testing.T, cfg Config) {
 	for i := range telemetry.InstrumentedSink {
 		vulnerabilityType := constants.VulnerabilityType(i)
 		assert.Equal(t, expected[vulnerabilityType], telemetry.InstrumentedSink[i].Load(), "sink count for %s", vulnerabilityType)
+	}
+}
+
+// checkInstrumentedSources checks the number of instrumented sources that was recorded at build time. It is the
+// same for both tools and for both Go minors: the body count is the HTTP/1 receiver and the HTTP/2 receiver.
+func checkInstrumentedSources(t *testing.T) {
+	requireInstrumented(t)
+
+	expected := map[constants.Origin]uint64{
+		constants.OriginHttpRequestBody:          2,
+		constants.OriginHttpRequestParameter:     3,
+		constants.OriginHttpRequestCookieValue:   3,
+		constants.OriginHttpRequestPathParameter: 1,
+	}
+	for i := range telemetry.InstrumentedSource {
+		origin := constants.Origin(i)
+		assert.Equal(t, expected[origin], telemetry.InstrumentedSource[i].Load(), "source count for %s", origin)
 	}
 }
 
@@ -250,6 +286,7 @@ func checkMatchedRules(t *testing.T, cfg Config) {
 	if cfg.Cipher {
 		packages = append(packages, injectionPackages...)
 	}
+	packages = append(packages, sourcePackages()...)
 	for _, pkg := range packages {
 		expected = append(expected, "add_file:"+pkg.module+":"+pkg.declarations+"="+pkg.file)
 		for _, rule := range pkg.rules {
@@ -293,7 +330,7 @@ func checkMatchedRules(t *testing.T, cfg Config) {
 		"github.com/DataDog/dd-iast-go/internal/build":     true,
 		"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer": true,
 	}
-	for _, pkg := range append(append(append([]sinkPackage(nil), hashPackages...), cipherPackages...), injectionPackages...) {
+	for _, pkg := range append(append(append(append([]sinkPackage(nil), hashPackages...), cipherPackages...), injectionPackages...), sourcePackages()...) {
 		ours[pkg.module] = true
 	}
 	for _, other := range remaining {
