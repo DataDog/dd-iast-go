@@ -1,1 +1,2 @@
 internal/taint/heapranges/orchestrion.yml linguist-generated=true
+internal/taint/sources/testdata/*.golden linguist-generated=true
