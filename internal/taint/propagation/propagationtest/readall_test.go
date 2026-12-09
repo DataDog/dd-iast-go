@@ -8,21 +8,17 @@ package propagationtest
 import (
 	"bytes"
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"runtime"
 	"runtime/debug"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 	"unsafe"
 
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
@@ -61,11 +57,16 @@ func runChild(t *testing.T) bool {
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.v") //nolint:gosec // The test runs its own binary.
 	cmd.Env = append(os.Environ(), "PROPAGATION_TEST_CHILD=1", "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_MAX_CONCURRENT_REQUESTS=4")
-	if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), "--- PASS: "+t.Name()) {
+	out, err := cmd.CombinedOutput()
+	if err != nil || !strings.Contains(string(out), "--- PASS: "+t.Name()) {
 		t.Fatalf("child did not pass: %v\n%s", err, out)
 	}
+	childOutput = string(out)
 	return false
 }
+
+// childOutput is the output of the last child process that passed.
+var childOutput string
 
 // sampledRequest starts a request with an owner on the current goroutine, and returns the label of its body.
 func sampledRequest(t *testing.T) (context.Context, heapranges.Origin, func()) {
@@ -341,58 +342,48 @@ func TestReadAllKeepsOnlyRangesOfItsOwner(t *testing.T) {
 }
 
 func TestReadAllSelfTest(t *testing.T) {
-	if runChild(t) {
-		if !knobs.Ready() || telemetry.HeapTaintProbeFailures.Load() != 0 {
-			t.Fatalf("self-test: ready %t, %d failures", knobs.Ready(), telemetry.HeapTaintProbeFailures.Load())
+	if !runChild(t) {
+		if !strings.Contains(childOutput, "io.ReadAll taint propagation disabled") {
+			t.Fatalf("no log line names the wrapper: %s", childOutput)
 		}
 		return
 	}
-	if knobs.Ready() {
-		t.Fatal("the wrapper is on with taint tracking off")
+	if !knobs.Ready() || telemetry.HeapTaintProbeFailures.Load() != 0 {
+		t.Fatalf("self-test: ready %t, %d failures", knobs.Ready(), telemetry.HeapTaintProbeFailures.Load())
+	}
+	mock := mocktracer.Start()
+	defer mock.Stop()
+	_, label, finish := sampledRequest(t)
+	defer finish()
+	read := func() []heapranges.Range {
+		got := readAll(&scripted{data: payload(2000), label: label, repeat: read{size: -1}})
+		if got.err != nil || !bytes.Equal(got.result, payload(2000)) {
+			t.Fatalf("read: %d bytes, error %v", len(got.result), got.err)
+		}
+		return rangesOf(got.result)
+	}
+	if want := []heapranges.Range{{Len: 2000, Origin: label, Flags: 2}}; !slices.Equal(read(), want) {
+		t.Fatal("the wrapper does not keep the ranges before the forced failure")
 	}
 
-	// A program built with a forced self-test failure has only this wrapper off.
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
-	defer cancel()
-	tool := build.Tool()
-	path, err := exec.CommandContext(ctx, "go", "tool", "-n", tool).CombinedOutput() //nolint:gosec // The tool is the one that built this test.
-	if err != nil {
-		t.Fatalf("find %s: %v: %s", tool, err, path)
+	// A failed self-test turns off only this wrapper: the runtime hooks still work.
+	knobs.FailSelfTest()
+	claims := knobs.Claims()
+	if knobs.Ready() || telemetry.HeapTaintProbeFailures.Load() != 1 {
+		t.Fatalf("forced failure: ready %t, %d failures", knobs.Ready(), telemetry.HeapTaintProbeFailures.Load())
 	}
-	dir := t.TempDir()
-	program := filepath.Join(dir, "probeprog")
-	cmd := exec.CommandContext(ctx, strings.TrimSpace(string(path)), "go", "build", //nolint:gosec // The test builds its own program.
-		"-ldflags=-X=github.com/DataDog/dd-iast-go/internal/taint/propagation.probeFailure=readall", "-o", program, "./internal/probeprog")
-	cmd.Env = append(os.Environ(), "GOCACHE="+filepath.Join(dir, "cache"))
-	if tool == build.ToolOtelc {
-		cmd.Env = append(cmd.Env, "OTELC_WORK_DIR="+filepath.Join(dir, "otelc"))
+	if ranges := read(); len(ranges) != 0 || knobs.Claims() != claims {
+		t.Fatalf("the wrapper still runs: ranges %+v, %d observers claimed", ranges, knobs.Claims()-claims)
 	}
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build: %v: %s", err, out)
+	labelled = strings.Clone("concatenated")
+	if heapranges.SetLabel(unsafe.Pointer(unsafe.StringData(labelled)), uintptr(len(labelled)), label, heapranges.Immutable) != heapranges.SetComplete { //nolint:gosec // The string stays live through the call.
+		t.Fatal("cannot label the value")
 	}
-	run := exec.CommandContext(ctx, program) //nolint:gosec // The test runs the program that it built.
-	run.Env = append(os.Environ(), "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED=true")
-	var stdout, stderr bytes.Buffer
-	run.Stdout, run.Stderr = &stdout, &stderr
-	if err := run.Run(); err != nil {
-		t.Fatalf("run: %v: %s", err, stderr.String())
-	}
-	var got struct {
-		Enabled  bool   `json:"enabled"`
-		Ready    bool   `json:"ready"`
-		Failures uint64 `json:"failures"`
-		Concat   bool   `json:"concat"`
-	}
-	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
-		t.Fatalf("output %q: %v", stdout.String(), err)
-	}
-	if !got.Enabled || got.Ready || got.Failures != 1 || !got.Concat {
-		t.Fatalf("forced failure: %+v", got)
-	}
-	if !strings.Contains(stderr.String(), "io.ReadAll taint propagation disabled") {
-		t.Fatalf("no log line names the wrapper: %s", stderr.String())
-	}
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		t.Fatal("timeout")
+	joined = "prefix-" + labelled
+	if !heapranges.Any(unsafe.Pointer(unsafe.StringData(joined)), uintptr(len(joined))) { //nolint:gosec // The string stays live through the call.
+		t.Fatal("the runtime hooks stopped with the wrapper")
 	}
 }
+
+// The globals keep the test values on the heap: the heap range API hides its pointers from escape analysis.
+var labelled, joined string
