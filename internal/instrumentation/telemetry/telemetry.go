@@ -69,7 +69,7 @@ var (
 	// ExecutedSink is the number of instrumented sinks that have actually been executed since the last heartbeat.
 	ExecutedSink executedSink
 	// TaintDropped counts taint operations that were dropped by reason.
-	TaintDropped [10]atomic.Uint64
+	TaintDropped [11]atomic.Uint64
 	// TaintedRequests counts requests with an owner.
 	TaintedRequests atomic.Uint64
 	// ServerWrapperMissing counts missing server wrapper trips.
@@ -87,13 +87,15 @@ const (
 	TaintSetRefused
 	TaintSetPartial
 	SnapshotUnavailable
+	// TaintBudget counts the labels that the runtime dropped because it had no free range record.
+	TaintBudget
 )
 
 // TaintDropReasons gives the telemetry tag for each taint drop counter.
 var TaintDropReasons = [...]string{
 	"owner_table_full", "owner_start_refused", "finished_during_start",
 	"no_owner_found", "busy", "stale_handle", "registry_full",
-	"set_refused", "partial_label", "no_snapshot_area",
+	"set_refused", "partial_label", "no_snapshot_area", "budget",
 }
 
 var heapTaintMemory atomic.Pointer[func(func(name, tag string, bytes uint64))]
