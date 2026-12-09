@@ -663,6 +663,24 @@ func ddiastTakeGoroutineToken(token uint8) bool {
 //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
 func ddiastHeapRangesNeedRuntime() {}
 
+var ddiastReadAllReady ddheapatomic.Uint32
+
+// ddiastReadAllIsReady is the guard of the woven io.ReadAll. The flag is in the runtime because an import
+// of an atomic package cannot be added to io.
+//
+//go:linkname ddiastReadAllIsReady
+//go:nosplit
+func ddiastReadAllIsReady() bool { return ddiastReadAllReady.Load() != 0 }
+
+//go:linkname ddiastSetReadAllReady github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetReadAllReady
+func ddiastSetReadAllReady(ready bool) {
+	if ready {
+		ddiastReadAllReady.Store(1)
+	} else {
+		ddiastReadAllReady.Store(0)
+	}
+}
+
 //go:linkname ddiastHeapRangesGate github.com/DataDog/dd-iast-go/internal/taint/heapranges.runtimeGate
 func ddiastHeapRangesGate() uint32 {
 	return ddiastHeapGate.Load()

@@ -95,7 +95,9 @@ func sinkRequest(t *testing.T, call func(context.Context, string)) []model.Vulne
 		findings = append(findings, ann.Vulnerabilities...)
 		ann.RUnlock()
 	}), "test", "test")
-	wrapped.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "http://example.test/", nil))
+	// The 1-byte request target gets no label at owner start: the sink tests send a burst of requests at process
+	// start, before the taint memory worker maps more than its first slab.
+	wrapped.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
 	return findings
 }
 
