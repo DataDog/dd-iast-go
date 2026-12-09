@@ -69,6 +69,11 @@ func (t *table) addSource(owner heapranges.Owner, p unsafe.Pointer, n uintptr, k
 		return false
 	}
 	defer s.mu.Unlock() // +checklocksignore — TryLock is not modeled by checklocks.
+	return t.addSourceLocked(s, owner, p, n, kind, origin, name, value)
+}
+
+// addSourceLocked makes a record and labels the memory, for a caller that pinned the owner and holds the slot lock.
+func (t *table) addSourceLocked(s *slot, owner heapranges.Owner, p unsafe.Pointer, n uintptr, kind heapranges.Kind, origin constants.Origin, name string, value string) bool {
 	name = namePrefix(name)
 	value, truncated := valuePrefix(value, config.TruncationMaxValue)
 	needed := len(name) + len(value)
@@ -95,14 +100,21 @@ func (t *table) addSource(owner heapranges.Owner, p unsafe.Pointer, n uintptr, k
 	s.records[index] = sourceRecord{origin: origin, nameStart: start, nameEnd: nameEnd, valueStart: nameEnd, valueEnd: valueEnd, truncated: truncated}
 	s.recordCount++
 	s.arenaUsed = valueEnd
+	telemetry.ExecutedSource.Add(origin)
 	return result == heapranges.SetComplete
 }
 
+// source runs with the slot lock, which its callers take with TryLock.
+//
+// +checklocksignore
 func (s *slot) source(index uint8) (model.Source, bool) {
 	if uint16(index) >= s.recordCount {
 		return model.Source{}, false
 	}
 	r := s.records[index]
+	if uint16(index)+1 == s.bodyRecord {
+		return s.bodySource(r), true
+	}
 	result := model.Source{Origin: r.origin, Name: string(s.arena[r.nameStart:r.nameEnd]), Value: string(s.arena[r.valueStart:r.valueEnd])}
 	if r.truncated {
 		result.Truncated = model.TruncatedSideRight

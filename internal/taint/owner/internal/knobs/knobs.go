@@ -18,4 +18,6 @@ var (
 	BeforePin             func()
 	HiddenWrapper         func() uint32
 	NoSnapshot            func() bool
+	BrokenBodyLayout      func() bool
+	BodyLabelStep         func()
 )

@@ -6,6 +6,7 @@
 package owner
 
 import (
+	"io"
 	"reflect"
 	"sync"
 	"sync/atomic"
@@ -88,4 +89,74 @@ func checkMissingWrapper(span *tracer.Span) {
 		telemetry.ServerWrapperMissing.Add(1)
 		heapranges.Trip("missing server wrapper: " + name)
 	}
+}
+
+// continueLayout is 0 before the first check, 1 plus the offset of the wrapped body when the layout is
+// the expected one, or badContinueLayout.
+var continueLayout atomic.Uintptr
+
+const badContinueLayout = ^uintptr(0)
+
+func findContinueLayout(t reflect.Type) (uintptr, bool) {
+	if t.Kind() != reflect.Struct {
+		return 0, false
+	}
+	field, ok := t.FieldByName("readCloser")
+	if !ok || len(field.Index) != 1 || field.Type != reflect.TypeFor[io.ReadCloser]() {
+		return 0, false
+	}
+	return field.Offset, true
+}
+
+// hookedBody returns the body object when its Read has a body hook.
+func hookedBody(body io.ReadCloser) (unsafe.Pointer, reflect.Type) {
+	if body == nil {
+		return nil, nil
+	}
+	t := reflect.TypeOf(body)
+	if t.Kind() != reflect.Pointer {
+		return nil, nil
+	}
+	elem := t.Elem()
+	switch elem.PkgPath() {
+	case "net/http":
+		if name := elem.Name(); name != "body" && name != "http2requestBody" && name != "expectContinueReader" {
+			return nil, nil
+		}
+	case "net/http/internal/http2":
+		if elem.Name() != "requestBody" {
+			return nil, nil
+		}
+	default:
+		return nil, nil
+	}
+	return reflect.ValueOf(body).UnsafePointer(), elem
+}
+
+// bodyReceiver returns the object that the body Read hook sees as its receiver for this request body, or nil.
+// It returns only heap objects of the hooked types: a weak pointer cannot refer to other memory.
+func bodyReceiver(body io.ReadCloser) unsafe.Pointer {
+	p, elem := hookedBody(body)
+	if p == nil || elem.Name() != "expectContinueReader" {
+		return p
+	}
+	layout := continueLayout.Load()
+	if layout == 0 {
+		layout = badContinueLayout
+		broken := knobs.BrokenBodyLayout != nil && knobs.BrokenBodyLayout()
+		if offset, ok := findContinueLayout(elem); ok && !broken {
+			layout = offset + 1
+		}
+		if continueLayout.CompareAndSwap(0, layout) && layout == badContinueLayout {
+			instrumentation.Instance.TelemetryLog().Warn("iast: request body taint disabled for Expect: 100-continue requests: net/http layout changed")
+		}
+	}
+	if layout == badContinueLayout {
+		return nil
+	}
+	inner, innerType := hookedBody(*(*io.ReadCloser)(unsafe.Add(p, layout-1)))
+	if inner == nil || innerType.Name() == "expectContinueReader" {
+		return nil
+	}
+	return inner
 }
