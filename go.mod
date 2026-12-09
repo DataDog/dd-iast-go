@@ -16,7 +16,7 @@ require (
 	github.com/puzpuzpuz/xsync/v4 v4.5.1
 	github.com/stretchr/testify v1.12.1
 	github.com/tinylib/msgp v1.6.5
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 )
 
 require (
