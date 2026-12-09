@@ -87,6 +87,10 @@ two tools:
 - `RequestProcessingParallel` reports aggregate throughput under controlled
   contention. Its `ns/op` should not be interpreted as individual request
   latency.
+- `RuntimeLowerings` measures the string and slice operations that the woven
+  runtime hooks intercept (concatenation, byte and rune conversions, slice
+  growth). The runner leaves taint tracking off, so it measures the hooks with
+  the gate off.
 
 Each workload reports `ns/op`, `B/op`, and `allocs/op`. The runner uses
 `benchstat` to compare distributions. Prefer its confidence intervals over a

@@ -60,7 +60,8 @@ func bytePointer(s []byte) unsafe.Pointer { return unsafe.Pointer(unsafe.SliceDa
 func runePointer(s []rune) unsafe.Pointer { return unsafe.Pointer(unsafe.SliceData(s)) }  //nolint:gosec // The caller keeps the slice alive.
 
 func checkRuneRanges(originA, originB heapranges.Origin) {
-	if knobs.SetRuneLength == nil || knobs.PoisonEntry == nil || !heapranges.StartOwner(4, 6) {
+	if knobs.SetRuneLength == nil || knobs.SetRuneGate == nil || knobs.Gate == nil || knobs.SetGate == nil ||
+		knobs.ReadEntry == nil || knobs.PoisonEntry == nil || !heapranges.StartOwner(4, 6) {
 		os.Exit(14)
 	}
 	defer heapranges.EndOwner(4, 6)
@@ -92,6 +93,25 @@ func checkRuneRanges(originA, originB heapranges.Origin) {
 	}
 	runesToString(sourceRunes[:4])
 	expectRanges("runes string", dataPointer(stringResult), uintptr(len(stringResult)), heapranges.Range{Off: 1, Len: 3, Origin: originA}, heapranges.Range{Off: 4, Len: 4, Origin: originB})
+	// Ranges reports nothing while the gate is tripped, so read the stored entry.
+	for stage := uint32(1); stage <= 2; stage++ {
+		knobs.SetRuneGate(stage)
+		stringToRunes(text)
+		tripped := knobs.Gate() == 3
+		knobs.SetGate(1)
+		if !tripped || knobs.ReadEntry(runePointer(runesResult)) != 0 {
+			fmt.Fprintf(os.Stderr, "string runes wrote ranges after the gate tripped at stage %d (tripped=%t)\n", stage, tripped)
+			os.Exit(25)
+		}
+		runesToString(sourceRunes[:4])
+		tripped = knobs.Gate() == 3
+		knobs.SetGate(1)
+		if !tripped || knobs.ReadEntry(dataPointer(stringResult)) != 0 {
+			fmt.Fprintf(os.Stderr, "runes string wrote ranges after the gate tripped at stage %d (tripped=%t)\n", stage, tripped)
+			os.Exit(26)
+		}
+	}
+	knobs.SetRuneGate(0)
 	knobs.SetRuneLength(true)
 	runesToString(sourceRunes[:4])
 	knobs.SetRuneLength(false)

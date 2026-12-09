@@ -15,6 +15,7 @@ var (
 	StackConcat     func() bool
 	CleanStackGrow  func() bool
 	SetRuneLength   func(bool)
+	SetRuneGate     func(uint32)
 	UnsafeContext   func(string, []rune, uint32) bool
 	HookCounts      func(bool, uint32) uint64
 	HookReady       func(uint64) bool

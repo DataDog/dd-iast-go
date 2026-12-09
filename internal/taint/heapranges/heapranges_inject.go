@@ -27,6 +27,9 @@ func testUnsafeContext(string, []rune, uint32) bool
 //go:linkname testSetRuneLength
 func testSetRuneLength(bool)
 
+//go:linkname testSetRuneGate
+func testSetRuneGate(uint32)
+
 //go:linkname testCleanStackGrow
 func testCleanStackGrow() bool
 
@@ -417,6 +420,7 @@ var _ = func() bool {
 	ddheapknobs.StackConcat = testStackConcat
 	ddheapknobs.CleanStackGrow = testCleanStackGrow
 	ddheapknobs.SetRuneLength = testSetRuneLength
+	ddheapknobs.SetRuneGate = testSetRuneGate
 	ddheapknobs.UnsafeContext = testUnsafeContext
 	ddheapknobs.HookCounts = testHookCounts
 	ddheapknobs.HookReady = testHookReady
