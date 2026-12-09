@@ -502,6 +502,11 @@ var _ = func() bool {
 		_, ok := allocator.allocate()
 		return ok, allocator.mapped.Load()
 	}
+	ddheapknobs.PauseRefiller = func(paused bool) {
+		if worker := activeWorker.Load(); worker != nil {
+			worker.paused.Store(paused)
+		}
+	}
 	ddheapknobs.InitSlabWorker = func(limit uint64) (uint32, uint64, bool) {
 		worker, ok := newSlabWorker(limit)
 		if !ok {
