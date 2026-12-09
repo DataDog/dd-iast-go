@@ -136,6 +136,16 @@ type executedSource struct {
 	SqlRowValue                   atomic.Uint64
 }
 
+// Add counts one executed source of the given origin.
+func (e *executedSource) Add(origin constants.Origin) {
+	for candidate, counter := range e.Each {
+		if candidate == origin {
+			counter.Add(1)
+			return
+		}
+	}
+}
+
 func (e *executedSource) Each(yield func(org constants.Origin, count *atomic.Uint64) bool) {
 	if !yield(constants.OriginHttpRequestParameter, &e.HttpRequestParameter) {
 		return
