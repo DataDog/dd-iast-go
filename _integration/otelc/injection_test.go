@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/DataDog/dd-iast-go/_integration/otelc/internal/initsinks"
 	"github.com/DataDog/dd-iast-go/internal/build"
@@ -23,6 +24,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/spans"
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/taint"
 	httptrace "github.com/DataDog/dd-trace-go/contrib/net/http/v2"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
@@ -61,6 +63,11 @@ func sinkChild(t *testing.T) bool {
 		t.Skip("instrumentation required")
 	}
 	if os.Getenv("IAST_INJECTION_CHILD") == "1" {
+		// The sink tests send a burst of requests at process start. The taint memory worker maps more than its
+		// first slab at its first tick: without it, the burst can run out of taint memory.
+		for deadline := time.Now().Add(5 * time.Second); heapranges.Enabled() && heapranges.ReadMemoryStats().MappedBytes < 2<<20 && time.Now().Before(deadline); {
+			time.Sleep(time.Millisecond)
+		}
 		return true
 	}
 	cmd := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$") //nolint:gosec // The test runs its own binary.
@@ -95,9 +102,7 @@ func sinkRequest(t *testing.T, call func(context.Context, string)) []model.Vulne
 		findings = append(findings, ann.Vulnerabilities...)
 		ann.RUnlock()
 	}), "test", "test")
-	// The 1-byte request target gets no label at owner start: the sink tests send a burst of requests at process
-	// start, before the taint memory worker maps more than its first slab.
-	wrapped.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	wrapped.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "http://example.test/", nil))
 	return findings
 }
 
