@@ -1,0 +1,116 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+version: v1.3.0
+
+http_declarations:
+  target: net/http
+  do:
+    - add_file:
+        file: otelc_decl_http.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/nethttp
+
+http2_declarations:
+  target: net/http/internal/http2
+  do:
+    - add_file:
+        file: otelc_decl_http2.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/nethttp
+
+url_declarations:
+  target: net/url
+  do:
+    - add_file:
+        file: otelc_decl_url.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/nethttp
+
+http1_body_read:
+  target: net/http
+  where:
+    func: Read
+    recv: "*body"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(30) { __dd_iast_set_token(30); n, err = b.Read(p); __dd_iast_body_read(b, p, n); return }
+
+http2_bundled_body_read:
+  target: net/http
+  where:
+    func: Read
+    recv: "*http2requestBody"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(31) { __dd_iast_set_token(31); n, err = b.Read(p); __dd_iast_body_read(b, p, n); return }
+
+http2_body_read:
+  target: net/http/internal/http2
+  where:
+    func: Read
+    recv: "*requestBody"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(32) { __dd_iast_set_token(32); n, err = b.Read(p); __dd_iast_body_read(b, p, n); return }
+
+url_values_get:
+  target: net/url
+  where:
+    func: Get
+    recv: "Values"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(35) { __dd_iast_set_token(35); __dd_iast_value := v.Get(key); __dd_iast_query_value(__dd_iast_value, key); return __dd_iast_value }
+
+request_form_value:
+  target: net/http
+  where:
+    func: FormValue
+    recv: "*Request"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(36) { __dd_iast_set_token(36); __dd_iast_value := r.FormValue(key); __dd_iast_request_parameter(r.Context(), __dd_iast_value, key); return __dd_iast_value }
+
+request_post_form_value:
+  target: net/http
+  where:
+    func: PostFormValue
+    recv: "*Request"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(37) { __dd_iast_set_token(37); __dd_iast_value := r.PostFormValue(key); __dd_iast_request_parameter(r.Context(), __dd_iast_value, key); return __dd_iast_value }
+
+request_cookie:
+  target: net/http
+  where:
+    func: Cookie
+    recv: "*Request"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(38) { __dd_iast_set_token(38); __dd_iast_cookie, __dd_iast_err := r.Cookie(name); if __dd_iast_cookie != nil { __dd_iast_cookie_value(r.Context(), __dd_iast_cookie.Value, __dd_iast_cookie.Name) }; return __dd_iast_cookie, __dd_iast_err }
+
+request_cookies:
+  target: net/http
+  where:
+    func: Cookies
+    recv: "*Request"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(39) { __dd_iast_set_token(39); __dd_iast_cookies := r.Cookies(); for _, __dd_iast_cookie := range __dd_iast_cookies { __dd_iast_cookie_value(r.Context(), __dd_iast_cookie.Value, __dd_iast_cookie.Name) }; return __dd_iast_cookies }
+
+request_cookies_named:
+  target: net/http
+  where:
+    func: CookiesNamed
+    recv: "*Request"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(40) { __dd_iast_set_token(40); __dd_iast_cookies := r.CookiesNamed(name); for _, __dd_iast_cookie := range __dd_iast_cookies { __dd_iast_cookie_value(r.Context(), __dd_iast_cookie.Value, __dd_iast_cookie.Name) }; return __dd_iast_cookies }
+
+request_path_value:
+  target: net/http
+  where:
+    func: PathValue
+    recv: "*Request"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(41) { __dd_iast_set_token(41); __dd_iast_value := r.PathValue(name); __dd_iast_path_parameter(r.Context(), __dd_iast_value, name); return __dd_iast_value }

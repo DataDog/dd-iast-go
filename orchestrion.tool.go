@@ -16,6 +16,7 @@ import (
 	_ "github.com/DataDog/dd-iast-go/iast/crypto/hash"          // integration
 	_ "github.com/DataDog/dd-iast-go/iast/injection"            // integration
 	_ "github.com/DataDog/dd-iast-go/instrumentation/httptrace" // integration
+	_ "github.com/DataDog/dd-iast-go/instrumentation/nethttp"   // integration
 	_ "github.com/DataDog/dd-iast-go/internal/spans"            // integration
 	_ "github.com/DataDog/dd-iast-go/taint"                     // integration
 	_ "github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"        // integration
