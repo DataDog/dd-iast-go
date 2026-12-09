@@ -13,4 +13,7 @@ var witnesses = map[string]func() error{
 	"heap_sweep_reuse":    heapSweepReuse,
 	"sql_sink_report":     sqlSinkReport,
 	"command_sink_report": commandSinkReport,
+	// The HTTP/2 body receiver is in net/http until go1.26, then in net/http/internal/http2.
+	"http2_body_read_bundled":  http2BodyRead,
+	"http2_body_read_internal": http2BodyRead,
 }
