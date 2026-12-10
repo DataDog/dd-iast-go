@@ -86,6 +86,9 @@ jobs:
         with:
           version: v2.15.0
           working-directory: ${{ matrix.module }}
+          # "./..." does not select the packages below a testdata directory,
+          # so each of them is named here.
+          args: ${{ matrix.module == '_integration/otelc' && './... ./internal/testdata/suite' || '' }}
 
   test:
     runs-on: ubuntu-latest
@@ -155,10 +158,10 @@ jobs:
           # that the two tools are compared on the same code.
           - module: _integration/otelc
             tool: orchestrion
-            packages: . ./internal/...
+            packages: .
           - module: _integration/otelc
             tool: otelc
-            packages: . ./internal/...
+            packages: .
           # The setups import only a part of dd-iast-go. Only otelc supports
           # this (see _integration/otelc/doc.go).
           - module: _integration/otelc/setups/hashonly

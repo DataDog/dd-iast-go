@@ -89,7 +89,7 @@ in the codebase where it would be dead weight.
 
 ## Intentional Insecure APIs in Tests
 
-Tests, end-to-end suites (`_integration/otelc/internal/suite`), and
+Tests, end-to-end suites (`_integration/otelc/internal/testdata/suite`), and
 benchmarks (`benchmarks/overhead`) in this repository call known insecure
 or deprecated hash and crypto APIs (for example MD4, MD5, SHA-1, DES, RC4,
 and Blowfish) on purpose. They verify that IAST detects these APIs.
@@ -104,15 +104,22 @@ and Blowfish) on purpose. They verify that IAST detects these APIs.
   Do not change the code to remove the finding.
 - This exception applies only to code that exists to exercise IAST
   detection. Production code MUST NOT use insecure APIs.
+- Put code that is vulnerable on purpose only in a `_test.go` file, or in a
+  package below a `testdata` directory that only `_test.go` files and other
+  `testdata` packages import. In other locations, CodeQL opens an alert that
+  can block the merge. See
+  [Code that is vulnerable on purpose](CONTRIBUTING.md#code-that-is-vulnerable-on-purpose).
 
 ## Pre-Commit Validation
 
 Before committing any change:
 
 - run `gofmt` on every modified Go file;
-- run `golangci-lint run ./...` (version `v2.15.0`, the version in
-  `.github/workflows/ci.yml`) in each Go module, and fix every finding (see
-  `CONTRIBUTING.md` and the exception above);
+- run the `golangci-lint` commands of
+  [Testing](CONTRIBUTING.md#testing) in `CONTRIBUTING.md` (version `v2.15.0`,
+  the version in `.github/workflows/ci.yml`), and fix every finding (see the
+  exception above). Do not use only `golangci-lint run ./...`: `./...` does
+  not select the packages below a `testdata` directory;
 - run all applicable linters and checkers and fix every reported issue
   (the only exception is described in "Intentional Insecure APIs in
   Tests" above); and

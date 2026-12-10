@@ -8,7 +8,7 @@ package otelc_test
 import (
 	"testing"
 
-	"github.com/DataDog/dd-iast-go/_integration/otelc/internal/suite"
+	"github.com/DataDog/dd-iast-go/_integration/otelc/internal/testdata/suite"
 )
 
 // TestSuite runs the checks with the tool file of this module, which imports the

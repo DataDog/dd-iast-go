@@ -8,7 +8,7 @@ package setup_test
 import (
 	"testing"
 
-	"github.com/DataDog/dd-iast-go/_integration/otelc/internal/suite"
+	"github.com/DataDog/dd-iast-go/_integration/otelc/internal/testdata/suite"
 )
 
 func TestSuite(t *testing.T) {
