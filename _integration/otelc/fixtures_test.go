@@ -18,6 +18,7 @@ import (
 	"runtime"
 	"runtime/debug"
 	"runtime/pprof"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -67,9 +68,9 @@ func childMode(t *testing.T) string {
 }
 
 // startChild runs the test again in a child process of the test binary, and returns its output and its
-// result. The child has taint tracking on and analyzes every request, unless env changes it. A test can hold
-// 3 requests at the same time, which is more than the default limit. The child stops itself at its deadline;
-// the parent stops it a short time later if it is still there.
+// result. The child has taint tracking on and analyzes every request, unless env changes it: an entry "-NAME"
+// removes a variable. A test can hold 3 requests at the same time, which is more than the default limit. The
+// child stops itself at its deadline; the parent stops it a short time later if it is still there.
 func startChild(t *testing.T, mode string, env ...string) (string, error) {
 	t.Helper()
 	deadline := defaultChildDeadline
@@ -89,7 +90,14 @@ func startChild(t *testing.T, mode string, env ...string) (string, error) {
 	cmd.Env = append(os.Environ(), childModeEnv+"="+mode,
 		"DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_MAX_CONCURRENT_REQUESTS=4",
 		"DD_TRACE_STARTUP_LOGS=false", "DD_INSTRUMENTATION_TELEMETRY_ENABLED=false", "DD_REMOTE_CONFIGURATION_ENABLED=false")
-	cmd.Env = append(cmd.Env, env...)
+	for _, variable := range env {
+		// "-NAME" removes the variable, also when the parent process has it.
+		if name, remove := strings.CutPrefix(variable, "-"); remove {
+			cmd.Env = slices.DeleteFunc(cmd.Env, func(entry string) bool { return strings.HasPrefix(entry, name+"=") })
+			continue
+		}
+		cmd.Env = append(cmd.Env, variable)
+	}
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
@@ -105,7 +113,6 @@ func runChild(t *testing.T, mode string, env ...string) string {
 	return out
 }
 
-// raceDetector reports whether the test binary has the race detector.
 func raceDetector() bool {
 	info, _ := debug.ReadBuildInfo()
 	if info == nil {
@@ -172,15 +179,30 @@ func transports(t *testing.T, handler http.Handler) []transport {
 	return []transport{serve(t, traced, false), serve(t, traced, true)}
 }
 
-// request is a request of a test to a transport.
 type request struct {
 	method, target, contentType string
 	body                        io.Reader
 	headers                     map[string]string
 }
 
-// send sends the request, checks the protocol and the status, and returns the response body.
+// waitForTaintMemory waits until the runtime has free taint memory for one more request. Each analyzed request
+// takes 64 KiB for the copies of its writable bytes, and the runtime gets this memory back some time after
+// the request ends. A test sends its requests faster than that: without the wait, some requests of a long
+// test get no label, and the test result depends on the speed of the machine.
+func waitForTaintMemory() {
+	const needed = 256 << 10
+	for deadline := time.Now().Add(5 * time.Second); heapranges.Enabled() && time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+		stats := heapranges.ReadMemoryStats()
+		used := stats.Live.Records + stats.Live.Tables + stats.Live.Queues + stats.Live.Snapshots + stats.PendingBytes +
+			stats.Lost.Retirement + stats.Lost.Reclaim + stats.Lost.Table + stats.Lost.SlabTail
+		if stats.MappedBytes >= used+needed {
+			return
+		}
+	}
+}
+
 func (tr transport) send(r request) (string, error) {
+	waitForTaintMemory()
 	method := r.method
 	if method == "" {
 		method = http.MethodGet
@@ -213,7 +235,6 @@ func (tr transport) send(r request) (string, error) {
 	return string(body), nil
 }
 
-// do sends the request from the goroutine of the test, and stops the test when it fails.
 func (tr transport) do(t *testing.T, r request) string {
 	t.Helper()
 	body, err := tr.send(r)
@@ -230,7 +251,6 @@ func tagCase(r *http.Request, name string) {
 	}
 }
 
-// recordingDriver is a SQL driver that keeps the queries that reach it.
 type recordingDriver struct {
 	mu sync.Mutex
 	// +checklocks:mu
@@ -247,7 +267,6 @@ func (d *recordingDriver) record(query string) {
 	d.queries = append(d.queries, query)
 }
 
-// received reports whether the query reached the driver.
 func (d *recordingDriver) received(query string) bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -272,7 +291,6 @@ var (
 	registerSources sync.Once
 )
 
-// sourcesDB opens a database of the recording driver.
 func sourcesDB(t *testing.T) *sql.DB {
 	t.Helper()
 	registerSources.Do(func() { sql.Register("iast-test-sources", sourcesDriver) })
@@ -289,7 +307,6 @@ const (
 	querySuffix = "'"
 )
 
-// runQuery sends the value to the SQL sink inside a query.
 func runQuery(ctx context.Context, db *sql.DB, value string) {
 	rows, err := db.QueryContext(ctx, queryPrefix+value+querySuffix) //nolint:gosec // Deliberately exercise SQL injection detection.
 	if err == nil {
@@ -305,7 +322,6 @@ type taintedPart struct {
 	source string
 }
 
-// findingsOf returns the findings of the type in the event.
 func findingsOf(event model.Event, kind constants.VulnerabilityType) []model.Vulnerability {
 	var found []model.Vulnerability
 	for _, vulnerability := range event.Vulnerabilities {
@@ -364,7 +380,6 @@ func checkFinding(t *testing.T, name string, span sentSpan, kind constants.Vulne
 	}
 }
 
-// checkNoFinding checks that the span has no finding of the type.
 func checkNoFinding(t *testing.T, name string, span sentSpan, kind constants.VulnerabilityType) {
 	t.Helper()
 	event, _ := span.event(t)
@@ -373,7 +388,6 @@ func checkNoFinding(t *testing.T, name string, span sentSpan, kind constants.Vul
 	}
 }
 
-// rangesOfString returns the taint ranges of the string.
 func rangesOfString(value string) []heapranges.Range {
 	if value == "" {
 		return nil
@@ -389,7 +403,6 @@ type director struct {
 	requests sync.Map
 }
 
-// heldRequest is a request that a director keeps open.
 type heldRequest struct {
 	t       *testing.T
 	name    string
@@ -426,7 +439,6 @@ func (d *director) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// hold sends the request, and returns when its handler waits for steps.
 func (d *director) hold(t *testing.T, tr transport, name string, r request) *heldRequest {
 	t.Helper()
 	held := &heldRequest{t: t, name: name, arrived: make(chan struct{}, 1), steps: make(chan func(*http.Request)), stepped: make(chan struct{}, 1), done: make(chan error, 1)}
@@ -450,7 +462,6 @@ func (d *director) hold(t *testing.T, tr transport, name string, r request) *hel
 	return held
 }
 
-// run runs the step in the goroutine of the handler, and returns when it is done.
 func (h *heldRequest) run(step func(r *http.Request)) {
 	h.t.Helper()
 	select {
@@ -465,7 +476,6 @@ func (h *heldRequest) run(step func(r *http.Request)) {
 	}
 }
 
-// release lets the handler return, and waits for the response.
 func (h *heldRequest) release() {
 	h.t.Helper()
 	close(h.steps)
@@ -479,7 +489,6 @@ func (h *heldRequest) release() {
 	}
 }
 
-// serve sends the request, runs the step in its handler, and waits for the response.
 func (d *director) serve(t *testing.T, tr transport, name string, r request, step func(r *http.Request)) {
 	t.Helper()
 	held := d.hold(t, tr, name, r)
