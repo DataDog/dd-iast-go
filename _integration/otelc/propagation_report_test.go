@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"reflect"
 	"runtime"
-	"runtime/debug"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -161,12 +160,7 @@ func (a *alternating) Read(p []byte) (int, error) {
 func TestRuntimePropagationInReport(t *testing.T) {
 	if childMode(t) == "" {
 		// A race build does not emit this lowering.
-		info, _ := debug.ReadBuildInfo()
-		race := false
-		for _, setting := range info.Settings {
-			race = race || (setting.Key == "-race" && setting.Value == "true")
-		}
-		if !race && !callsFunction(reportGrowBuffer, "runtime.growsliceBuf") {
+		if !raceDetector() && !callsFunction(reportGrowBuffer, "runtime.growsliceBuf") {
 			t.Fatal("reportGrowBuffer does not call runtime.growsliceBuf")
 		}
 		// The evidence shows every range in full: no query of this test has more characters or more parts.
