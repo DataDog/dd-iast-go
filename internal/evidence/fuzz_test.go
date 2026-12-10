@@ -53,6 +53,7 @@ func FuzzSQLRedactionHidesMarkers(f *testing.F) {
 func FuzzSQLRedactionArbitraryInput(f *testing.F) {
 	f.Add([]byte("SELECT 'value'"), 0, 6)
 	f.Add([]byte("SELECT \x00"), 0, 3)
+	f.Add(bytes.Repeat([]byte("'--/*\"#*/`"), 64<<10/10), 0, 64<<10)
 	f.Fuzz(func(t *testing.T, raw []byte, start, end int) {
 		if len(raw) > 128 {
 			raw = raw[:128]
