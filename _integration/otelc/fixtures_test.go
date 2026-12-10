@@ -382,3 +382,107 @@ func rangesOfString(value string) []heapranges.Range {
 	runtime.KeepAlive(value)
 	return ranges
 }
+
+// director is a handler that keeps each request open, and runs in its goroutine the steps that the test sends.
+// A test uses it to order the actions of requests that are open at the same time.
+type director struct {
+	requests sync.Map
+}
+
+// heldRequest is a request that a director keeps open.
+type heldRequest struct {
+	t       *testing.T
+	name    string
+	arrived chan struct{}
+	steps   chan func(*http.Request)
+	stepped chan struct{}
+	done    chan error
+}
+
+const directorPatience = 30 * time.Second
+
+func (d *director) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	name := r.Header.Get("X-Case")
+	tagCase(r, name)
+	value, _ := d.requests.Load(name)
+	held, _ := value.(*heldRequest)
+	if held == nil {
+		http.Error(w, "unknown case "+name, http.StatusInternalServerError)
+		return
+	}
+	held.arrived <- struct{}{}
+	for {
+		select {
+		case step, open := <-held.steps:
+			if !open {
+				return
+			}
+			step(r)
+			held.stepped <- struct{}{}
+		case <-time.After(2 * directorPatience):
+			// The test stopped: the handler must not keep the server open.
+			return
+		}
+	}
+}
+
+// hold sends the request, and returns when its handler waits for steps.
+func (d *director) hold(t *testing.T, tr transport, name string, r request) *heldRequest {
+	t.Helper()
+	held := &heldRequest{t: t, name: name, arrived: make(chan struct{}, 1), steps: make(chan func(*http.Request)), stepped: make(chan struct{}, 1), done: make(chan error, 1)}
+	d.requests.Store(name, held)
+	headers := map[string]string{"X-Case": name}
+	for key, value := range r.headers {
+		headers[key] = value
+	}
+	r.headers = headers
+	go func() {
+		_, err := tr.send(r)
+		held.done <- err
+	}()
+	select {
+	case <-held.arrived:
+	case err := <-held.done:
+		t.Fatalf("%s: the request ended before its handler ran: %v", name, err)
+	case <-time.After(directorPatience):
+		t.Fatalf("%s: the handler did not run", name)
+	}
+	return held
+}
+
+// run runs the step in the goroutine of the handler, and returns when it is done.
+func (h *heldRequest) run(step func(r *http.Request)) {
+	h.t.Helper()
+	select {
+	case h.steps <- step:
+	case <-time.After(directorPatience):
+		h.t.Fatalf("%s: the handler does not take a step", h.name)
+	}
+	select {
+	case <-h.stepped:
+	case <-time.After(directorPatience):
+		h.t.Fatalf("%s: a step did not end", h.name)
+	}
+}
+
+// release lets the handler return, and waits for the response.
+func (h *heldRequest) release() {
+	h.t.Helper()
+	close(h.steps)
+	select {
+	case err := <-h.done:
+		if err != nil {
+			h.t.Fatal(err)
+		}
+	case <-time.After(directorPatience):
+		h.t.Fatalf("%s: the request did not end", h.name)
+	}
+}
+
+// serve sends the request, runs the step in its handler, and waits for the response.
+func (d *director) serve(t *testing.T, tr transport, name string, r request, step func(r *http.Request)) {
+	t.Helper()
+	held := d.hold(t, tr, name, r)
+	held.run(step)
+	held.release()
+}
