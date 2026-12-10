@@ -66,11 +66,11 @@ func childMode(t *testing.T) string {
 	return mode
 }
 
-// runChild runs the test again in a child process of the test binary, and returns its output. The child has
-// taint tracking on and analyzes every request, unless env changes it. A test can hold 3 requests at the same
-// time, which is more than the default limit. The child stops itself at its deadline; the parent stops it a
-// short time later if it is still there.
-func runChild(t *testing.T, mode string, env ...string) string {
+// startChild runs the test again in a child process of the test binary, and returns its output and its
+// result. The child has taint tracking on and analyzes every request, unless env changes it. A test can hold
+// 3 requests at the same time, which is more than the default limit. The child stops itself at its deadline;
+// the parent stops it a short time later if it is still there.
+func startChild(t *testing.T, mode string, env ...string) (string, error) {
 	t.Helper()
 	deadline := defaultChildDeadline
 	for _, variable := range env {
@@ -91,11 +91,32 @@ func runChild(t *testing.T, mode string, env ...string) string {
 		"DD_TRACE_STARTUP_LOGS=false", "DD_INSTRUMENTATION_TELEMETRY_ENABLED=false", "DD_REMOTE_CONFIGURATION_ENABLED=false")
 	cmd.Env = append(cmd.Env, env...)
 	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
+// runChild runs the test in a child process as startChild does, and fails the test unless the child passes.
+func runChild(t *testing.T, mode string, env ...string) string {
+	t.Helper()
+	out, err := startChild(t, mode, env...)
 	// A skipped child test also exits with no error.
-	if err != nil || !strings.Contains(string(out), "--- PASS: "+t.Name()+" ") {
+	if err != nil || !strings.Contains(out, "--- PASS: "+t.Name()+" ") {
 		t.Fatalf("child %q did not pass: %v\n%s", mode, err, out)
 	}
-	return string(out)
+	return out
+}
+
+// raceDetector reports whether the test binary has the race detector.
+func raceDetector() bool {
+	info, _ := debug.ReadBuildInfo()
+	if info == nil {
+		return false
+	}
+	for _, setting := range info.Settings {
+		if setting.Key == "-race" && setting.Value == "true" {
+			return true
+		}
+	}
+	return false
 }
 
 // problems collects the failures of handlers, which run outside the goroutine of the test.
