@@ -102,7 +102,7 @@ func Relabel(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Orig
 		return
 	}
 	defer heapranges.Recover("request source: accessor")
-	t.relabel(fromContext(ctx), noescape(p), n, to, name)
+	t.relabelFrom(ctx, noescape(p), n, to, name)
 }
 
 // Attribute returns source information for the current request.
