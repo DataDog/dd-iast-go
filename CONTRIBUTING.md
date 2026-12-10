@@ -188,13 +188,22 @@ vulnerability. Put such code in one of these 2 locations:
   `_integration/otelc/internal/testdata/suite`), which only `_test.go` files and
   other `testdata` packages import.
 
-CodeQL does not analyse these locations. In other locations, CodeQL opens an
+The CodeQL default setup, which this repository uses, does not analyse these
+locations. For `_test.go` files, the CodeQL documentation says so. For
+`testdata` packages, the behavior was measured with CodeQL 2.27.6, and the
+CodeQL documentation does not promise it. In other locations, CodeQL opens an
 alert, and an alert of high severity blocks the merge of the pull request.
 
-When you add a `testdata` package, add its path to the `args` of the
-`golangci-lint` job in `.github/workflows/ci.yml`, and to the `golangci-lint`
-command in [Testing](#testing). If you do not, `golangci-lint` does not check
-the package.
+A `testdata` directory that has its own `go.mod` file is not excluded: CodeQL
+analyses each Go module that it finds. The `testdata` package must be a part of
+an existing module.
+
+When you add a `testdata` package, add its path to the `golangci-lint`
+arguments of the module that contains it: in the `args` of the `golangci-lint`
+job in `.github/workflows/ci.yml`, and in the `golangci-lint` command in
+[Testing](#testing). The path is relative to the root directory of that module
+(for example `./internal/testdata/suite`). If you do not, `golangci-lint` does
+not check the package.
 
 ## Instrumentation changes
 
