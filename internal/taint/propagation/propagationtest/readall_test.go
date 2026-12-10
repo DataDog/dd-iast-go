@@ -8,6 +8,7 @@ package propagationtest
 import (
 	"bytes"
 	"context"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -55,7 +56,7 @@ func runChild(t *testing.T) bool {
 		}
 		return true
 	}
-	cmd := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.v") //nolint:gosec // The test runs its own binary.
+	cmd := exec.Command(os.Args[0], append([]string{"-test.run=^" + t.Name() + "$", "-test.v"}, childCoverage()...)...) //nolint:gosec // The test runs its own binary.
 	cmd.Env = append(os.Environ(), "PROPAGATION_TEST_CHILD=1", "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_MAX_CONCURRENT_REQUESTS=4")
 	out, err := cmd.CombinedOutput()
 	if err != nil || !strings.Contains(string(out), "--- PASS: "+t.Name()) {
@@ -387,3 +388,18 @@ func TestReadAllSelfTest(t *testing.T) {
 
 // The globals keep the test values on the heap: the heap range API hides its pointers from escape analysis.
 var labelled, joined string
+
+// childCoverage returns the argument that makes a child process of the test binary write its coverage data
+// where the coverage run of CI collects it.
+func childCoverage() []string {
+	dir := os.Getenv("DD_IAST_TEST_GOCOVERDIR")
+	if dir == "" {
+		if coverage := flag.Lookup("test.gocoverdir"); coverage != nil {
+			dir = coverage.Value.String()
+		}
+	}
+	if dir == "" {
+		return nil
+	}
+	return []string{"-test.gocoverdir=" + dir}
+}

@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"flag"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -288,7 +289,7 @@ func TestTelemetryCounters(t *testing.T) {
 		{"requests", nil}, {"trip", nil},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
-			cmd := exec.Command(os.Args[0], "-test.run=^TestTelemetryCounters$", "-test.v") //nolint:gosec // The test runs its own binary.
+			cmd := exec.Command(os.Args[0], append([]string{"-test.run=^TestTelemetryCounters$", "-test.v"}, childCoverage()...)...) //nolint:gosec // The test runs its own binary.
 			cmd.Env = append(os.Environ(), "TELEMETRY_COUNTERS_SCENARIO="+scenario.name, "DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100")
 			cmd.Env = append(cmd.Env, scenario.env...)
 			if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), "--- PASS: TestTelemetryCounters") {
@@ -296,4 +297,19 @@ func TestTelemetryCounters(t *testing.T) {
 			}
 		})
 	}
+}
+
+// childCoverage returns the argument that makes a child process of the test binary write its coverage data
+// where the coverage run of CI collects it.
+func childCoverage() []string {
+	dir := os.Getenv("DD_IAST_TEST_GOCOVERDIR")
+	if dir == "" {
+		if coverage := flag.Lookup("test.gocoverdir"); coverage != nil {
+			dir = coverage.Value.String()
+		}
+	}
+	if dir == "" {
+		return nil
+	}
+	return []string{"-test.gocoverdir=" + dir}
 }
