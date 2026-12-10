@@ -88,7 +88,7 @@ jobs:
           working-directory: ${{ matrix.module }}
           # "./..." does not select the packages below a testdata directory,
           # so each of them is named here.
-          args: ${{ matrix.module == '_integration/otelc' && './... ./internal/testdata/suite' || '' }}
+          args: ${{ matrix.module == '_integration/otelc' && './... ./internal/testdata/suite ./internal/testdata/initsinks ./internal/testdata/sentinel ./internal/testdata/cmd/sentinel' || '' }}
 
   test:
     runs-on: ubuntu-latest
@@ -178,11 +178,11 @@ jobs:
           - setup: main-orchestrion
             module: _integration/otelc
             tool: orchestrion
-            packages: . ./internal/...
+            packages: . ./internal/... ./internal/testdata/sentinel
           - setup: main-otelc
             module: _integration/otelc
             tool: otelc
-            packages: . ./internal/...
+            packages: . ./internal/... ./internal/testdata/sentinel
           # The setups import only a part of dd-iast-go. Only otelc supports
           # this (see _integration/otelc/doc.go).
           - setup: hashonly
@@ -223,9 +223,10 @@ jobs:
           go tool "${TOOL}" go build -o "${RUNNER_TEMP}/app" ./cmd/app
           "${RUNNER_TEMP}/app"
 
-  # Runs the woven program of _integration/otelc/cmd/sentinel. It fails when
-  # the build is not woven, or when a hook of the expected-hook manifest does
-  # not work. It never skips.
+  # Runs the woven program of
+  # _integration/otelc/internal/testdata/cmd/sentinel. It fails when the build
+  # is not woven, or when a hook of the expected-hook manifest does not work.
+  # It never skips.
   sentinel:
     runs-on: ubuntu-latest
     name: Sentinel (${{ matrix.tool }}, ${{ matrix.go }})
@@ -252,7 +253,7 @@ jobs:
           DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
           DD_IAST_TAINT_TRACKING_ENABLED: 'true'
         run: |
-          go tool "${TOOL}" go build -o "${RUNNER_TEMP}/sentinel" ./cmd/sentinel
+          go tool "${TOOL}" go build -o "${RUNNER_TEMP}/sentinel" ./internal/testdata/cmd/sentinel
           "${RUNNER_TEMP}/sentinel"
       # Without a tool, the sentinel must fail: this test proves it. (The tests
       # of the sentinel package run with the tool in the integration tests.)
@@ -260,7 +261,7 @@ jobs:
         working-directory: _integration/otelc
         run: |
           set -o pipefail
-          go test -count=1 -v -run '^TestRunFailsWithoutInstrumentation$' ./internal/sentinel | tee "${RUNNER_TEMP}/unwoven.txt"
+          go test -count=1 -v -run '^TestRunFailsWithoutInstrumentation$' ./internal/testdata/sentinel | tee "${RUNNER_TEMP}/unwoven.txt"
           # A skipped test passes, so check that it ran.
           grep -q -- '--- PASS: TestRunFailsWithoutInstrumentation' "${RUNNER_TEMP}/unwoven.txt"
 
@@ -296,7 +297,7 @@ jobs:
         working-directory: _integration/otelc
         env:
           TOOL: ${{ matrix.tool }}
-        run: go tool "${TOOL}" go test -race -shuffle=on . ./internal/...
+        run: go tool "${TOOL}" go test -race -shuffle=on . ./internal/... ./internal/testdata/sentinel
 
   # Signal only: no other job needs this one, so "Green CI" does not wait for
   # it. The next Go toolchain can break the hooks before a release. The 2 test
@@ -357,7 +358,7 @@ jobs:
           DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
           DD_IAST_TAINT_TRACKING_ENABLED: 'true'
         run: |
-          go tool "${TOOL}" go build -o "${RUNNER_TEMP}/sentinel" ./cmd/sentinel
+          go tool "${TOOL}" go build -o "${RUNNER_TEMP}/sentinel" ./internal/testdata/cmd/sentinel
           "${RUNNER_TEMP}/sentinel"
       - name: Warning in the job summary
         if: ${{ failure() }}
@@ -416,7 +417,7 @@ jobs:
         working-directory: _integration/otelc
         env:
           TOOL: ${{ matrix.tool }}
-        run: go tool "$TOOL" go test -timeout=20m -shuffle=on . ./internal/...
+        run: go tool "$TOOL" go test -timeout=20m -shuffle=on . ./internal/... ./internal/testdata/sentinel
       - name: Check reuse test ran
         env:
           TOOL: ${{ matrix.tool }}
@@ -549,7 +550,7 @@ jobs:
           TARGET_ARCH: ${{ matrix.goarch }}
         run: |
           tool=$(go tool -n "$TOOL")
-          GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" "$tool" go build -o "$RUNNER_TEMP/sentinel" ./cmd/sentinel
+          GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" "$tool" go build -o "$RUNNER_TEMP/sentinel" ./internal/testdata/cmd/sentinel
 
   runtime-experiments:
     runs-on: ubuntu-latest

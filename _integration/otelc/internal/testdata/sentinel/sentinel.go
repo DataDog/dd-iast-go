@@ -4,8 +4,9 @@
 // Copyright 2026-present Datadog, Inc.
 
 // Package sentinel holds the checks of the sentinel program
-// (_integration/otelc/cmd/sentinel). The program exits with an error when a
-// capability that the build must have does not work. A build that passes is
+// (_integration/otelc/internal/testdata/cmd/sentinel). The program exits with
+// an error when a capability that the build must have does not work. A build
+// that passes is
 // not a proof that the hooks are installed: a tool can skip a rule with no
 // error. The sentinel never skips: in a job that expects a woven build, a build
 // that is not instrumented is a failure.

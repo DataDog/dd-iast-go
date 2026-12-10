@@ -16,7 +16,7 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/DataDog/dd-iast-go/_integration/otelc/internal/sentinel"
+	"github.com/DataDog/dd-iast-go/_integration/otelc/internal/testdata/sentinel"
 	"github.com/DataDog/dd-iast-go/internal/build"
 )
 
