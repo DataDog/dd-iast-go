@@ -87,8 +87,8 @@ otelc supports them. Use a separate `GOCACHE` for each tool (see
 [`_integration/otelc/doc.go`](_integration/otelc/doc.go)):
 
 ```console
-go -C _integration/otelc tool orchestrion go test -shuffle=on . ./internal/...
-go -C _integration/otelc tool otelc go test -shuffle=on . ./internal/...
+go -C _integration/otelc tool orchestrion go test -shuffle=on .
+go -C _integration/otelc tool otelc go test -shuffle=on .
 go -C _integration/otelc/setups/hashonly tool otelc go test -shuffle=on ./...
 go -C _integration/otelc/setups/rootandhash tool otelc go test -shuffle=on ./...
 ```
@@ -165,14 +165,36 @@ version that CI uses (`v2.15.0`, see `.github/workflows/ci.yml`) from the
 [install page](https://golangci-lint.run/docs/welcome/install/), then run:
 
 ```console
-for module in . benchmarks/overhead _integration/otelc \
+for module in . benchmarks/overhead \
     _integration/otelc/setups/hashonly _integration/otelc/setups/rootandhash; do
   (cd "${module}" && golangci-lint run ./...)
 done
+(cd _integration/otelc && golangci-lint run ./... ./internal/testdata/suite)
 ```
+
+The `./...` pattern does not select the packages below a `testdata` directory,
+so the last command names such a package explicitly.
 
 CI also checks formatting, licenses, test coverage, end-to-end tests with both
 tools, runtime overhead benchmarks, and system tests.
+
+## Code that is vulnerable on purpose
+
+Some test code is vulnerable on purpose, to prove that IAST reports the
+vulnerability. Put such code in one of these 2 locations:
+
+- a `_test.go` file;
+- a package below a `testdata` directory (for example
+  `_integration/otelc/internal/testdata/suite`), which only `_test.go` files and
+  other `testdata` packages import.
+
+CodeQL does not analyse these locations. In other locations, CodeQL opens an
+alert, and an alert of high severity blocks the merge of the pull request.
+
+When you add a `testdata` package, add its path to the `args` of the
+`golangci-lint` job in `.github/workflows/ci.yml`, and to the `golangci-lint`
+command in [Testing](#testing). If you do not, `golangci-lint` does not check
+the package.
 
 ## Instrumentation changes
 
@@ -203,7 +225,7 @@ When you add or remove an instrumentation package under `iast`:
 4. Add tests that prove the instrumentation is injected and reports the expected
    result when built with Orchestrion and with otelc: unit tests in the package
    (run with both tools, see [Testing](#testing)), and end-to-end checks in
-   `_integration/otelc/internal/suite`.
+   `_integration/otelc/internal/testdata/suite`.
 
 Keep aspect advice small. Avoid adding work to instrumented application paths
 unless it is required for the detection.

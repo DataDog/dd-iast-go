@@ -22,7 +22,7 @@ When you add, change, or remove an aspect in a package under `iast`:
 - Tests that exercise weak hash or weak cipher detection MUST keep calling
   the insecure APIs that they test. Read the "Intentional Insecure APIs in
   Tests" section of the repository-root `AGENTS.md`.
-- Add or update the end-to-end checks in `_integration/otelc/internal/suite`.
+- Add or update the end-to-end checks in `_integration/otelc/internal/testdata/suite`.
   These checks run with both tools, so they show differences between the two.
 
 When adding or removing an `orchestrion.yml` file under this package, keep the

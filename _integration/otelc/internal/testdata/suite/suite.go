@@ -39,7 +39,7 @@ func init() {
 
 // pkgPath is the import path of this package. The test functions below run in
 // it, so the locations that IAST reports refer to it.
-const pkgPath = "github.com/DataDog/dd-iast-go/_integration/otelc/internal/suite"
+const pkgPath = "github.com/DataDog/dd-iast-go/_integration/otelc/internal/testdata/suite"
 
 // Config tells which detections the setup under test enables. The weak hash
 // detection is always enabled: every setup imports it.
@@ -122,7 +122,7 @@ func requireInstrumented(t *testing.T) {
 	t.Helper()
 	if !build.Instrumented() {
 		t.Fatal("this binary was not built with otelc or Orchestrion; " +
-			"use 'go tool otelc go test . ./internal/...' or 'go tool orchestrion go test . ./internal/...' " +
+			"use 'go tool otelc go test .' or 'go tool orchestrion go test .' " +
 			"(in a setup module: 'go tool otelc go test ./...')")
 	}
 }
