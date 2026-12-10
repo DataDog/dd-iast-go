@@ -19,6 +19,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 	"unsafe"
@@ -307,6 +308,101 @@ func TestAccessorsSetSpecificOrigins(t *testing.T) {
 			tr.do(t, http.MethodPost, "/users/path-id?id=query-id&name=query-name&s=1", "application/x-www-form-urlencoded", "field=body-field&other=x",
 				map[string]string{"X-Transport": tr.name, "X-Plain": "header-plain", "Cookie": "sid=cookie-sid; all=cookie-all; named=cookie-named"})
 		}
+		f.check(t)
+	}
+}
+
+// countingContext counts the calls of its Value method.
+type countingContext struct {
+	context.Context
+	calls *atomic.Int64
+}
+
+func (c countingContext) Value(key any) any {
+	c.calls.Add(1)
+	return c.Context.Value(key)
+}
+
+func TestAccessorsOnCleanValuesDoNotCallContextValue(t *testing.T) {
+	for _, tracking := range []bool{true, false} {
+		if !runChild(t, tracking) {
+			continue
+		}
+		mock := mocktracer.Start()
+		defer mock.Stop()
+		var f failures
+		server := httptest.NewServer(traced(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			// The hooks run application code only after the first request made the owner table.
+			live := r.Header.Get("X-Plain")
+			if tracking && !owner.IsTainted(r.Context(), unsafe.Pointer(unsafe.StringData(live)), uintptr(len(live))) { //nolint:gosec // The string stays live through the call.
+				f.add("the header of the live request has no label")
+				return
+			}
+			// A request that the application built: its values are on the heap, and they are not request data.
+			clean, err := http.NewRequest(http.MethodPost, strings.Clone("http://localhost/?name=query-name"), strings.NewReader(strings.Clone("field=body-field")))
+			if err != nil {
+				f.add("cannot build the request: %v", err)
+				return
+			}
+			clean.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			clean.Header.Set("Cookie", strings.Clone("sid=cookie-sid; all=cookie-all; named=cookie-named"))
+			clean.SetPathValue("id", strings.Clone("path-id"))
+			if err := clean.ParseForm(); err != nil {
+				f.add("cannot parse the form: %v", err)
+				return
+			}
+			var calls atomic.Int64
+			clean = clean.WithContext(countingContext{Context: r.Context(), calls: &calls})
+			cookieValue := func(cookies []*http.Cookie, name string) string {
+				for _, c := range cookies {
+					if c.Name == name {
+						return c.Value
+					}
+				}
+				return ""
+			}
+			for _, tc := range []struct {
+				accessor string
+				get      func() string
+				want     string
+			}{
+				{"PathValue", func() string { return clean.PathValue("id") }, "path-id"},
+				{"FormValue", func() string { return clean.FormValue("name") }, "query-name"},
+				{"PostFormValue", func() string { return clean.PostFormValue("field") }, "body-field"},
+				{"Cookie", func() string {
+					c, err := clean.Cookie("sid")
+					if err != nil {
+						return ""
+					}
+					return c.Value
+				}, "cookie-sid"},
+				{"Cookies", func() string { return cookieValue(clean.Cookies(), "all") }, "cookie-all"},
+				{"CookiesNamed", func() string { return cookieValue(clean.CookiesNamed("named"), "named") }, "cookie-named"},
+			} {
+				calls.Store(0)
+				value := tc.get()
+				if got := calls.Load(); got != 0 {
+					f.add("%s called the Value method of the request context %d times for a clean value", tc.accessor, got)
+				}
+				if value != tc.want {
+					f.add("%s returned %q, want %q", tc.accessor, value, tc.want)
+				}
+				if heapranges.Any(unsafe.Pointer(unsafe.StringData(value)), uintptr(len(value))) { //nolint:gosec // The string stays live through the call.
+					f.add("%s returned a labelled value for a request of the application", tc.accessor)
+				}
+			}
+		})))
+		defer server.Close()
+		request, err := http.NewRequest(http.MethodGet, server.URL, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set("X-Plain", "header-plain")
+		response, err := server.Client().Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = response.Body.Close()
 		f.check(t)
 	}
 }
