@@ -6,6 +6,7 @@
 package otelc_test
 
 import (
+	"database/sql"
 	"io"
 	"net/http"
 	"os/exec"
@@ -92,13 +93,9 @@ var sourceKinds = []sourceKind{
 	},
 }
 
-func TestSQLInjectionFromNetHTTPEndToEnd(t *testing.T) {
-	if childMode(t) == "" {
-		runChild(t, "on", "DD_IAST_REDACTION_ENABLED=false")
-		return
-	}
-	db := sourcesDB(t)
-	var failed problems
+// sourceKindMux returns a handler that sends the request data of each source kind to the SQL sink. The name of
+// the case, in the X-Case header, ends with the name of the source kind. after runs when the query is done.
+func sourceKindMux(db *sql.DB, failed *problems, after func(r *http.Request)) *http.ServeMux {
 	mux := http.NewServeMux()
 	serveKind := func(_ http.ResponseWriter, r *http.Request) {
 		name := r.Header.Get("X-Case")
@@ -106,6 +103,9 @@ func TestSQLInjectionFromNetHTTPEndToEnd(t *testing.T) {
 		for _, kind := range sourceKinds {
 			if strings.HasSuffix(name, "/"+kind.name) {
 				runQuery(r.Context(), db, kind.read(r))
+				if after != nil {
+					after(r)
+				}
 				return
 			}
 		}
@@ -113,6 +113,17 @@ func TestSQLInjectionFromNetHTTPEndToEnd(t *testing.T) {
 	}
 	mux.HandleFunc("/kind/", serveKind)
 	mux.HandleFunc("/users/{id}", serveKind)
+	return mux
+}
+
+func TestSQLInjectionFromNetHTTPEndToEnd(t *testing.T) {
+	if childMode(t) == "" {
+		runChild(t, "on", "DD_IAST_REDACTION_ENABLED=false")
+		return
+	}
+	db := sourcesDB(t)
+	var failed problems
+	mux := sourceKindMux(db, &failed, nil)
 	// The path is the whole value: the handler has its own pattern, so that no other source kind matches it.
 	mux.HandleFunc("/whole-path/", func(_ http.ResponseWriter, r *http.Request) {
 		tagCase(r, r.Header.Get("X-Case"))
