@@ -6,6 +6,7 @@
 package testcontrol_test
 
 import (
+	"flag"
 	"os"
 	"os/exec"
 	"runtime"
@@ -67,7 +68,7 @@ func TestTestControlKnobs(t *testing.T) {
 		}
 	}
 	if os.Getenv("TESTCONTROL_CHILD") == "" {
-		cmd := exec.Command(os.Args[0], "-test.run=^TestTestControlKnobs$") //nolint:gosec // The test runs its own binary.
+		cmd := exec.Command(os.Args[0], append([]string{"-test.run=^TestTestControlKnobs$"}, childCoverage()...)...) //nolint:gosec // The test runs its own binary.
 		cmd.Env = append(os.Environ(), "TESTCONTROL_CHILD=1", "DD_IAST_ENABLED=true", heapranges.EnvVarTrackingEnabled+"=true")
 		if output, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("child failed: %v\n%s", err, output)
@@ -110,4 +111,19 @@ func TestTestControlKnobs(t *testing.T) {
 	if !heapranges.Set(heapObject(64), 64, origin, heapranges.Immutable) {
 		t.Fatal("no label after the record pool was restored")
 	}
+}
+
+// childCoverage returns the argument that makes a child process of the test binary write its coverage data
+// where the coverage run of CI collects it.
+func childCoverage() []string {
+	dir := os.Getenv("DD_IAST_TEST_GOCOVERDIR")
+	if dir == "" {
+		if coverage := flag.Lookup("test.gocoverdir"); coverage != nil {
+			dir = coverage.Value.String()
+		}
+	}
+	if dir == "" {
+		return nil
+	}
+	return []string{"-test.gocoverdir=" + dir}
 }
