@@ -6,6 +6,7 @@
 package overhead_test
 
 import (
+	"bufio"
 	"context"
 	"crypto/des"  //nolint:gosec // Intentionally weak: this benchmarks the IAST sink.
 	"crypto/md5"  //nolint:gosec // Intentionally weak: this benchmarks the IAST sink.
@@ -21,7 +22,11 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
+	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
+	"github.com/DataDog/dd-iast-go/internal/taint/owner"
+	httptrace "github.com/DataDog/dd-trace-go/contrib/net/http/v2"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 )
@@ -273,6 +278,147 @@ func BenchmarkWeakCipherActiveSpan(b *testing.B) {
 			desResult = block
 		}()
 		mt.Reset()
+	}
+}
+
+func taintDrops() uint64 {
+	var total uint64
+	for i := range telemetry.TaintDropped {
+		total += telemetry.TaintDropped[i].Load()
+	}
+	return total
+}
+
+// reportTaintDrops adds the number of dropped taint operations for each iteration to the result, when taint
+// tracking is on. A benchmark sends requests faster than the runtime gets taint memory back, so a part of the
+// iterations run with no label.
+func reportTaintDrops(b *testing.B, before uint64) {
+	if heapranges.Enabled() {
+		b.ReportMetric(float64(taintDrops()-before)/float64(b.N), "taint-drops/op")
+	}
+}
+
+const sourcesRequest = "POST /users/1843?id=query-value&format=json HTTP/1.1\r\nHost: example.test\r\n" +
+	"Content-Type: application/x-www-form-urlencoded\r\nCookie: sid=session-value; theme=dark\r\nX-Request-ID: benchmark-request\r\n" +
+	"Content-Length: 31\r\n\r\nname=Ada+Lovelace&role=engineer"
+
+// BenchmarkHTTPRequestSources measures the hooks of the net/http request sources. The handler reads request
+// data with each accessor that has a hook.
+//
+//   - "clean": the request is not traced, so its data has no taint.
+//   - "tainted": the dd-trace-go net/http integration traces the request, so IAST labels its data when taint
+//     tracking is on.
+//
+// The runner leaves taint tracking off: it then compares the hooks with the gate off to the control. Run it
+// with DD_IAST_TAINT_TRACKING_ENABLED=true to measure the same workloads with taint tracking on.
+func BenchmarkHTTPRequestSources(b *testing.B) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /users/{id}", func(_ http.ResponseWriter, req *http.Request) {
+		size := len(req.URL.Query().Get("id")) + len(req.FormValue("format")) + len(req.PostFormValue("name")) +
+			len(req.PathValue("id")) + len(req.Header.Get("X-Request-ID")) + len(req.Cookies()) + len(req.CookiesNamed("theme"))
+		if cookie, err := req.Cookie("sid"); err == nil {
+			size += len(cookie.Value)
+		}
+		resultInt.Store(int64(size))
+	})
+	for _, workload := range []struct {
+		name    string
+		handler http.Handler
+	}{{"clean", mux}, {"tainted", httptrace.WrapHandler(mux, "benchmark", "sources")}} {
+		handler := workload.handler
+		b.Run(workload.name, func(b *testing.B) {
+			mt := mocktracer.Start()
+			b.Cleanup(mt.Stop)
+			reader := strings.NewReader(sourcesRequest)
+			buffered := bufio.NewReader(reader)
+			drops := taintDrops()
+			b.ReportAllocs()
+			b.ResetTimer()
+			for b.Loop() {
+				reader.Reset(sourcesRequest)
+				buffered.Reset(reader)
+				req, err := http.ReadRequest(buffered)
+				if err != nil {
+					b.Fatal(err)
+				}
+				handler.ServeHTTP(httptest.NewRecorder(), req)
+				mt.Reset()
+			}
+			reportTaintDrops(b, drops)
+			if resultInt.Load() == 0 {
+				b.Fatal("the handler read no request data")
+			}
+		})
+	}
+}
+
+// bodyReader gives its data as a request body does: with a label on the bytes of each read, when it has one.
+type bodyReader struct {
+	data   []byte
+	offset int
+	label  heapranges.Origin
+}
+
+func (r *bodyReader) Read(p []byte) (int, error) {
+	if r.offset == len(r.data) {
+		return 0, io.EOF
+	}
+	n := copy(p, r.data[r.offset:])
+	r.offset += n
+	if r.label != 0 {
+		start := unsafe.Pointer(unsafe.SliceData(p)) //nolint:gosec // The buffer stays live through the calls.
+		heapranges.Clear(start, uintptr(n))
+		heapranges.SetLabel(start, uintptr(n), r.label, heapranges.Exposed)
+	}
+	return n, nil
+}
+
+// BenchmarkReadAll measures the io.ReadAll hook on a result of several chunks, inside a traced request.
+//
+//   - "clean": the bytes have no taint.
+//   - "tainted": each read sets the label of the request body on its bytes, when taint tracking is on.
+//
+// The runner leaves taint tracking off: it then compares the hook with the gate off to the control. Run it
+// with DD_IAST_TAINT_TRACKING_ENABLED=true to measure the same workloads with taint tracking on.
+func BenchmarkReadAll(b *testing.B) {
+	data := []byte(strings.Repeat("request body ", 250))
+	for _, name := range []string{"clean", "tainted"} {
+		b.Run(name, func(b *testing.B) {
+			mt := mocktracer.Start()
+			b.Cleanup(mt.Stop)
+			// The hook wraps io.ReadAll only in a goroutine that serves an analyzed request.
+			var inRequest func()
+			httptrace.WrapHandler(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
+				reader := &bodyReader{data: data}
+				if name == "tainted" && heapranges.Enabled() {
+					seed := []byte("body")
+					p := unsafe.Pointer(unsafe.SliceData(seed)) //nolint:gosec // The seed stays live through the calls.
+					if !owner.AddSource(req.Context(), p, uintptr(len(seed)), heapranges.Immutable, constants.OriginHttpRequestBody, "", "body") {
+						b.Fatal("cannot make the body source")
+					}
+					reader.label = heapranges.Ranges(p, uintptr(len(seed)), nil)[0].Origin
+				}
+				inRequest = func() {
+					drops := taintDrops()
+					b.ReportAllocs()
+					b.ResetTimer()
+					for b.Loop() {
+						reader.offset = 0
+						result, err := io.ReadAll(reader)
+						if err != nil || len(result) != len(data) {
+							b.Fatal("read failed")
+						}
+						resultInt.Store(int64(len(result)))
+					}
+					b.StopTimer()
+					reportTaintDrops(b, drops)
+				}
+				inRequest()
+			}), "benchmark", "readall").ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/read", nil))
+			if inRequest == nil {
+				b.Fatal("the handler did not run")
+			}
+		})
 	}
 }
 

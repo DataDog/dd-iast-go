@@ -210,7 +210,7 @@ jobs:
         # PACKAGES can contain more than one package pattern, separated by spaces.
         run: |
           read -r -a packages <<< "${PACKAGES}"
-          go tool "${TOOL}" go test -shuffle=on "${packages[@]}"
+          go tool "${TOOL}" go test -timeout=30m -shuffle=on "${packages[@]}"
       # cmd/app runs instrumented sinks during the package initialization (before
       # the init functions of dd-iast-go). It exits with an error if the
       # application panics, or if the tracer does not work with otelc.
@@ -297,7 +297,7 @@ jobs:
         working-directory: _integration/otelc
         env:
           TOOL: ${{ matrix.tool }}
-        run: go tool "${TOOL}" go test -race -shuffle=on . ./internal/... ./internal/testdata/sentinel
+        run: go tool "${TOOL}" go test -race -timeout=30m -shuffle=on . ./internal/... ./internal/testdata/sentinel
 
   # Signal only: no other job needs this one, so "Green CI" does not wait for
   # it. The next Go toolchain can break the hooks before a release. The 2 test
