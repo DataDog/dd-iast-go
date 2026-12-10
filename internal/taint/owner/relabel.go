@@ -6,6 +6,7 @@
 package owner
 
 import (
+	"context"
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
@@ -27,11 +28,16 @@ func coarseOrigin(from, to constants.Origin) bool {
 	}
 }
 
-func (t *table) relabel(owner heapranges.Owner, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
-	// Accessors such as url.Values.Get also run on values that the application built: most calls stop here.
+func (t *table) relabelFrom(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
+	// Accessors such as url.Values.Get also run on values that the application built: most calls stop here,
+	// before the owner lookup calls the Value method of the application's context.
 	if !t.backend.mayHaveTaint(p, n) {
 		return
 	}
+	t.relabel(fromContext(ctx), p, n, to, name)
+}
+
+func (t *table) relabel(owner heapranges.Owner, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
 	if owner == heapranges.NoOwner {
 		telemetry.TaintDropped[telemetry.OwnerNotFound].Add(1)
 		return
