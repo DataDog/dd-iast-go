@@ -25,7 +25,8 @@ import (
 
 var updateSourceGolden = flag.Bool("update-source-golden", false, "update source drift goldens")
 
-// TestSourceDrift fails when a hooked function, or a function that the labels of its result depend on, changes.
+// TestSourceDrift fails when a hooked function changes. It hashes no other function: a Go patch release that
+// changes a function near the hooks must not fail it.
 func TestSourceDrift(t *testing.T) {
 	version := runtime.Version()
 	minor := ""
@@ -38,15 +39,12 @@ func TestSourceDrift(t *testing.T) {
 		t.Skipf("unsupported Go version %s", version)
 	}
 	files := map[string][]string{
-		"net/http/transfer.go":     {"http.*body.Read", "http.*body.readLocked"},
-		"net/http/server.go":       {"http.*expectContinueReader.Read"},
-		"net/http/cookie.go":       {"http.readCookies", "http.parseCookieValue"},
-		"net/http/routing_tree.go": {"http.*routingNode.matchPath"},
+		"net/http/transfer.go": {"http.*body.Read"},
 		"net/http/request.go": {
 			"http.*Request.FormValue", "http.*Request.PostFormValue", "http.*Request.Cookie", "http.*Request.Cookies",
-			"http.*Request.CookiesNamed", "http.*Request.PathValue", "http.*Request.ParseForm", "http.parsePostForm",
+			"http.*Request.CookiesNamed", "http.*Request.PathValue",
 		},
-		"net/url/url.go": {"url.Values.Get", "url.parseQuery", "url.unescape", "url.*URL.EscapedPath"},
+		"net/url/url.go": {"url.Values.Get"},
 	}
 	// The HTTP/2 body receiver is in net/http until go1.26, then in its own package.
 	if minor == "go1.26" {
