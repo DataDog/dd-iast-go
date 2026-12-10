@@ -152,7 +152,7 @@ func TestBodyRegistration(t *testing.T) {
 	owner := table.start(1)
 	s := &table.slots[0]
 
-	for _, body := range []io.ReadCloser{nil, http.NoBody, otherBody{strings.NewReader("x")}, &otherBody{strings.NewReader("x")}} {
+	for _, body := range []io.ReadCloser{nil, http.NoBody, otherBody{strings.NewReader("x")}, &otherBody{strings.NewReader("x")}, http.MaxBytesReader(nil, http.NoBody, 1)} {
 		table.registerBody(owner, body)
 		if s.bodyAddr.Load() != 0 {
 			t.Fatalf("%T was registered", body)

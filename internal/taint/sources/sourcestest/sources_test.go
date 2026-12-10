@@ -6,7 +6,9 @@
 package sourcestest
 
 import (
+	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net/http"
@@ -54,7 +56,7 @@ func runChild(t *testing.T, tracking bool) bool {
 		return mode == map[bool]string{true: "on", false: "off"}[tracking]
 	}
 	mode := map[bool]string{true: "on", false: "off"}[tracking]
-	cmd := exec.Command(os.Args[0], "-test.run=^"+t.Name()+"$", "-test.v") //nolint:gosec // The test runs its own binary.
+	cmd := exec.Command(os.Args[0], append([]string{"-test.run=^" + t.Name() + "$", "-test.v"}, childCoverage()...)...) //nolint:gosec // The test runs its own binary.
 	cmd.Env = append(os.Environ(), "SOURCES_TEST_CHILD="+mode, "DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100",
 		fmt.Sprintf("%s=%t", heapranges.EnvVarTrackingEnabled, tracking))
 	if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), "--- PASS: "+t.Name()) {
@@ -231,6 +233,16 @@ func TestAccessorsSetSpecificOrigins(t *testing.T) {
 		mock := mocktracer.Start()
 		defer mock.Stop()
 		var f failures
+		if tracking {
+			// Before the first request, there is no owner table: the entry points of the hooks do nothing.
+			early := []byte("early-value")
+			p := unsafe.Pointer(&early[0]) //nolint:gosec // The value stays live through the calls.
+			owner.LabelBody(p, p, uintptr(len(early)))
+			owner.Relabel(context.Background(), p, uintptr(len(early)), constants.OriginHttpRequestParameter, "key")
+			if heapranges.Any(p, uintptr(len(early))) {
+				f.add("a hook entry point labelled a value before the first request")
+			}
+		}
 		mux := http.NewServeMux()
 		mux.HandleFunc("POST /users/{id}", func(_ http.ResponseWriter, r *http.Request) {
 			name := r.Header.Get("X-Transport")
@@ -239,6 +251,10 @@ func TestAccessorsSetSpecificOrigins(t *testing.T) {
 			if err != nil {
 				f.add("%s: cookie: %v", name, err)
 				return
+			}
+			// A value of 1 byte is shorter than a source value: the accessor returns it with no other effect.
+			if short := r.URL.Query().Get("s"); short != "1" {
+				f.add("%s: URL.Query().Get returned %q for the 1-byte value", name, short)
 			}
 			// Cookies gives every cookie its origin: it runs after the accessors that return one cookie.
 			var all, named string
@@ -288,9 +304,24 @@ func TestAccessorsSetSpecificOrigins(t *testing.T) {
 			}
 		})
 		for _, tr := range transports(t, traced(mux)) {
-			tr.do(t, http.MethodPost, "/users/path-id?id=query-id&name=query-name", "application/x-www-form-urlencoded", "field=body-field&other=x",
+			tr.do(t, http.MethodPost, "/users/path-id?id=query-id&name=query-name&s=1", "application/x-www-form-urlencoded", "field=body-field&other=x",
 				map[string]string{"X-Transport": tr.name, "X-Plain": "header-plain", "Cookie": "sid=cookie-sid; all=cookie-all; named=cookie-named"})
 		}
 		f.check(t)
 	}
+}
+
+// childCoverage returns the argument that makes a child process of the test binary write its coverage data
+// where the coverage run of CI collects it.
+func childCoverage() []string {
+	dir := os.Getenv("DD_IAST_TEST_GOCOVERDIR")
+	if dir == "" {
+		if coverage := flag.Lookup("test.gocoverdir"); coverage != nil {
+			dir = coverage.Value.String()
+		}
+	}
+	if dir == "" {
+		return nil
+	}
+	return []string{"-test.gocoverdir=" + dir}
 }
