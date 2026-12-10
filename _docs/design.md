@@ -2,9 +2,9 @@
 
 ## Summary
 
-- **Decision:** replace the CodeQL default setup with a CodeQL workflow in the repository. The Go analysis builds only the root module (`go build ./...`). CodeQL then does not see the nested test modules (`_integration/`, `benchmarks/overhead/`).
-- **Ask:** approve this design. It needs 1 action that the team cannot do: a repository administrator must disable the CodeQL default setup (about 2 minutes, in the repository settings).
-- **Main risk:** the `Default Branch` ruleset blocks a merge when CodeQL results are missing or contain a high-severity alert. The switch must follow the order in "Rollout", or open pull requests cannot merge.
+- **Decision:** keep the CodeQL default setup. Move the test code that is vulnerable on purpose into a package below a `testdata` directory, and import it only from `_test.go` files. CodeQL then does not analyse it.
+- **Ask:** approve this design. No administrator action is necessary.
+- **Main risk:** the exclusion is a behavior of the CodeQL automatic build that the CodeQL documentation does not promise. A later CodeQL version can change it. The recovery is then the workflow option in "Options" (option C).
 
 ## Problem
 
@@ -14,73 +14,76 @@ The problem is larger than noise: the `Default Branch` ruleset has a `code_scann
 
 ## Facts (measured with CodeQL 2.27.6, the version that GitHub uses on this repository)
 
-1. CodeQL does not analyse `_test.go` files for Go (documented default). Thus only non-test files matter.
-2. All non-test files that are vulnerable on purpose are in nested Go modules: `_integration/otelc/` (8 files analysed today) and `benchmarks/overhead/` (2 files analysed today). The default setup analyses them because its automatic build finds each `go.mod` file in the repository.
-3. `paths-ignore` has **no effect** for Go. Test on `main`: with `paths-ignore` for `_integration` and `benchmarks` (3 pattern forms), the analysis still reports the 2 `go/weak-cryptographic-algorithm` results in `_integration/otelc/internal/suite/cipher.go`.
-4. A manual build of the root module works. Test on `main` with `go build ./...` as the build command:
+All tests use the automatic build, as the default setup does, on `main`. Today the analysis gives 2 `go/weak-cryptographic-algorithm` results in `_integration/otelc/internal/suite/cipher.go`, and 3 `go/incorrect-integer-conversion` results in product code.
 
-| | Automatic build (today) | Manual build of the root module |
-| --- | --- | --- |
-| Root module files analysed | 35 | 35 (the same files) |
-| `_integration/` and `benchmarks/` files analysed | 10 | 0 |
-| Results in test modules | 2 | 0 |
-| Results in product code (`internal/config/config.go`) | 3 | 3 |
+| # | Test | Results in test code | Results in product code |
+| --- | --- | --- | --- |
+| 1 | `paths-ignore` for `_integration` and `benchmarks` (3 pattern forms) | 2 (no effect) | 3 |
+| 2 | Move the full test module below a `testdata` directory (`_integration/` → `testdata/`) | 2 (no effect) | 3 |
+| 3 | Move only the package: `internal/suite` → `internal/testdata/suite`; only `_test.go` files import it | **0** | 3 |
+| 4 | Same as 3, plus 1 non-test file that imports the package | 2 (no effect) | 3 |
+| 5 | Workflow in the repository that builds only the root module | **0** | 3 |
+
+What the tests show:
+
+- CodeQL does not analyse `_test.go` files (documented default).
+- CodeQL finds each `go.mod` file in the repository, also below `testdata` (test 2). In each module, it analyses the packages that `./...` selects, and the packages that these import.
+- `./...` does not select a package below a `testdata` directory (Go rule). Thus CodeQL analyses such a package only when a non-test file imports it (tests 3 and 4).
 
 ## Options
 
 | Option | Result | Decision |
 | --- | --- | --- |
-| A. Default setup + configuration file (repository property `github-codeql-config-file`) with `paths-ignore` | Does not work: fact 3. Also needs an administrator. | Rejected |
-| B. Workflow in the repository + `paths-ignore` | Does not work: fact 3. | Rejected |
-| C. Workflow in the repository + manual build of the root module | Works: fact 4. No new dependency. | **Selected** |
-| D. Workflow in the repository + a filter on the result file (third-party action) | Works by path, but adds a third-party action to a security workflow, and needs a path list. | Rejected: new dependency for no gain against C |
-| E. `query-filters` to disable rules | Disables the rule for product code also. | Rejected: loses real signal |
+| A. Default setup + `paths-ignore` (repository property `github-codeql-config-file`) | Does not work: test 1. | Rejected |
+| B. Default setup + `testdata` package | Works: test 3. No configuration, no administrator action, no new workflow to maintain. Depends on a behavior that is not documented. | **Selected** |
+| C. Workflow in the repository + build of the root module only | Works: test 5. Needs an administrator to disable the default setup, a mandatory rollout order, and 1 more workflow to maintain. | Fallback, if B stops working |
+| D. Filter on the result file (third-party action) | Needs option C first, and adds a dependency. | Rejected |
+| E. `query-filters` to disable rules | Disables the rule for product code also. | Rejected |
 
-Reason for C: it is the only option that works with no new dependency, and its rule is structural. CodeQL analyses what the root module builds. New test code is excluded with no configuration change when it obeys the rule below.
+Reason for B: it is the smallest change that works, and it keeps the setup that GitHub maintains. Its weakness (behavior not documented) has a cheap detection and a tested fallback: if a later CodeQL version analyses `testdata` packages, the alerts come back on the next pull request, and option C is ready.
 
 ## Design
 
 ### The rule
 
-Code that is vulnerable on purpose must be in a `_test.go` file, or in a Go module that is not the root module. The repository already obeys this rule. `CONTRIBUTING.md` and `AGENTS.md` get 1 short paragraph that states it, with the reason.
+Code that is vulnerable on purpose must be in one of these 2 locations:
 
-### The workflow: `.github/workflows/codeql.yml`
+1. a `_test.go` file;
+2. a package below a `testdata` directory, which only `_test.go` files and other `testdata` packages import.
 
-- Triggers: `pull_request`, `merge_group`, `push` to `main`, and 1 weekly `schedule`. `merge_group` is necessary because `main` uses a merge queue and the ruleset needs CodeQL results.
-- Permissions: `contents: read` at the top; `security-events: write` on the job only.
-- 1 job with a matrix of 2 languages, the same as today:
-  - `actions`: build mode `none`.
-  - `go`: build mode `manual`. Steps: checkout, `actions/setup-go` (version from `go.mod`), `github/codeql-action/init`, `go build ./...` in the repository root, `github/codeql-action/analyze`.
-- Query suite: the default suite (no `queries` key). This keeps the same rules as today.
-- Each action is pinned to a commit SHA with a version comment, as in `ci.yml`. Dependabot already updates the actions.
-- The `go` build step has a comment that gives the reason: only the root module is built, so that CodeQL does not analyse the nested test modules.
-- No separate CodeQL configuration file. The exclusion is the build step, and 1 file is easier to read than 2.
+`CONTRIBUTING.md` and `AGENTS.md` get 1 short paragraph that states the rule and its reason (CodeQL, and the ruleset that blocks a merge).
+
+### The change
+
+- Move `_integration/otelc/internal/suite/` to `_integration/otelc/internal/testdata/suite/`. The import path becomes `github.com/DataDog/dd-iast-go/_integration/otelc/internal/testdata/suite`.
+- Update the 3 importers (`_integration/otelc/weakhash_test.go`, `setups/hashonly/setup_test.go`, `setups/rootandhash/setup_test.go`) and each text reference to the old path (`doc.go`, `CONTRIBUTING.md`, `AGENTS.md`, workflows, scripts).
+- The embedded fixtures (`suite/testdata/*.p12`) move with the package. The `//go:embed` path is relative, so it does not change.
+- No change to product code, to the CodeQL setup, or to the repository settings.
+
+Not moved: `_integration/otelc/cmd/app/main.go` and `benchmarks/overhead/runner/main.go`. CodeQL analyses them today and reports nothing. They follow the rule only if they later get code that is vulnerable on purpose.
 
 ### Constraints
 
-- **Isolation:** the change touches only the new workflow and 2 documentation files. No product code changes.
-- **Compatibility:** the analysis categories stay `/language:go` and `/language:actions`. GitHub thus keeps the alert history, and closes alerts 22, 23 and 26 as fixed when their files leave the analysis.
-- **Coverage limit (accepted):** a product file that the root `go build ./...` does not compile on Linux is not analysed. This is the same as today (11 root files with build constraints are not analysed today).
+- **Isolation:** only the `_integration/otelc` module and documentation change.
+- **Tools that use `./...`:** `go vet ./...`, `go build ./...` and `golangci-lint` no longer select the moved package by pattern. The tests still compile it, because the `_test.go` files import it. The plan must add the package path explicitly to the lint command of the module, so that lint coverage stays the same.
+- **Compatibility with open pull requests:** the open pull requests 106, 114, 118 and 119 change `internal/suite`. After this change merges, they must take `main` (git follows the rename). Pull request 119 must also put its new package `internal/sentinel` below `internal/testdata/`. This closes alert 26.
 - **Out of scope:** the `go/incorrect-integer-conversion` alerts in product code.
 
-### Rollout (order is mandatory)
+### Rollout
 
-1. The squad opens the pull request. While the default setup is on, GitHub rejects the upload from the new workflow. The job log still shows the analysis result.
-2. A repository administrator disables the default setup: Settings → Advanced Security → CodeQL analysis → "Switch to advanced" (or "Disable CodeQL").
-3. The squad runs the CodeQL job of the pull request again. The upload succeeds. The squad does the checks below.
-4. The pull request merges.
-5. Each open pull request takes `main` (merge or rebase) to get the workflow. Before that, its new commits get no CodeQL result and the ruleset blocks its merge.
+1 pull request, no order constraint. The default setup analyses the pull request itself, which gives the proof before the merge.
 
 ### Recovery
 
-If the new workflow fails after the merge: the administrator enables the default setup again (2 minutes), and the squad reverts the pull request. The state is then the same as today.
+Revert the pull request. If a later CodeQL version starts to analyse `testdata` packages, apply option C.
 
 ## Acceptance criteria and checks
 
 | # | Criterion | Kind of check | Check |
 | --- | --- | --- | --- |
-| 1 | Vulnerable code in a nested module opens no alert | Integration (CodeQL run on the pull request) | The Go analysis of the pull request head has 0 results with a path below `_integration/` or `benchmarks/`. On `main`, the same check gives 2 results today. |
-| 2 | Product code is still analysed | Integration (same run) | The same analysis still has the 3 `go/incorrect-integer-conversion` results in `internal/config/config.go`. |
-| 3 | Alert 26 closes with no manual dismissal | Integration (after pull request 119 takes `main`) | `gh api repos/DataDog/dd-iast-go/code-scanning/alerts/26` gives `state: fixed`. |
-| 4 | The configuration is in the repository, with the reason | Review | The workflow file has the comment on the build step; `CONTRIBUTING.md` and `AGENTS.md` state the rule. |
-| 5 | The merge queue is not blocked | Integration | The workflow has the `merge_group` trigger, and the pull request merges through the queue. |
+| 1 | Vulnerable code in a `testdata` package opens no alert | Integration (CodeQL default setup run on the pull request) | The alert list for the pull request ref has no alert with a path below `_integration/`. On `main`, the same list has alerts 22 and 23. |
+| 2 | Product code is still analysed | Integration (same run) | The alert list for the pull request ref still has alerts 10, 11 and 12 (`internal/config/config.go`). |
+| 3 | The end-to-end tests still run and pass | Integration (CI) | The CI jobs that run `_integration/otelc` with the 2 tools pass, and the test count of the suite is the same as on `main`. |
+| 4 | Lint coverage of the moved package stays | Integration (CI) | A lint error that is added to the moved package for the test makes `golangci-lint` fail (checked 1 time locally, not committed). |
+| 5 | The rule is written, with its reason | Review | `CONTRIBUTING.md` and `AGENTS.md` state the rule. |
+| 6 | Alert 26 closes with no manual dismissal | Integration (after pull request 119 takes `main` and moves `internal/sentinel`) | `gh api repos/DataDog/dd-iast-go/code-scanning/alerts/26` gives `state: fixed`. This check is done on pull request 119, not on the pull request of this change. |
