@@ -8,8 +8,9 @@ package sentinel
 // witnesses maps the name of each hook of the manifest to a function that
 // uses the hook and returns an error when the hook does not work.
 var witnesses = map[string]func() error{
-	"heap_concat_copy":   heapConcatCopy,
-	"heap_set_any_clear": heapSetAnyClear,
-	"heap_sweep_reuse":   heapSweepReuse,
-	"sink_report":        sinkReport,
+	"heap_concat_copy":    heapConcatCopy,
+	"heap_set_any_clear":  heapSetAnyClear,
+	"heap_sweep_reuse":    heapSweepReuse,
+	"sql_sink_report":     sqlSinkReport,
+	"command_sink_report": commandSinkReport,
 }
