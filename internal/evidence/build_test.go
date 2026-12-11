@@ -211,3 +211,35 @@ func TestCommandArgumentsAreRedacted(t *testing.T) {
 	require.NotNil(t, built.ValueParts[0].SourceIndex)
 	require.Equal(t, 0, *built.ValueParts[0].SourceIndex)
 }
+
+func TestCommandWordRedactFlag(t *testing.T) {
+	testSettings(t)
+	text := func(e *model.Evidence) string {
+		payload, err := json.Marshal(e)
+		require.NoError(t, err)
+		return string(payload)
+	}
+	command := func(redact bool) Command {
+		return Command{
+			// The word after "sudo" is the command that runs: the redaction of
+			// command arguments keeps it.
+			Words:   []Word{{Text: "sudo"}, {Text: "argv0", Parts: []Part{{Start: 0, End: 5, Source: 0}}, Redact: redact}},
+			Sources: []Source{{Name: "arg", Value: "argv0"}},
+		}
+	}
+
+	kept, _, ok := BuildCommand(command(false))
+	require.True(t, ok)
+	require.Contains(t, text(kept), "argv0")
+
+	masked, sources, ok := BuildCommand(command(true))
+	require.True(t, ok)
+	require.NotContains(t, text(masked), "argv0")
+	require.Contains(t, text(masked), "sudo")
+	require.True(t, sources[0].Redacted)
+
+	config.RedactionEnabled = false
+	plain, _, ok := BuildCommand(command(true))
+	require.True(t, ok)
+	require.Contains(t, text(plain), "argv0")
+}

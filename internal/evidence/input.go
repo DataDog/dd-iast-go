@@ -35,8 +35,11 @@ type SQL struct {
 }
 
 type Word struct {
-	Text   string
-	Parts  []Part
+	Text  string
+	Parts []Part
+	// Redact masks the full word when redaction is enabled, also where the
+	// redaction of command arguments keeps a word (the command name, and the
+	// word after "sudo" or "doas"). It has no effect when redaction is disabled.
 	Redact bool
 }
 
