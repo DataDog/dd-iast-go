@@ -180,7 +180,7 @@ func TestNoFindingOnCleanValues(t *testing.T) {
 			if c.value != nil {
 				value = c.value(v, number)
 			}
-			runQuery(r.Context(), db, fmt.Sprintf("%s", value))
+			runQuery(r.Context(), db, fmt.Sprintf("%s;", value))
 			return
 		}
 		failed.add("%s: unknown case", name)
@@ -209,6 +209,6 @@ func TestNoFindingOnCleanValues(t *testing.T) {
 		if c.value != nil {
 			part = taintedPart{value: number, origin: constants.OriginHttpRequestParameter, name: "number", source: number}
 		}
-		checkFinding(t, name, span, constants.VulnerabilityTypeSqlInjection, queryPrefix+part.value+querySuffix, part)
+		checkFinding(t, name, span, constants.VulnerabilityTypeSqlInjection, queryPrefix+part.value+";"+querySuffix, part)
 	}
 }

@@ -24,7 +24,7 @@ import (
 func TestCircuitBreaker(t *testing.T) {
 	const (
 		armed, tripped = 0, 3
-		stopped              = "heap taint tracking stopped: "
+		stopped        = "heap taint tracking stopped: "
 	)
 	for _, mode := range []struct {
 		name string
@@ -84,7 +84,7 @@ func TestCircuitBreaker(t *testing.T) {
 					t.Fatal("a fmt wrapper did range work after the trip")
 				}
 			default:
-				if got := f.mask(fmt.Sprintf("%s", f.last)); got != "BBBBB" {
+				if got := f.mask(sprintf("%s", f.last)); got != "BBBBB" {
 					t.Fatalf("the wrappers do not work before the failure: mask %s", got)
 				}
 				knobs.FailFmtAnalysis(mode.failAt)
@@ -99,7 +99,7 @@ func TestCircuitBreaker(t *testing.T) {
 				heapranges.Trip("again")
 				check("after", tripped)
 			}
-			if got := fmt.Sprintf("%s", f.last); knobs.PendingFmtFailure() != 1 || len(stringRanges(got)) != 0 || heapranges.Enabled() {
+			if got := sprintf("%s", f.last); knobs.PendingFmtFailure() != 1 || len(stringRanges(got)) != 0 || heapranges.Enabled() {
 				t.Fatalf("after the trip: %d calls before the failure, ranges %+v, enabled %v", knobs.PendingFmtFailure(), stringRanges(got), heapranges.Enabled())
 			}
 			if _, _, calls := format(); calls != 2 || telemetry.HeapTaintTrips.Load()-trips != 1 {

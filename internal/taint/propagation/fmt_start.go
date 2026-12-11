@@ -56,14 +56,14 @@ type bufferProbe struct{ array *unsafe.Pointer }
 func (p bufferProbe) Format(state fmt.State, _ rune) {
 	// The fmt.State of a Formatter is the printer: the layout check proved it.
 	buf := *(*[]byte)(unsafe.Add(reflect.ValueOf(state).UnsafePointer(), fmtFields.printerBuf))
-	*p.array = unsafe.Pointer(unsafe.SliceData(buf))
+	*p.array = bytesData(buf)
 }
 
 // covered reports whether each byte of s[from:to] is in a range, and the byte before and the byte after are not.
 func covered(s string, from, to int) bool {
 	var storage [heapranges.MaxRanges]heapranges.Range
 	at, before, after := uint32(from), false, false //nolint:gosec // The offsets are small.
-	for _, r := range heapranges.Ranges(unsafe.Pointer(unsafe.StringData(s)), uintptr(len(s)), storage[:0]) {
+	for _, r := range heapranges.Ranges(stringData(s), uintptr(len(s)), storage[:0]) {
 		if r.Off <= at && at < r.Off+r.Len {
 			at = r.Off + r.Len
 		}
@@ -87,12 +87,12 @@ func probeFmt() (hook string) {
 	}()
 	const size = 16
 	value := []byte("taint \x00self-test")
-	p := unsafe.Pointer(unsafe.SliceData(value))
+	p := bytesData(value)
 	if !heapranges.Set(p, size, probeOrigin, heapranges.Immutable) {
 		return "fmt (label)"
 	}
 	defer heapranges.Clear(p, size)
-	text := unsafe.String(unsafe.SliceData(value), size)
+	text := unsafe.String(unsafe.SliceData(value), size) //nolint:gosec // The value stays live through the self-test.
 	check := func(name, result string, from, to int) {
 		if hook == "" && (probeFailure == name || !covered(result, from, to)) {
 			hook = name
@@ -101,7 +101,7 @@ func probeFmt() (hook string) {
 	// forget removes the ranges of a result, and of the printer buffer that made it. A printer whose free hook is
 	// missing goes back to the pool of fmt with its ranges, and the next format that gets it would copy them.
 	forget := func(result string, array unsafe.Pointer) {
-		heapranges.Clear(unsafe.Pointer(unsafe.StringData(result)), uintptr(len(result)))
+		heapranges.Clear(stringData(result), uintptr(len(result)))
 		if array != nil {
 			heapranges.Clear(array, uintptr(len(result)))
 		}
