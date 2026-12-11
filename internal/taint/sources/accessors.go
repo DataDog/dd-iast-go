@@ -14,9 +14,6 @@ import (
 )
 
 func relabel(ctx context.Context, value string, origin constants.Origin, name string) {
-	if len(value) < 2 {
-		return
-	}
 	owner.Relabel(ctx, unsafe.Pointer(unsafe.StringData(value)), uintptr(len(value)), origin, name) //nolint:gosec // The string stays live through the call.
 }
 
