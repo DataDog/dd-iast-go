@@ -166,9 +166,12 @@ func mix64(x uint64) uint64 {
 }
 
 // Analyzed reports whether the request of the given span is sampled, and
-// whether its root span is known as finished. It only reads the store: a
-// request that has no annotation yet gets none, uses no capacity, and logs
-// nothing when the store is full.
+// whether its root span finished. It only reads the store: a request that has
+// no annotation yet gets none, uses no capacity, and logs nothing when the
+// store is full.
+//
+// A request with no entry is reported as finished while new annotations are
+// refused: the finish of a root was not recorded, and this request can be it.
 func Analyzed(span *tracer.Span) (isSampled, closed bool) {
 	if span == nil {
 		return false, false
@@ -178,7 +181,10 @@ func Analyzed(span *tracer.Span) (isSampled, closed bool) {
 		return false, false
 	}
 	ann, ok := lookup(weak.Make(root), root.Context().SpanID())
-	return true, ok && ann.Closed()
+	if !ok {
+		return true, refusing()
+	}
+	return true, ann.Closed()
 }
 
 // AnnotationFor returns the [*Annotation] for the root of the given

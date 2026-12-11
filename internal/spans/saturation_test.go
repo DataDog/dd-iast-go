@@ -16,6 +16,7 @@ import (
 	"weak"
 
 	"github.com/DataDog/dd-iast-go/internal/spans"
+	"github.com/DataDog/dd-iast-go/internal/vulnerability"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 )
@@ -152,6 +153,11 @@ func TestUnrecordedRootStaysRefusedWhenAPlaceIsFree(t *testing.T) {
 	}
 	if _, o := spans.StoreStateForTest(); o != 0 {
 		t.Fatalf("%d units of capacity in use", o)
+	}
+	var executed atomic.Uint64
+	vulnerability.RecordSink(child, &executed)
+	if got := executed.Load(); got != 0 {
+		t.Fatalf("a late sink of an unrecorded root added %d to the executed sinks", got)
 	}
 }
 
