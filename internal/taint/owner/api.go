@@ -18,6 +18,12 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
 
+// noescape hides a pointer from escape analysis, for callees that only read or copy the memory during the call.
+//
+//go:linkname noescape runtime.noescape
+//go:noescape
+func noescape(unsafe.Pointer) unsafe.Pointer
+
 func fromContext(ctx context.Context) heapranges.Owner {
 	if ctx != nil {
 		if h, ok := ctx.Value(contextKey{}).(requestHandle); ok {
@@ -70,6 +76,33 @@ func AddSource(ctx context.Context, p unsafe.Pointer, n uintptr, kind heapranges
 		return false
 	}
 	return t.addSource(requestOwner, p, n, kind, origin, name, value)
+}
+
+// LabelBody labels the n bytes that a request body Read wrote at p, for the request that registered receiver.
+func LabelBody(receiver, p unsafe.Pointer, n uintptr) {
+	if receiver == nil || p == nil || n == 0 || !heapranges.Enabled() {
+		return
+	}
+	t := globalTable.Load()
+	if t == nil || t.busy.Load() == 0 {
+		return
+	}
+	defer heapranges.Recover("request source: body")
+	t.labelBody(receiver, noescape(p), n)
+}
+
+// Relabel gives a more specific origin and a name to memory that has a coarse origin of the current request.
+// It never labels other memory.
+func Relabel(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
+	if p == nil || n < 2 || n > 64*1024 || !heapranges.Enabled() {
+		return
+	}
+	t := globalTable.Load()
+	if t == nil {
+		return
+	}
+	defer heapranges.Recover("request source: accessor")
+	t.relabelFrom(ctx, noescape(p), n, to, name)
 }
 
 // Attribute returns source information for the current request.

@@ -90,6 +90,7 @@ func main() {
 		OperationsOK bool              `json:"operations_ok"`
 		CopyValid    bool              `json:"copy_valid"`
 		MappingValid bool              `json:"mapping_valid"`
+		LogValid     bool              `json:"rangelog_valid"`
 		ReuseError   string            `json:"reuse_error"`
 	}{Enabled: heapranges.Enabled(), Settings: settings}
 	if knobs.Gate != nil {
@@ -285,6 +286,9 @@ func main() {
 	}
 	if len(os.Args) > 2 && os.Args[1] == "mapping" {
 		result.MappingValid = exerciseMap(os.Args[2])
+	}
+	if len(os.Args) > 2 && os.Args[1] == "rangelog" {
+		result.LogValid = exerciseRangeLog(os.Args[2])
 	}
 	if err := json.NewEncoder(os.Stdout).Encode(result); err != nil {
 		os.Exit(1)

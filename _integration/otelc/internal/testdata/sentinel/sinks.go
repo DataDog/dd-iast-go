@@ -15,7 +15,7 @@ import (
 	"os/exec"
 	"strings"
 
-	_ "github.com/DataDog/dd-iast-go/_integration/otelc/internal/initsinks"
+	_ "github.com/DataDog/dd-iast-go/_integration/otelc/internal/testdata/initsinks"
 	"github.com/DataDog/dd-iast-go/internal/config"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/spans"

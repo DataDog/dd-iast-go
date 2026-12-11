@@ -1,0 +1,20 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+version: v1.3.0
+
+io_declarations:
+  target: io
+  do:
+    - add_file:
+        file: otelc_decl_io.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+io_read_all:
+  target: io
+  where:
+    func: ReadAll
+  do:
+    - inject_code:
+        raw: if __dd_iast_readall_ready() && __dd_iast_enter_readall(33) { return __dd_iast_readall(r) }

@@ -18,4 +18,8 @@ var (
 	BeforePin             func()
 	HiddenWrapper         func() uint32
 	NoSnapshot            func() bool
+	BrokenBodyLayout      func() bool
+	BodyLabelStep         func()
+	// Usage returns the largest number of source records and of arena bytes that a request uses.
+	Usage func() (records, arena int)
 )

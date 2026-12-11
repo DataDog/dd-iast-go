@@ -663,6 +663,24 @@ func ddiastTakeGoroutineToken(token uint8) bool {
 //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
 func ddiastHeapRangesNeedRuntime() {}
 
+var ddiastReadAllReady ddheapatomic.Uint32
+
+// ddiastReadAllIsReady is the guard of the woven io.ReadAll. The flag is in the runtime because an import
+// of an atomic package cannot be added to io.
+//
+//go:linkname ddiastReadAllIsReady
+//go:nosplit
+func ddiastReadAllIsReady() bool { return ddiastReadAllReady.Load() != 0 }
+
+//go:linkname ddiastSetReadAllReady github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetReadAllReady
+func ddiastSetReadAllReady(ready bool) {
+	if ready {
+		ddiastReadAllReady.Store(1)
+	} else {
+		ddiastReadAllReady.Store(0)
+	}
+}
+
 //go:linkname ddiastHeapRangesGate github.com/DataDog/dd-iast-go/internal/taint/heapranges.runtimeGate
 func ddiastHeapRangesGate() uint32 {
 	return ddiastHeapGate.Load()
@@ -1849,7 +1867,7 @@ func ddiastSetAppend(ctx *ddiastSetWork, item ddiastRange) {
 }
 
 //go:nosplit
-func ddiastSetNew(ctx *ddiastSetWork, begin, end uint32) {
+func ddiastSetNew(ctx *ddiastSetWork, begin, end uint32, flags uint8) {
 	if begin >= end {
 		return
 	}
@@ -1859,7 +1877,7 @@ func ddiastSetNew(ctx *ddiastSetWork, begin, end uint32) {
 		if limit > knownEnd {
 			limit = knownEnd
 		}
-		item := ddiastRange{offset: begin, length: uint32(limit - uint64(begin)), origin: ctx.origin}
+		item := ddiastRange{offset: begin, length: uint32(limit - uint64(begin)), origin: ctx.origin, flags: flags}
 		if ctx.kind == 2 {
 			item.snapshot = ctx.snapshot
 			if ctx.snapshot != ^uint32(0) {
@@ -1870,7 +1888,7 @@ func ddiastSetNew(ctx *ddiastSetWork, begin, end uint32) {
 		begin = uint32(limit)
 	}
 	if begin < end {
-		ddiastSetAppend(ctx, ddiastRange{offset: begin, length: end - begin, origin: ctx.origin & ddiastSensitive})
+		ddiastSetAppend(ctx, ddiastRange{offset: begin, length: end - begin, origin: ctx.origin & ddiastSensitive, flags: flags})
 		ctx.complete = false
 	}
 }
@@ -1920,7 +1938,7 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 			}
 			if item.offset >= ctx.end {
 				if cursor < ctx.end {
-					ddiastSetNew(ctx, cursor, ctx.end)
+					ddiastSetNew(ctx, cursor, ctx.end, 0)
 					cursor = ctx.end
 				}
 				ddiastSetAppend(ctx, item)
@@ -1938,7 +1956,7 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 				hi = ctx.end
 			}
 			if cursor < lo {
-				ddiastSetNew(ctx, cursor, lo)
+				ddiastSetNew(ctx, cursor, lo, 0)
 			}
 			generation := item.origin & ddiastOriginGenerationMask
 			ownerMask := uint64(1<<46 - 1)
@@ -1954,7 +1972,7 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 				ctx.complete = false
 				ctx.conflict = true
 			} else {
-				ddiastSetNew(ctx, lo, hi)
+				ddiastSetNew(ctx, lo, hi, item.flags&ddiastFlagExposedPath)
 			}
 			cursor = hi
 			if itemEnd > uint64(ctx.end) {
@@ -1967,7 +1985,7 @@ func ddiastPrepareSet(entry uint32, ctx *ddiastSetWork) bool {
 		return false
 	}
 	if cursor < ctx.end {
-		ddiastSetNew(ctx, cursor, ctx.end)
+		ddiastSetNew(ctx, cursor, ctx.end, 0)
 	}
 	return !ctx.invalid
 }
@@ -2536,6 +2554,275 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 	KeepAlive(dst)
 	KeepAlive(src)
 	return result
+}
+
+type ddiastRangeLog struct {
+	ranges [64]ddiastRange
+	kinds  [64]uint8
+	count  uint32
+	_      uint32
+	// full is 0, or 1 plus the output offset from which the log stopped recording.
+	full uint64
+}
+
+type ddiastApplyWork struct {
+	destination [65]ddiastRange
+	source      [65]ddiastRange
+	input       [65]ddiastRange
+	pieces      [65]ddiastRange
+	output      [65]ddiastRange
+	cache       [65]ddiastRange
+}
+
+var (
+	_ [1616 - ddheapunsafe.Sizeof(ddiastRangeLog{})]byte
+	_ [ddheapunsafe.Sizeof(ddiastRangeLog{}) - 1616]byte
+	_ [1536 - ddheapunsafe.Offsetof(ddiastRangeLog{}.kinds)]byte
+	_ [ddheapunsafe.Offsetof(ddiastRangeLog{}.kinds) - 1536]byte
+	_ [1600 - ddheapunsafe.Offsetof(ddiastRangeLog{}.count)]byte
+	_ [ddheapunsafe.Offsetof(ddiastRangeLog{}.count) - 1600]byte
+	_ [1608 - ddheapunsafe.Offsetof(ddiastRangeLog{}.full)]byte
+	_ [ddheapunsafe.Offsetof(ddiastRangeLog{}.full) - 1608]byte
+)
+
+const ddiastLogLimit = uint64(^uint32(0))
+
+//go:nosplit
+func ddiastLogStop(log *ddiastRangeLog, from uint64) {
+	if log.full != 0 {
+		return
+	}
+	if from > ddiastLogLimit {
+		from = ddiastLogLimit
+	}
+	log.full = from + 1
+}
+
+//go:nosplit
+func ddiastLogAppend(log *ddiastRangeLog, item ddiastRange, kind uint8) bool {
+	if log.full != 0 || log.count > uint32(len(log.ranges)) {
+		ddiastLogStop(log, 0)
+		return false
+	}
+	if item.length == 0 {
+		return true
+	}
+	if log.count != 0 {
+		previous := &log.ranges[log.count-1]
+		end := uint64(previous.offset) + uint64(previous.length)
+		contiguousSnapshot := uint64(previous.snapshot)+uint64(previous.length) == uint64(item.snapshot) ||
+			(previous.snapshot == ^uint32(0) && item.snapshot == ^uint32(0))
+		if uint64(item.offset) == end && log.kinds[log.count-1] == kind && previous.origin == item.origin &&
+			previous.marks == item.marks && previous.flags == item.flags &&
+			(kind != 2 || previous.origin&ddiastOriginGenerationMask == 0 || contiguousSnapshot) {
+			previous.length += item.length
+			return true
+		}
+		if uint64(item.offset) < end || log.count == uint32(len(log.ranges)) {
+			log.count--
+			ddiastLogStop(log, uint64(previous.offset))
+			return false
+		}
+	}
+	log.ranges[log.count] = item
+	log.kinds[log.count] = kind
+	log.count++
+	return true
+}
+
+func ddiastRecordSlow(log *ddiastRangeLog, span *mspan, offset, index, n, at uint32, work *[64]ddiastRange) {
+	mp, processor := ddiastEnter()
+	entry := ddiastReadEntry(span, index)
+	if entry == 0 || entry == ddiastEntryPrivate {
+		if mp != nil {
+			ddiastLeave(mp, processor)
+		}
+		return
+	}
+	unknown := ddiastRange{offset: at, length: n, origin: ddiastSensitive, flags: ddiastFlagExposedPath, snapshot: ^uint32(0)}
+	if mp == nil {
+		ddiastLogAppend(log, unknown, 2)
+		return
+	}
+	count, kind, ok := uint32(0), uint8(0), false
+	if entry != ddiastEntryPoison {
+		count, kind, ok = ddiastCopyLoad(entry, uint32(span.elemsize), work)
+	}
+	if !ok {
+		ddiastLogAppend(log, unknown, 2)
+	}
+	for i := uint32(0); ok && i < count; i++ {
+		item := work[i]
+		end := uint64(item.offset) + uint64(item.length)
+		if end <= uint64(offset) || uint64(item.offset) >= uint64(offset)+uint64(n) {
+			continue
+		}
+		lo := item.offset
+		if lo < offset {
+			lo = offset
+		}
+		hi := uint32(end)
+		if end > uint64(offset)+uint64(n) {
+			hi = offset + n
+		}
+		item = ddiastSetPiece(item, lo, hi)
+		item.offset = at + lo - offset
+		ok = ddiastLogAppend(log, item, kind)
+	}
+	ddiastLeave(mp, processor)
+}
+
+// ddiastRecordRanges must not read the bytes of p: the application can write them at the same time.
+//
+//go:linkname ddiastRecordRanges github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenRecordRanges
+//go:nosplit
+func ddiastRecordRanges(log, p ddheapunsafe.Pointer, n uintptr, at uint64, scratch ddheapunsafe.Pointer) {
+	if ddiastHeapGate.Load() != 1 || log == nil || n == 0 {
+		return
+	}
+	ranges := (*ddiastRangeLog)(log)
+	if ranges.full != 0 {
+		return
+	}
+	if at > ddiastLogLimit || uint64(n) > ddiastLogLimit-at {
+		ddiastLogStop(ranges, at)
+		return
+	}
+	span, offset, index := ddiastClassify(p, n)
+	if span != nil {
+		ddiastRecordSlow(ranges, span, uint32(offset), index, uint32(n), uint32(at), (*[64]ddiastRange)(scratch))
+	}
+	KeepAlive(p)
+}
+
+func ddiastApplySources(log *ddiastRangeLog, n uint32, dst ddheapunsafe.Pointer, work *ddiastApplyWork, budget *uint64, knobs uint32) uint32 {
+	source := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.source[0]))
+	input := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.input[0]))
+	pieces := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.pieces[0]))
+	var count uint32
+	ok := true
+	for i := uint32(0); ok && i < log.count && i < uint32(len(log.ranges)); i++ {
+		item := log.ranges[i]
+		if item.offset >= n {
+			break
+		}
+		if uint64(item.offset)+uint64(item.length) > uint64(n) {
+			item = ddiastSetPiece(item, item.offset, n)
+		}
+		input[0] = item
+		produced := ddiastCopySource(input, 1, log.kinds[i], item.offset, item.length, ddheapunsafe.Add(dst, uintptr(item.offset)), pieces, budget, knobs)
+		for j := uint32(0); ok && j < produced; j++ {
+			piece := pieces[j]
+			piece.offset += item.offset
+			count, ok = ddiastCopyAppend(source, count, piece, 2, n)
+		}
+	}
+	if ok && log.full != 0 && log.full-1 < uint64(n) {
+		from := uint32(log.full - 1)
+		count, _ = ddiastCopyAppend(source, count, ddiastRange{offset: from, length: n - from, origin: ddiastSensitive, flags: ddiastFlagExposedPath, snapshot: ^uint32(0)}, 2, n)
+	}
+	return count
+}
+
+func ddiastApplySlow(log *ddiastRangeLog, dst ddheapunsafe.Pointer, n uintptr, requestedKind uint8, self uint64, work *ddiastApplyWork, span *mspan, offset uintptr, index, knobs uint32) bool {
+	mp, processor := ddiastEnter()
+	if mp == nil {
+		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+		KeepAlive(dst)
+		return false
+	}
+	destination := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.destination[0]))
+	source := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.source[0]))
+	output := (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.output[0]))
+	usable := ddiastCopyUsable(self)
+	var result bool
+	for attempt := 0; attempt < 4; attempt++ {
+		budget := ddiastSnapshotSize
+		old := ddiastReadEntry(span, index)
+		if old == ddiastEntryPoison {
+			break
+		}
+		kind, oldKind := requestedKind, requestedKind
+		var oldCount uint32
+		if old == 0 {
+			if kind == 1 {
+				kind = 2
+			}
+			oldKind = kind
+		} else if old == ddiastEntryPrivate {
+			oldKind = 1
+			if kind != 2 {
+				kind = 1
+			}
+		} else {
+			var ok bool
+			oldCount, oldKind, ok = ddiastCopyLoad(old, uint32(span.elemsize), destination)
+			if !ok {
+				ddiastPoisonAndRetire(span, index, processor, knobs)
+				break
+			}
+			kind = oldKind
+			if oldKind == 1 && requestedKind == 2 {
+				kind = 2
+			}
+		}
+		sources := ddiastApplySources(log, uint32(n), dst, work, &budget, knobs)
+		ctx := ddiastCopyContext{out: output, source: source, sources: sources, start: uint32(offset), end: uint32(offset + n),
+			extent: uint32(span.elemsize), kind: kind, wasKind: oldKind, base: uintptr(dst) - offset, self: self, budget: &budget, cache: (*[64]ddiastRange)(ddheapunsafe.Pointer(&work.cache[0])), knobs: knobs, usable: usable}
+		ddiastCopyPrepare(destination, oldCount, &ctx)
+		fail := false
+		if knobs&ddiastKnobCopyFailures != 0 {
+			fail = ddiastKnobFailCopy(uint32(attempt))
+		}
+		if ddiastCopySame(old, oldKind, kind, destination, oldCount, output, ctx.count) {
+			if !fail && ddiastCompareEntry(span, index, old, old) {
+				result = true
+				break
+			}
+			if attempt == 3 {
+				ddiastPoisonAndRetire(span, index, processor, knobs)
+			}
+			continue
+		}
+		next, ok := ddiastBuildWriteChain(output, ctx.count, kind, processor, knobs)
+		if !ok {
+			ddiastPoisonAndRetire(span, index, processor, knobs)
+			break
+		}
+		if ctx.count == 0 && kind == 1 {
+			next = ddiastEntryPrivate
+		}
+		if !fail && ddiastPublishEntry(span, index, old, next, processor, knobs) {
+			result = true
+			break
+		}
+		if ddiastRecordEntry(next) {
+			ddiastRetireWriter(processor, next, ddiastRetireRecord, knobs)
+		}
+		if attempt == 3 {
+			ddiastPoisonAndRetire(span, index, processor, knobs)
+		}
+	}
+	ddiastLeave(mp, processor)
+	KeepAlive(dst)
+	return result
+}
+
+//go:linkname ddiastApplyRanges github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenApplyRanges
+//go:nosplit
+func ddiastApplyRanges(log, dst ddheapunsafe.Pointer, n uintptr, requestedKind uint8, self uint64, scratch ddheapunsafe.Pointer) bool {
+	if ddiastHeapGate.Load() != 1 || requestedKind > 2 || log == nil || uint64(n) > ddiastLogLimit {
+		return false
+	}
+	if n == 0 {
+		return true
+	}
+	knobs := ddiastTestKnobs.Load()
+	span, offset, index := ddiastClassify(dst, n)
+	if span == nil {
+		return false
+	}
+	return ddiastApplySlow((*ddiastRangeLog)(log), dst, n, requestedKind, self, (*ddiastApplyWork)(scratch), span, offset, index, knobs)
 }
 
 type ddiastMapInput struct {
@@ -3201,6 +3488,15 @@ type ddiastRetirementState struct {
 	lostRecordUnits      ddheapatomic.Uint64
 	lostSnapshotUnits    ddheapatomic.Uint64
 	_                    [40]byte
+}
+
+//go:linkname ddiastDroppedWrites github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenDroppedWrites
+func ddiastDroppedWrites() uint64 {
+	total := ddiastNoPDrop.Load()
+	for i := range ddiastRetireState {
+		total += ddiastRetireState[i].dropped.Load()
+	}
+	return total
 }
 
 //go:linkname ddiastTestRecordDrops github.com/DataDog/dd-iast-go/internal/taint/heapranges.testRecordDrops
