@@ -3,30 +3,19 @@
 // This product includes software developed at Datadog (https://www.datadoghq.com/).
 // Copyright 2026-present Datadog, Inc.
 
-package injection
+package sql
 
 import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
 	"io"
-	"os/exec"
-	"sync/atomic"
 
+	"github.com/DataDog/dd-iast-go/internal/injection"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
-
-var probed atomic.Uint32
-
-func consumeProbe(hook uint8) bool {
-	if hook > 9 || !heapranges.TakeGoroutineToken(20+hook) {
-		return false
-	}
-	probed.Or(1 << hook)
-	return true
-}
 
 type probeDriver struct{}
 type probeConnector struct{}
@@ -58,11 +47,8 @@ func (probeRows) Close() error                               { return nil }
 func (probeRows) Next([]driver.Value) error                  { return io.EOF }
 
 func init() {
-	if sqlWoven {
-		telemetry.InstrumentedSink[constants.VulnerabilityTypeSqlInjection].Add(9)
-	}
-	if commandWoven {
-		telemetry.InstrumentedSink[constants.VulnerabilityTypeCommandInjection].Add(1)
+	if woven {
+		telemetry.InstrumentedSink[constants.VulnerabilityTypeSqlInjection].Add(injection.SQLHooks)
 	}
 	hooksReady.Store(true)
 	if !heapranges.Enabled() {
@@ -89,7 +75,7 @@ func probeSinks() string {
 		return "sink probe: connection"
 	}
 	defer func() { _ = conn.Close() }()
-	queries := []func() error{
+	queries := [injection.SQLHooks]func() error{
 		func() error {
 			rows, err := db.QueryContext(ctx, "probe")
 			if err == nil {
@@ -136,20 +122,11 @@ func probeSinks() string {
 			return err
 		},
 	}
-	names := [...]string{"DB.QueryContext", "DB.ExecContext", "DB.PrepareContext", "Tx.QueryContext", "Tx.ExecContext", "Tx.PrepareContext", "Conn.QueryContext", "Conn.ExecContext", "Conn.PrepareContext"}
+	names := [injection.SQLHooks]string{"DB.QueryContext", "DB.ExecContext", "DB.PrepareContext", "Tx.QueryContext", "Tx.ExecContext", "Tx.PrepareContext", "Conn.QueryContext", "Conn.ExecContext", "Conn.PrepareContext"}
 	for i, call := range queries {
-		heapranges.SetGoroutineToken(uint8(20 + i))
-		err := call()
-		heapranges.TakeGoroutineToken(uint8(20 + i))
-		if err != nil || probed.Load()&(1<<i) == 0 {
+		if !injection.Probe(uint8(i), call) {
 			return "sink probe: " + names[i]
 		}
-	}
-	heapranges.SetGoroutineToken(29)
-	_ = (&exec.Cmd{}).Start()
-	heapranges.TakeGoroutineToken(29)
-	if probed.Load()&(1<<9) == 0 {
-		return "sink probe: Cmd.Start"
 	}
 	return ""
 }

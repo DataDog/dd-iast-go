@@ -3,7 +3,7 @@
 // This product includes software developed at Datadog (https://www.datadoghq.com/).
 // Copyright 2026-present Datadog, Inc.
 
-package injection_test
+package command_test
 
 import (
 	"context"
@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/DataDog/dd-iast-go/iast/injection"
+	"github.com/DataDog/dd-iast-go/iast/injection/command"
 	"github.com/DataDog/dd-iast-go/internal/build"
 	"github.com/DataDog/dd-iast-go/internal/config"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
@@ -24,6 +24,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/spans"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner"
+	"github.com/DataDog/dd-iast-go/internal/testutil/sinktest"
 	"github.com/DataDog/dd-iast-go/taint"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
@@ -45,7 +46,7 @@ func TestReports(t *testing.T) {
 		return
 	}
 	info, ok := debug.ReadBuildInfo()
-	if !ok || !probePlatformSupported(runtime.GOOS, runtime.GOARCH, info.Settings) {
+	if !ok || !sinktest.TrackingSupported(runtime.GOOS, runtime.GOARCH, info.Settings) {
 		t.Skip("tracking unsupported")
 	}
 	config.RequestSamplingPct = 100
@@ -64,21 +65,14 @@ func TestReports(t *testing.T) {
 	if !taint.TaintString(ctx, value, taint.OriginHTTPRequestParameter, "input") {
 		t.Fatal("could not label input")
 	}
-	sqlBefore := telemetry.ExecutedSink.SqlInjection.Load()
-	commandBefore := telemetry.ExecutedSink.CommandInjection.Load()
-	injection.ReportSQL(ctx, "", 0)
-	injection.ReportSQL(ctx, "select 1", 0)
-	injection.ReportSQL(ctx, value, 0)
-	injection.ReportCommand(ctx, "", nil)
-	injection.ReportCommand(ctx, "/bin/echo", []string{"clean"})
-	injection.ReportCommand(ctx, "/bin/echo", make([]string, 65537))
-	injection.ReportCommand(ctx, "/bin/echo", []string{"/bin/echo", value})
-	injection.ReportCommand(ctx, value, []string{value})
-	injection.ReportCommand(ctx, value, []string{"different"})
-	if got := telemetry.ExecutedSink.SqlInjection.Load() - sqlBefore; got != 3 {
-		t.Fatalf("SQL sink executions = %d, want 3", got)
-	}
-	if got := telemetry.ExecutedSink.CommandInjection.Load() - commandBefore; got != 6 {
+	before := telemetry.ExecutedSink.CommandInjection.Load()
+	command.ReportCommand(ctx, "", nil)
+	command.ReportCommand(ctx, "/bin/echo", []string{"clean"})
+	command.ReportCommand(ctx, "/bin/echo", make([]string, 65537))
+	command.ReportCommand(ctx, "/bin/echo", []string{"/bin/echo", value})
+	command.ReportCommand(ctx, value, []string{value})
+	command.ReportCommand(ctx, value, []string{"different"})
+	if got := telemetry.ExecutedSink.CommandInjection.Load() - before; got != 6 {
 		t.Fatalf("command sink executions = %d, want 6", got)
 	}
 	otherSpan := tracer.StartSpan("other")
@@ -90,8 +84,7 @@ func TestReports(t *testing.T) {
 	}
 	heapranges.SetGoroutineOwner(otherOwner)
 	defer heapranges.SetGoroutineOwner(heapranges.NoOwner)
-	injection.ReportSQL(context.Background(), value, 0)
-	injection.ReportCommand(context.Background(), value, []string{value})
+	command.ReportCommand(context.Background(), value, []string{value})
 	otherAnn := spans.AnnotationFor(otherSpan)
 	otherAnn.RLock()
 	otherCount := len(otherAnn.Vulnerabilities)
@@ -103,21 +96,16 @@ func TestReports(t *testing.T) {
 	ann.RLock()
 	findings := append([]model.Vulnerability(nil), ann.Vulnerabilities...)
 	ann.RUnlock()
-	var sql, command int
-	for _, finding := range findings {
-		switch finding.Type {
-		case constants.VulnerabilityTypeSqlInjection:
-			sql++
-		case constants.VulnerabilityTypeCommandInjection:
-			command++
-		}
+	if len(findings) != 3 {
+		t.Fatalf("findings = %+v, want 3", findings)
 	}
-	if sql != 1 || command != 3 {
-		t.Fatalf("SQL findings = %d, command findings = %d, want 1 and 3: %+v", sql, command, findings)
+	for _, finding := range findings {
+		if finding.Type != constants.VulnerabilityTypeCommandInjection {
+			t.Fatalf("finding type = %v, want command injection", finding.Type)
+		}
 	}
 }
 
 func TestReportsWithoutOwner(t *testing.T) {
-	injection.ReportSQL(context.Background(), "clean", 0)
-	injection.ReportCommand(context.Background(), "clean", nil)
+	command.ReportCommand(context.Background(), "clean", nil)
 }

@@ -4,8 +4,8 @@
 # Copyright 2026-present Datadog, Inc.
 ---
 meta:
-  name: github.com/DataDog/dd-iast-go/iast/injection
-  description: SQL and command injection detection
+  name: github.com/DataDog/dd-iast-go/iast/injection/sql
+  description: SQL injection detection
 
 aspects:
   - id: sql-DB-QueryContext
@@ -19,18 +19,18 @@ aspects:
     advice:
       - inject-declarations:
           links:
-            - github.com/DataDog/dd-iast-go/iast/injection
+            - github.com/DataDog/dd-iast-go/iast/injection/sql
           imports:
             context: context
             ddiastatomic: sync/atomic
           template: |-
-            //go:linkname __dd__iast_ReportSQL__ github.com/DataDog/dd-iast-go/iast/injection.ReportSQL
+            //go:linkname __dd__iast_ReportSQL__ github.com/DataDog/dd-iast-go/iast/injection/sql.ReportSQL
             func __dd__iast_ReportSQL__(context.Context, string, uint8)
 
-            //go:linkname __dd__iast_hooksReady__ github.com/DataDog/dd-iast-go/iast/injection.hooksReady
+            //go:linkname __dd__iast_hooksReady__ github.com/DataDog/dd-iast-go/iast/injection/sql.hooksReady
             var __dd__iast_hooksReady__ ddiastatomic.Bool
 
-            //go:linkname __dd__iast_sqlWoven__ github.com/DataDog/dd-iast-go/iast/injection.sqlWoven
+            //go:linkname __dd__iast_sqlWoven__ github.com/DataDog/dd-iast-go/iast/injection/sql.woven
             var __dd__iast_sqlWoven__ bool
 
             func init() { __dd__iast_sqlWoven__ = true }
@@ -132,32 +132,3 @@ aspects:
     advice:
       - prepend-statements:
           template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportSQL__(ctx, query, 8) }
-
-  - id: exec-Cmd-Start
-    join-point:
-      all-of:
-        - import-path: os/exec
-        - function-body:
-            function:
-              - receiver: "*os/exec.Cmd"
-              - name: Start
-    advice:
-      - inject-declarations:
-          links:
-            - github.com/DataDog/dd-iast-go/iast/injection
-          imports:
-            context: context
-            ddiastatomic: sync/atomic
-          template: |-
-            //go:linkname __dd__iast_ReportCommand__ github.com/DataDog/dd-iast-go/iast/injection.ReportCommand
-            func __dd__iast_ReportCommand__(context.Context, string, []string)
-
-            //go:linkname __dd__iast_hooksReady__ github.com/DataDog/dd-iast-go/iast/injection.hooksReady
-            var __dd__iast_hooksReady__ ddiastatomic.Bool
-
-            //go:linkname __dd__iast_commandWoven__ github.com/DataDog/dd-iast-go/iast/injection.commandWoven
-            var __dd__iast_commandWoven__ bool
-
-            func init() { __dd__iast_commandWoven__ = true }
-      - prepend-statements:
-          template: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportCommand__(c.ctx, c.Path, c.Args) }
