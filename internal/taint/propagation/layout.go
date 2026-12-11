@@ -108,7 +108,6 @@ type formatter struct {
 func (f formatter) flag(offset uintptr) bool { return *(*bool)(unsafe.Add(f.p, offset)) }
 func (f formatter) int(offset uintptr) int   { return *(*int)(unsafe.Add(f.p, offset)) }
 
-// buffer returns the output buffer of the formatter.
 func (f formatter) buffer() []byte {
 	if b := *(**[]byte)(unsafe.Add(f.p, f.layout.buf)); b != nil {
 		return *b

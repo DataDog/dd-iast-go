@@ -24,13 +24,13 @@ func exerciseQuoteBudget() string {
 		return "the fmt wrappers are off"
 	}
 	const (
-		unit       = "a\"\n\x00­é\U000e0001"
+		unit       = "a\"\n\x00\u00ad\u00e9\U000e0001"
 		quotedUnit = 1 + 2 + 2 + 4 + 6 + 2 + 10
 		budget     = 64 << 10
 	)
 	quotedValue = []byte(strings.Repeat(unit, 1<<20/len(unit)+1))
-	text := unsafe.String(unsafe.SliceData(quotedValue), len(quotedValue))
-	if !heapranges.Set(unsafe.Pointer(unsafe.SliceData(quotedValue)), uintptr(len(quotedValue)), 1, heapranges.Immutable) {
+	text := unsafe.String(unsafe.SliceData(quotedValue), len(quotedValue))                                                  //nolint:gosec // The value is a global variable.
+	if !heapranges.Set(unsafe.Pointer(unsafe.SliceData(quotedValue)), uintptr(len(quotedValue)), 1, heapranges.Immutable) { //nolint:gosec // The value is a global variable.
 		return "cannot label the value"
 	}
 	before := testcontrol.ScannedBytes()
@@ -45,7 +45,7 @@ func exerciseQuoteBudget() string {
 	}
 	mapped := uint32(1 + budget/len(unit)*quotedUnit + 1 + 2 + 2 + 4)
 	covered := uint32(1)
-	for _, r := range heapranges.Ranges(unsafe.Pointer(unsafe.StringData(quoted)), uintptr(len(quoted)), nil) {
+	for _, r := range heapranges.Ranges(unsafe.Pointer(unsafe.StringData(quoted)), uintptr(len(quoted)), nil) { //nolint:gosec // The result stays live through the loop.
 		known := r.Origin&(1<<40-1) != 0
 		if r.Off != covered || known != (r.Off < mapped) || (known && (r.Origin != 1 || r.Off+r.Len > mapped)) {
 			return fmt.Sprintf("range %+v after %d bytes, with %d mapped bytes", r, covered, mapped)

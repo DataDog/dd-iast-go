@@ -33,7 +33,7 @@ fmt_buffer_write:
     recv: "*buffer"
   do:
     - inject_code:
-        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_write(b, p) { return }
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_write(50, b, p) { return }
 
 fmt_buffer_write_string:
   target: fmt
@@ -42,7 +42,7 @@ fmt_buffer_write_string:
     recv: "*buffer"
   do:
     - inject_code:
-        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_write_string(b, s) { return }
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_write_string(51, b, s) { return }
 
 fmt_write_padding:
   target: fmt
@@ -51,7 +51,7 @@ fmt_write_padding:
     recv: "*fmt"
   do:
     - inject_code:
-        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_write_padding(f, n) { return }
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_write_padding(52, f, n) { return }
 
 fmt_hex_string:
   target: fmt
@@ -60,7 +60,7 @@ fmt_hex_string:
     recv: "*fmt"
   do:
     - inject_code:
-        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_sbx(f, s, b, digits) { return }
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_sbx(53, f, s, b, digits) { return }
 
 fmt_quoted_string:
   target: fmt
@@ -69,7 +69,7 @@ fmt_quoted_string:
     recv: "*fmt"
   do:
     - inject_code:
-        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_q(f, s) { return }
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_q(54, f, s) { return }
 
 fmt_printer_free:
   target: fmt
