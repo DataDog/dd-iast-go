@@ -45,7 +45,7 @@
 "github.com/ebitengine/purego","https://github.com/ebitengine/purego","['Apache-2.0']","['ebitengine']"
 "github.com/fsnotify/fsnotify","https://github.com/fsnotify/fsnotify","['BSD-3-Clause']","['The Go Authors', 'fsnotify Authors']"
 "github.com/go-chi/chi/v5","https://github.com/go-chi/chi","['MIT']","['Peter Kieltyka Google Inc.']"
-"github.com/go-chi/render","https://github.com/go-chi/render","['MIT']","['https://github.com/go-chi authors']"
+"github.com/go-chi/render","https://github.com/go-chi/render","['MIT']","['https://github.com/go-chi']"
 "github.com/goccy/go-yaml","https://github.com/goccy/go-yaml","['MIT']","['Masaaki Goshima']"
 "github.com/gofrs/flock","https://github.com/gofrs/flock","['BSD-3-Clause']","['The Gofrs', 'Tim Heckman']"
 "github.com/google/uuid","https://github.com/google/uuid","['BSD-3-Clause']","['Google Inc.']"
