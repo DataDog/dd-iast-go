@@ -206,3 +206,36 @@ func TestAttributionUsesOnlyTheCurrentOwner(t *testing.T) {
 	table.finish(3)
 	table.finish(2)
 }
+
+func TestSensitiveSourceSetsTheSensitiveBit(t *testing.T) {
+	f := fake()
+	table := newTable(1, f.backend())
+	owner := table.start(1)
+	defer table.finish(1)
+	data := []byte("source")
+	p := unsafe.Pointer(&data[0]) //nolint:gosec // The test keeps data live through the call.
+	for _, source := range []struct {
+		name, value string
+		sensitive   bool
+	}{
+		{"id", "42", false},
+		{"password", "42", true},
+		{"api_key", "42", true},
+		{"note", "Bearer abc.def", true},
+		{"note", "bear", false},
+	} {
+		if !table.addSource(owner, p, uintptr(len(data)), heapranges.Immutable, constants.OriginHttpRequestParameter, source.name, source.value) {
+			t.Fatalf("source %q refused", source.name)
+		}
+		label := heapranges.Origin(f.lastOrigin.Load())
+		if got := label&sensitiveOrigin != 0; got != source.sensitive || label.Owner() != owner {
+			t.Errorf("source %q=%q: label %#x, sensitive %v, want %v", source.name, source.value, label, got, source.sensitive)
+		}
+	}
+	namePattern, valuePattern := config.RedactionNamePattern, config.RedactionValuePattern
+	config.RedactionNamePattern, config.RedactionValuePattern = nil, nil
+	t.Cleanup(func() { config.RedactionNamePattern, config.RedactionValuePattern = namePattern, valuePattern })
+	if !table.addSource(owner, p, uintptr(len(data)), heapranges.Immutable, constants.OriginHttpRequestParameter, "password", "Bearer abc.def") || heapranges.Origin(f.lastOrigin.Load())&sensitiveOrigin != 0 {
+		t.Error("a source is sensitive with no redaction pattern")
+	}
+}
