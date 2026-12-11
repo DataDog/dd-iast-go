@@ -1,0 +1,195 @@
+// Unless explicitly stated otherwise all files in this repository are licensed
+// under the Apache License Version 2.0.
+// This product includes software developed at Datadog (https://www.datadoghq.com/).
+// Copyright 2026-present Datadog, Inc.
+
+package propagationtest
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/DataDog/dd-iast-go/internal/build"
+)
+
+const escapeProgram = "github.com/DataDog/dd-iast-go/internal/taint/propagation/propagationtest/internal/fmtprog"
+
+var decisionLine = regexp.MustCompile(`^(.+?):\d+(?::\d+)?: (.+)$`)
+
+// escapeDecisions returns the decisions of the compiler that can add a heap allocation, for the named packages
+// of a build output: a value that escapes or moves to the heap, and a parameter that leaks. A key is the source
+// file and the message, with no line number, because the hooks move the lines. The value is the number of times
+// that the compiler printed it.
+func escapeDecisions(output string, packages ...string) (map[string]int, error) {
+	decisions := map[string]int{}
+	seen := map[string]bool{}
+	current := ""
+	for _, line := range strings.Split(output, "\n") {
+		if name, found := strings.CutPrefix(line, "# "); found {
+			current = strings.Fields(name)[0]
+			seen[current] = true
+			continue
+		}
+		match := decisionLine.FindStringSubmatch(line)
+		// With 2 -m flags the compiler also explains each decision, on lines that start with a space or end with a
+		// colon.
+		if match == nil || !seen[current] || strings.HasPrefix(line, " ") || strings.HasSuffix(line, ":") {
+			continue
+		}
+		wanted := false
+		for _, pkg := range packages {
+			wanted = wanted || current == pkg
+		}
+		message := match[2]
+		allocates := strings.Contains(message, "escapes to heap") || strings.HasPrefix(message, "moved to heap") || strings.HasPrefix(message, "leaking param")
+		if !wanted || !allocates {
+			continue
+		}
+		file := filepath.Base(match[1])
+		// A tool also adds code to a main package, for example to start a tracer: only the file of the program
+		// counts there.
+		if current != "fmt" && file != "main.go" {
+			continue
+		}
+		decisions[file+": "+message]++
+	}
+	for _, pkg := range packages {
+		if !seen[pkg] {
+			return nil, fmt.Errorf("the build output has no decision for %s", pkg)
+		}
+	}
+	return decisions, nil
+}
+
+// newEscapes returns the decisions of the woven build that the plain build does not have, and that are not
+// approved. In the code that the tool adds, only a value that goes to the heap counts: the parameters of the
+// added functions are new by nature, and a parameter that leaks there shows in the functions of fmt that call it.
+func newEscapes(plain, woven map[string]int, approved map[string]bool) []string {
+	plainFiles := map[string]bool{}
+	for key := range plain {
+		file, _, _ := strings.Cut(key, ": ")
+		plainFiles[file] = true
+	}
+	var added []string
+	for key, count := range woven {
+		file, message, _ := strings.Cut(key, ": ")
+		if count <= plain[key] || approved[key] || (!plainFiles[file] && strings.HasPrefix(message, "leaking param")) {
+			continue
+		}
+		added = append(added, key)
+	}
+	sort.Strings(added)
+	return added
+}
+
+func TestEscapeComparisonFindsNewEscapes(t *testing.T) {
+	plain := "# fmt\n/go/src/fmt/print.go:103:25: leaking param content: b\n/go/src/fmt/print.go:103:34: p does not escape\n/go/src/fmt/print.go:104:13: append escapes to heap\n" +
+		"/go/src/fmt/print.go:211:13: append escapes to heap\n# example.com/program\n./main.go:5:6: moved to heap: x\n"
+	woven := "# fmt\n/work/fmt/print.go:103:25: leaking param content: b\n/work/fmt/print.go:103:34: p does not escape\n/work/fmt/print.go:107:13: append escapes to heap\n" +
+		"/work/fmt/<generated>:36: leaking param content: b\n# example.com/program\n./main.go:5:6: moved to heap: x\n"
+	decide := func(output string) map[string]int {
+		t.Helper()
+		decisions, err := escapeDecisions(output, "fmt", "example.com/program")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return decisions
+	}
+	if added := newEscapes(decide(plain), decide(woven), nil); len(added) != 0 {
+		t.Fatalf("equal decisions give the new escapes %v", added)
+	}
+	for _, line := range []string{
+		"/work/fmt/print.go:103:34: leaking param: p\n",
+		"/work/fmt/print.go:300:2: moved to heap: buf\n",
+		"/work/fmt/<generated>:40: p escapes to heap\n",
+		"/work/fmt/print.go:104:13: append escapes to heap\n/work/fmt/print.go:105:13: append escapes to heap\n",
+	} {
+		changed := strings.Replace(woven, "# example.com/program\n", line+"# example.com/program\n", 1)
+		added := newEscapes(decide(plain), decide(changed), nil)
+		if len(added) != 1 {
+			t.Fatalf("%q gives the new escapes %v", line, added)
+		}
+		if again := newEscapes(decide(plain), decide(changed), map[string]bool{added[0]: true}); len(again) != 0 {
+			t.Fatalf("an approved escape is still new: %v", again)
+		}
+	}
+	if added := newEscapes(decide(plain), decide(woven+"./main.go:9:2: text escapes to heap\n"), nil); len(added) != 1 {
+		t.Fatalf("an escape in the program gives %v", added)
+	}
+	if _, err := escapeDecisions("# fmt\n", "fmt", "example.com/program"); err == nil {
+		t.Fatal("a build output with no decision for the program passed")
+	}
+}
+
+// buildEscapeProgram builds the program with the escape decisions of the compiler for fmt and for the program,
+// and returns the output of the compiler.
+func buildEscapeProgram(t *testing.T, tool string) string {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancel()
+	dir := t.TempDir()
+	// Orchestrion reads the compiler flags: it accepts neither "-m=2" nor a list of packages in 1 flag.
+	args := []string{"build", "-gcflags=fmt=-m -m", "-gcflags=" + escapeProgram + "=-m -m", "-o", filepath.Join(dir, "program"), escapeProgram}
+	cmd := exec.CommandContext(ctx, "go", args...) //nolint:gosec // The arguments are fixed.
+	// Each build has its own cache: the compiler prints its decisions only when it compiles a package.
+	cmd.Env = append(os.Environ(), "GOCACHE="+filepath.Join(dir, "cache"), "GOFLAGS=")
+	if tool != "" {
+		cmd = exec.CommandContext(ctx, "go", append([]string{"tool", tool, "go"}, args...)...) //nolint:gosec // The tool name is one of 2 constants.
+		cmd.Env = append(os.Environ(), "GOCACHE="+filepath.Join(dir, "cache"))
+		if tool == build.ToolOtelc {
+			cmd.Env = append(cmd.Env, "OTELC_WORK_DIR="+filepath.Join(dir, "otelc"))
+			if err := os.MkdirAll(filepath.Join(dir, "otelc"), 0o750); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("build with %q: %v\n%s", tool, err, output)
+	}
+	return string(output)
+}
+
+// TestTextWrapperEscapes fails when a hook makes a value of fmt, or of a program that calls fmt, go to the heap.
+// A value that escapes only with the hooks allocates in every call, also when taint tracking is off.
+func TestTextWrapperEscapes(t *testing.T) {
+	if !build.Instrumented() {
+		t.Skip("instrumentation required")
+	}
+	if testing.Short() {
+		t.Skip("the check builds the standard library 2 times")
+	}
+	approved := map[string]bool{}
+	list, err := os.ReadFile(filepath.Join("testdata", "approved-escapes.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(string(list), "\n") {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			approved[line] = true
+		}
+	}
+	plainOutput, wovenOutput := buildEscapeProgram(t, ""), buildEscapeProgram(t, build.Tool())
+	if !strings.Contains(wovenOutput, "__dd_iast_fmt_free") {
+		t.Fatal("the instrumented build has no fmt hook")
+	}
+	plain, err := escapeDecisions(plainOutput, "fmt", escapeProgram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	woven, err := escapeDecisions(wovenOutput, "fmt", escapeProgram)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if added := newEscapes(plain, woven, approved); len(added) != 0 {
+		t.Fatalf("the hooks add %d heap escapes that testdata/approved-escapes.txt does not list:\n%s", len(added), strings.Join(added, "\n"))
+	}
+}

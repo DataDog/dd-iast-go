@@ -22,8 +22,9 @@ const scanBudget = 64 << 10
 // scannedBytes counts the input bytes that the mapped wrappers read again.
 var scannedBytes atomic.Uint64
 
-// mapRanges is a variable for tests.
-var mapRanges = heapranges.Map
+// observeMap gets a copy of the segments of each group, for tests. The groups go to heapranges.Map with a
+// direct call: a call through a variable would make the mapping, and the input of the transform, escape.
+var observeMap func(offset uint32, size uint32, segments []heapranges.Segment)
 
 // mapping builds the segments of one transformed output, in output order, and gives them to the range table in
 // groups of at most heapranges.MaxSegments.
@@ -42,15 +43,11 @@ type mapping struct {
 	list   [heapranges.MaxSegments]heapranges.Segment
 }
 
-// start prepares the mapping of the size output bytes at dst, made from the bytes of src.
-func (m *mapping) start(dst unsafe.Pointer, size int, src unsafe.Pointer, srcLen int, kind heapranges.Kind, owner heapranges.Owner) bool {
-	if size <= 0 || uint64(size) > math.MaxUint32 || srcLen < 0 || uint64(srcLen) > math.MaxUint32 {
-		return false
-	}
-	m.dst, m.size, m.kind, m.owner = dst, uint32(size), kind, owner
-	m.src = heapranges.Input{P: src, N: uintptr(srcLen)}
-	m.sent, m.next, m.count, m.failed = 0, 0, 0, false
-	return true
+// mappable reports whether a mapping can describe an output of size bytes made from srcLen input bytes. The
+// caller then sets dst, size, src, kind and owner itself, with direct assignments: for the compiler, a pointer
+// that a method stores in the mapping escapes to the heap.
+func mappable(size, srcLen int) bool {
+	return size > 0 && uint64(size) <= math.MaxUint32 && srcLen >= 0 && uint64(srcLen) <= math.MaxUint32
 }
 
 func (m *mapping) add(segment heapranges.Segment) {
@@ -99,9 +96,17 @@ func (m *mapping) flush() {
 	if m.count == 0 {
 		return
 	}
-	inputs := [1]heapranges.Input{m.src}
-	mapRanges(unsafe.Add(m.dst, m.sent), uintptr(m.next-m.sent), inputs[:], m.list[:m.count], m.kind, m.owner)
+	m.publish(m.next-m.sent, m.list[:m.count])
 	m.sent, m.count = m.next, 0
+}
+
+// publish gives the segments of the size output bytes that start at m.sent to the range table.
+func (m *mapping) publish(size uint32, segments []heapranges.Segment) {
+	if observeMap != nil {
+		observeMap(m.sent, size, append([]heapranges.Segment(nil), segments...))
+	}
+	inputs := [1]heapranges.Input{m.src}
+	heapranges.Map(unsafe.Add(m.dst, m.sent), uintptr(size), inputs[:], segments, m.kind, m.owner)
 }
 
 // finish publishes the segments. The output bytes that no segment covers get the unknown origin. When the
@@ -114,7 +119,7 @@ func (m *mapping) finish(complete bool) {
 	m.flush()
 	if m.sent < m.size {
 		unknown := [1]heapranges.Segment{{DstLen: m.size - m.sent, Flags: heapranges.SegmentUnknown | heapranges.SegmentSensitive}}
-		mapRanges(unsafe.Add(m.dst, m.sent), uintptr(m.size-m.sent), nil, unknown[:], m.kind, m.owner)
+		m.publish(m.size-m.sent, unknown[:])
 	}
 }
 
@@ -144,7 +149,6 @@ func quotedWidth(r rune, width int, ascii bool) int {
 	return 10
 }
 
-// quoteScan is the result of mapQuoted.
 type quoteScan struct {
 	// bytes and runes are the size of the quoted text that the scan covered, with its 2 quote characters.
 	bytes, runes int
@@ -176,7 +180,7 @@ func mapQuoted(m *mapping, s string, limit int, ascii bool) quoteScan {
 		offset += width
 		limit--
 	}
-	scannedBytes.Add(uint64(offset)) //nolint:gosec // The offset is not negative.
+	scannedBytes.Add(uint64(offset))
 	if scan.complete {
 		m.constant(1)
 		scan.bytes++
@@ -193,7 +197,6 @@ type hexShape struct {
 	prefix, separated bool
 }
 
-// width returns the number of bytes of the hexadecimal text.
 func (h hexShape) width() int {
 	if h.count == 0 {
 		return 0

@@ -12,6 +12,7 @@ import (
 	"crypto/md5"  //nolint:gosec // Intentionally weak: this benchmarks the IAST sink.
 	"crypto/sha1" //nolint:gosec // Intentionally weak: this benchmarks the IAST sink.
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -439,4 +440,36 @@ func requestHandler() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(response)
 	})
+}
+
+// BenchmarkFmt measures the fmt hooks on the formats that build a query from a value: a copy of a string, a
+// padding, a quoted form and a hexadecimal form.
+//
+// The runner leaves taint tracking off: it then compares the hooks with the gate off to the control. With
+// DD_IAST_TAINT_TRACKING_ENABLED=true, the value is tainted, so each hook does its range work.
+func BenchmarkFmt(b *testing.B) {
+	data := []byte(strings.Repeat("value ", 8))
+	p := unsafe.Pointer(unsafe.SliceData(data)) //nolint:gosec // The value stays live through the benchmark.
+	if heapranges.Enabled() && !heapranges.Set(p, uintptr(len(data)), 1, heapranges.Immutable) {
+		b.Fatal("cannot label the value")
+	}
+	b.Cleanup(func() { heapranges.Clear(p, uintptr(len(data))) })
+	value := unsafe.String(unsafe.SliceData(data), len(data)) //nolint:gosec // The value stays live through the benchmark.
+	const number = 12345
+	for _, shape := range []struct {
+		name   string
+		format func() string
+	}{
+		{"string-and-number", func() string { return fmt.Sprintf("SELECT * FROM t WHERE a = '%s' AND b = %d", value, number) }},
+		{"padding", func() string { return fmt.Sprintf("%-60s|%8d", value, number) }},
+		{"quoted", func() string { return fmt.Sprintf("%q", value) }},
+		{"hexadecimal", func() string { return fmt.Sprintf("%x", value) }},
+	} {
+		b.Run(shape.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				resultInt.Store(int64(len(shape.format())))
+			}
+		})
+	}
 }

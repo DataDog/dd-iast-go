@@ -157,7 +157,7 @@ func checkMissingHook(t *testing.T, hook missingHook) {
 		_ = md5.Sum([]byte("weak")) //nolint:gosec // Deliberately exercise weak hash detection.
 		value := r.URL.Query().Get("v")
 		if r.PathValue("build") == "fmt" {
-			value = fmt.Sprintf("%s", value)
+			value = fmt.Sprintf("%s;", value)
 		}
 		runQuery(r.Context(), db, value)
 		_, _ = w.Write([]byte("answer"))

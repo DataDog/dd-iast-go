@@ -24,20 +24,14 @@ type mapCall struct {
 	segments []heapranges.Segment
 }
 
-// record makes the mappings of the test give their segments to the returned list instead of the range table.
-func record(t *testing.T, output []byte) *[]mapCall {
+// record makes the mappings of the test give a copy of their segments to the returned list.
+func record(t *testing.T) *[]mapCall {
 	t.Helper()
 	var calls []mapCall
-	previous := mapRanges
-	mapRanges = func(dst unsafe.Pointer, size uintptr, _ []heapranges.Input, segments []heapranges.Segment, _ heapranges.Kind, _ heapranges.Owner) bool {
-		calls = append(calls, mapCall{
-			offset:   int(uintptr(dst) - uintptr(unsafe.Pointer(unsafe.SliceData(output)))),
-			size:     int(size), //nolint:gosec // The test outputs are small.
-			segments: append([]heapranges.Segment(nil), segments...),
-		})
-		return true
+	observeMap = func(offset, size uint32, segments []heapranges.Segment) {
+		calls = append(calls, mapCall{offset: int(offset), size: int(size), segments: segments})
 	}
-	t.Cleanup(func() { mapRanges = previous })
+	t.Cleanup(func() { observeMap = nil })
 	return &calls
 }
 
@@ -82,9 +76,11 @@ func origins(t *testing.T, calls []mapCall, size int) []int {
 
 func startMapping(t *testing.T, m *mapping, output []byte, input string) {
 	t.Helper()
-	if !m.start(unsafe.Pointer(unsafe.SliceData(output)), len(output), unsafe.Pointer(unsafe.StringData(input)), len(input), heapranges.Private, heapranges.NoOwner) {
-		t.Fatal("the mapping did not start")
+	if !mappable(len(output), len(input)) {
+		t.Fatal("the mapping cannot start")
 	}
+	*m = mapping{dst: bytesData(output), size: uint32(len(output)), kind: heapranges.Private} //nolint:gosec // The test outputs are small.
+	m.src = heapranges.Input{P: stringData(input), N: uintptr(len(input))}
 }
 
 func TestQuotedWidthIsTheWidthOfStrconv(t *testing.T) {
@@ -126,7 +122,7 @@ func TestQuotedSegmentsFollowTheOutput(t *testing.T) {
 			want = strconv.QuoteToASCII(input)
 		}
 		output := []byte(want)
-		calls := record(t, output)
+		calls := record(t)
 		var m mapping
 		startMapping(t, &m, output, input)
 		scan := mapQuoted(&m, input, len(input), ascii)
@@ -147,7 +143,7 @@ func TestQuotedSegmentsFollowTheOutput(t *testing.T) {
 
 func TestQuotedScanStopsAtTheRuneLimitAndAtTheBudget(t *testing.T) {
 	output := make([]byte, 4)
-	record(t, output)
+	record(t)
 	var m mapping
 	startMapping(t, &m, output, "héllo")
 	if scan := mapQuoted(&m, "héllo", 2, false); !scan.complete || scan.bytes != 5 || scan.runes != 4 {
@@ -157,7 +153,7 @@ func TestQuotedScanStopsAtTheRuneLimitAndAtTheBudget(t *testing.T) {
 	// The last rune before the budget ends 1 byte after it: the scan does not read it.
 	input := strings.Repeat("a", scanBudget-1) + "é" + strings.Repeat("\n", 100)
 	output = make([]byte, 2*len(input))
-	calls := record(t, output)
+	calls := record(t)
 	startMapping(t, &m, output, input)
 	before := scannedBytes.Load()
 	scan := mapQuoted(&m, input, len(input), false)
@@ -202,7 +198,7 @@ func TestHexSegmentsFollowTheOutput(t *testing.T) {
 			continue
 		}
 		output := []byte(want)
-		calls := record(t, output)
+		calls := record(t)
 		var m mapping
 		startMapping(t, &m, output, input)
 		m.finish(mapHex(&m, shape))
@@ -225,7 +221,7 @@ func TestHexSegmentsFollowTheOutput(t *testing.T) {
 
 	// The input bytes after the budget give output bytes with the unknown origin.
 	output := make([]byte, 2*(scanBudget+10))
-	calls := record(t, output)
+	calls := record(t)
 	var m mapping
 	startMapping(t, &m, output, strings.Repeat("a", scanBudget+10))
 	complete := mapHex(&m, hexShape{count: scanBudget + 10})
@@ -248,7 +244,7 @@ func TestMappingWithAWrongLengthGivesTheUnknownOrigin(t *testing.T) {
 		},
 	} {
 		output := make([]byte, 6000)
-		calls := record(t, output)
+		calls := record(t)
 		var m mapping
 		startMapping(t, &m, output[:6], "ab")
 		if name == "after groups" {
@@ -261,11 +257,10 @@ func TestMappingWithAWrongLengthGivesTheUnknownOrigin(t *testing.T) {
 			t.Fatalf("%s: last call %+v", name, last)
 		}
 	}
-	var m mapping
 	// The size is not a constant: a constant of more than 4 GiB does not compile where int has 32 bits.
 	shift := 33
-	if m.start(nil, 0, nil, 0, heapranges.Private, heapranges.NoOwner) || (strconv.IntSize == 64 && m.start(nil, 1<<shift, nil, 0, heapranges.Private, heapranges.NoOwner)) {
-		t.Fatal("a mapping started for an output of 0 bytes or of more than 4 GiB")
+	if mappable(0, 0) || mappable(1, -1) || (strconv.IntSize == 64 && (mappable(1<<shift, 0) || mappable(1, 1<<shift))) {
+		t.Fatal("a mapping can start for an output of 0 bytes, or for more than 4 GiB")
 	}
 }
 

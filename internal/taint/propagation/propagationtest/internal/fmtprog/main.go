@@ -1,0 +1,51 @@
+// Unless explicitly stated otherwise all files in this repository are licensed
+// under the Apache License Version 2.0.
+// This product includes software developed at Datadog (https://www.datadoghq.com/).
+// Copyright 2026-present Datadog, Inc.
+
+// Command fmtprog calls fmt with values that the compiler can keep on the stack. The escape check compares
+// the decisions of the compiler for this program and for fmt, with and without instrumentation.
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+)
+
+type point struct{ x, y int }
+
+func (p *point) Format(state fmt.State, _ rune) {
+	var digits [8]byte
+	digits[0] = byte('0' + p.x%10)
+	digits[1] = byte('0' + p.y%10)
+	_, _ = state.Write(digits[:2])
+}
+
+type name struct{ first, last string }
+
+func (n *name) String() string { return n.first + " " + n.last }
+
+//go:noinline
+func formats(text string, raw []byte, number int) int {
+	var local [16]byte
+	copy(local[:], text)
+	p := point{x: number, y: number + 1}
+	n := name{first: text, last: text}
+	total := len(fmt.Sprintf("%s|%10s|%-10.3s", text, text, text))
+	total += len(fmt.Sprintf("%q|%+q|%#q", text, text, text))
+	total += len(fmt.Sprintf("%x|% X|%#x", text, raw, local[:]))
+	total += len(fmt.Sprintf("%s|%v|%d", raw, local[:4], number))
+	total += len(fmt.Sprintf("%v|%s", &p, &n))
+	total += len(fmt.Sprint(text, number, &p))
+	total += len(fmt.Sprintln(text, number))
+	total += len(fmt.Errorf("%s: %w", text, io.EOF).Error())
+	written, _ := fmt.Fprintf(io.Discard, "%s|%q|%x", text, text, local[:])
+	return total + written
+}
+
+func main() {
+	if formats("text", []byte("bytes"), len(os.Args)) == 0 {
+		os.Exit(1)
+	}
+}

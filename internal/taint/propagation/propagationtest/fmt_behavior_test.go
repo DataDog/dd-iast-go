@@ -71,7 +71,7 @@ func TestFmtKeepsBehavior(t *testing.T) {
 	path := filepath.Join("testdata", "fmt-behavior.golden")
 	compare := func(got string) {
 		t.Helper()
-		want, err := os.ReadFile(path)
+		want, err := os.ReadFile(path) //nolint:gosec // The path is a fixed test input.
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -37,6 +37,16 @@ func failAnalysis() {
 	}
 }
 
+// bytesData returns the address of the first byte of b. The caller keeps b live while it uses the address.
+func bytesData(b []byte) unsafe.Pointer {
+	return unsafe.Pointer(unsafe.SliceData(b)) //nolint:gosec // See the function comment.
+}
+
+// stringData returns the address of the first byte of s. The caller keeps s live while it uses the address.
+func stringData(s string) unsafe.Pointer {
+	return unsafe.Pointer(unsafe.StringData(s)) //nolint:gosec // See the function comment.
+}
+
 // EnterFmt reports whether a fmt hook wraps the current call. It returns false in the call that the wrapper
 // itself makes to the original function. When it returns true, the next call of the hooked function on this
 // goroutine runs the original function.
@@ -54,9 +64,15 @@ func EnterFmtFormatter(token uint8, f unsafe.Pointer) (unsafe.Pointer, int, bool
 	if !EnterFmt(token) {
 		return nil, 0, false
 	}
-	buf := formatter{p: f, layout: &fmtFields}.buffer()
-	return unsafe.Pointer(unsafe.SliceData(buf)), len(buf), true
+	// The result is the array of the fmt buffer, which is always on the heap: it must not look like a part of f
+	// to the compiler, because the hook declares that f does not escape.
+	buf := formatter{p: noescape(f), layout: &fmtFields}.buffer()
+	return bytesData(buf), len(buf), true
 }
+
+//go:linkname noescape runtime.noescape
+//go:noescape
+func noescape(unsafe.Pointer) unsafe.Pointer
 
 // privateMark is the label that keepPrivate sets for a moment. It names no request.
 const privateMark heapranges.Origin = 1 << 54
@@ -81,14 +97,14 @@ func copyRanges(array, dst, src unsafe.Pointer, size int, tainted bool) {
 	if tainted {
 		keepPrivate(array)
 	}
-	heapranges.Copy(dst, src, uintptr(size), heapranges.Private, heapranges.GoroutineOwner()) //nolint:gosec // The size is not negative.
+	heapranges.Copy(dst, src, uintptr(size), heapranges.Private, heapranges.GoroutineOwner())
 }
 
 //go:noinline
 func clearRanges(p unsafe.Pointer, size int) {
 	defer heapranges.Recover("fmt: clear of the taint ranges")
 	failAnalysis()
-	heapranges.Clear(p, uintptr(size)) //nolint:gosec // The size is not negative.
+	heapranges.Clear(p, uintptr(size))
 }
 
 // FmtWrote runs after the fmt buffer b, which had n bytes, got the size bytes at src.
@@ -97,7 +113,7 @@ func FmtWrote(b unsafe.Pointer, n int, src unsafe.Pointer, size int) {
 	if size <= 0 || n < 0 || len(buf)-n != size {
 		return
 	}
-	array := unsafe.Pointer(unsafe.SliceData(buf))
+	array := bytesData(buf)
 	dst := unsafe.Add(array, n)
 	tainted := heapranges.MayHaveTaint(src, uintptr(size))
 	if tainted || heapranges.MayHaveTaint(dst, uintptr(size)) {
@@ -112,9 +128,13 @@ func FmtPadded(f, old unsafe.Pointer, n int) {
 	if n < 0 || len(buf) <= n {
 		return
 	}
-	array := unsafe.Pointer(unsafe.SliceData(buf))
-	if array != old && n != 0 && heapranges.MayHaveTaint(old, uintptr(n)) {
-		copyRanges(array, array, old, n, true)
+	array := bytesData(buf)
+	if array != old {
+		// The new array has no range yet.
+		if n != 0 && heapranges.MayHaveTaint(old, uintptr(n)) {
+			copyRanges(array, array, old, n, true)
+		}
+		return
 	}
 	if heapranges.MayHaveTaint(array, uintptr(len(buf))) {
 		clearRanges(unsafe.Add(array, n), len(buf)-n)
@@ -129,19 +149,19 @@ func FmtHex(f unsafe.Pointer, n int, s string, b []byte) {
 	if n < 0 || len(buf) <= n {
 		return
 	}
-	src, size := unsafe.Pointer(unsafe.StringData(s)), len(s)
+	src, size := stringData(s), len(s)
 	if b != nil {
-		src, size = unsafe.Pointer(unsafe.SliceData(b)), len(b)
+		src, size = bytesData(b), len(b)
 	}
 	out := buf[n:]
-	dst := unsafe.Pointer(unsafe.SliceData(out))
+	dst := bytesData(out)
 	if size == 0 || !heapranges.MayHaveTaint(src, uintptr(size)) {
 		if heapranges.MayHaveTaint(dst, uintptr(len(out))) {
 			clearRanges(dst, len(out))
 		}
 		return
 	}
-	mapHexOutput(state, unsafe.Pointer(unsafe.SliceData(buf)), out, src, size)
+	mapHexOutput(state, bytesData(buf), out, src, size)
 }
 
 //go:noinline
@@ -164,10 +184,13 @@ func mapHexOutput(state formatter, array unsafe.Pointer, out []byte, src unsafe.
 			left = wid - width
 		}
 	}
-	var m mapping
-	if !m.start(unsafe.Pointer(unsafe.SliceData(out)), len(out), src, size, heapranges.Private, heapranges.GoroutineOwner()) {
+	if !mappable(len(out), size) {
 		return
 	}
+	var m mapping
+	m.dst, m.size = bytesData(out), uint32(len(out)) //nolint:gosec // mappable checked the size.
+	m.src = heapranges.Input{P: src, N: uintptr(size)}
+	m.kind, m.owner = heapranges.Private, heapranges.GoroutineOwner()
 	keepPrivate(array)
 	complete := len(out) == left+width+right
 	if complete {
@@ -188,10 +211,10 @@ func mapHexOutput(state formatter, array unsafe.Pointer, out []byte, src unsafe.
 func FmtQuoted(f unsafe.Pointer, n int, s string) {
 	state := formatter{p: f, layout: &fmtFields}
 	buf := state.buffer()
-	if n < 0 || len(buf) <= n || len(s) == 0 || !heapranges.MayHaveTaint(unsafe.Pointer(unsafe.StringData(s)), uintptr(len(s))) {
+	if n < 0 || len(buf) <= n || len(s) == 0 || !heapranges.MayHaveTaint(stringData(s), uintptr(len(s))) {
 		return
 	}
-	mapQuotedOutput(state, unsafe.Pointer(unsafe.SliceData(buf)), buf[n:], s)
+	mapQuotedOutput(state, bytesData(buf), buf[n:], s)
 }
 
 //go:noinline
@@ -217,10 +240,13 @@ func mapQuotedOutput(state formatter, array unsafe.Pointer, out []byte, s string
 	if state.flag(state.layout.precPresent) {
 		limit = state.int(state.layout.prec)
 	}
-	var m mapping
-	if !m.start(unsafe.Pointer(unsafe.SliceData(out)), len(out), unsafe.Pointer(unsafe.StringData(s)), len(s), heapranges.Private, heapranges.GoroutineOwner()) {
+	if !mappable(len(out), len(s)) {
 		return
 	}
+	var m mapping
+	m.dst, m.size = bytesData(out), uint32(len(out)) //nolint:gosec // mappable checked the size.
+	m.src = heapranges.Input{P: stringData(s), N: uintptr(len(s))}
+	m.kind, m.owner = heapranges.Private, heapranges.GoroutineOwner()
 	keepPrivate(array)
 	m.constant(text)
 	scan := mapQuoted(&m, s, limit, state.flag(state.layout.plus))
@@ -249,7 +275,7 @@ func FmtFreed(p unsafe.Pointer) {
 	if len(buf) == 0 {
 		return
 	}
-	if array := unsafe.Pointer(unsafe.SliceData(buf)); heapranges.MayHaveTaint(array, uintptr(len(buf))) {
+	if array := bytesData(buf); heapranges.MayHaveTaint(array, uintptr(len(buf))) {
 		clearRanges(array, len(buf))
 	}
 }

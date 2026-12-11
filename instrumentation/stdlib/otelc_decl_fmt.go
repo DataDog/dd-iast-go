@@ -45,8 +45,8 @@ func __dd_iast_fmt_quoted(unsafe.Pointer, int, string)
 func __dd_iast_fmt_freed(unsafe.Pointer)
 
 //go:noinline
-func __dd_iast_fmt_write(b *buffer, p []byte) bool {
-	if !__dd_iast_fmt_enter(50) {
+func __dd_iast_fmt_write(token uint8, b *buffer, p []byte) bool {
+	if !__dd_iast_fmt_enter(token) {
 		return false
 	}
 	n := len(*b)
@@ -56,8 +56,8 @@ func __dd_iast_fmt_write(b *buffer, p []byte) bool {
 }
 
 //go:noinline
-func __dd_iast_fmt_write_string(b *buffer, s string) bool {
-	if !__dd_iast_fmt_enter(51) {
+func __dd_iast_fmt_write_string(token uint8, b *buffer, s string) bool {
+	if !__dd_iast_fmt_enter(token) {
 		return false
 	}
 	n := len(*b)
@@ -67,8 +67,8 @@ func __dd_iast_fmt_write_string(b *buffer, s string) bool {
 }
 
 //go:noinline
-func __dd_iast_fmt_write_padding(f *fmt, n int) bool {
-	data, size, ok := __dd_iast_fmt_enter_formatter(52, unsafe.Pointer(f))
+func __dd_iast_fmt_write_padding(token uint8, f *fmt, n int) bool {
+	data, size, ok := __dd_iast_fmt_enter_formatter(token, unsafe.Pointer(f))
 	if !ok {
 		return false
 	}
@@ -78,8 +78,8 @@ func __dd_iast_fmt_write_padding(f *fmt, n int) bool {
 }
 
 //go:noinline
-func __dd_iast_fmt_sbx(f *fmt, s string, b []byte, digits string) bool {
-	_, size, ok := __dd_iast_fmt_enter_formatter(53, unsafe.Pointer(f))
+func __dd_iast_fmt_sbx(token uint8, f *fmt, s string, b []byte, digits string) bool {
+	_, size, ok := __dd_iast_fmt_enter_formatter(token, unsafe.Pointer(f))
 	if !ok {
 		return false
 	}
@@ -89,8 +89,8 @@ func __dd_iast_fmt_sbx(f *fmt, s string, b []byte, digits string) bool {
 }
 
 //go:noinline
-func __dd_iast_fmt_q(f *fmt, s string) bool {
-	_, size, ok := __dd_iast_fmt_enter_formatter(54, unsafe.Pointer(f))
+func __dd_iast_fmt_q(token uint8, f *fmt, s string) bool {
+	_, size, ok := __dd_iast_fmt_enter_formatter(token, unsafe.Pointer(f))
 	if !ok {
 		return false
 	}

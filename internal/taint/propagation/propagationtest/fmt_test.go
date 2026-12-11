@@ -29,12 +29,31 @@ const sensitiveBit heapranges.Origin = 1 << 54
 // kept keeps the source values on the heap.
 var kept [][]byte
 
+// The values of these tests stay live while the tests use their addresses.
+
+func bytesData(b []byte) unsafe.Pointer {
+	return unsafe.Pointer(unsafe.SliceData(b)) //nolint:gosec // See the comment above.
+}
+
+func stringData(s string) unsafe.Pointer {
+	return unsafe.Pointer(unsafe.StringData(s)) //nolint:gosec // See the comment above.
+}
+
+// bytesText returns a string that shares the memory of b, with its ranges.
+func bytesText(b []byte) string {
+	return unsafe.String(unsafe.SliceData(b), len(b)) //nolint:gosec // See the comment above.
+}
+
+// sprintf is fmt.Sprintf. The linters reject some of the calls that these tests need, when they are direct: a
+// string with %s, a missing operand, and a wrong verb.
+var sprintf = fmt.Sprintf
+
 // sourceValue returns a string with the given text, which is a source of the request of ctx, and its origin.
 func sourceValue(ctx context.Context, t *testing.T, name, text string) (string, heapranges.Origin) {
 	t.Helper()
 	value := append([]byte(nil), text...)
 	kept = append(kept, value)
-	p := unsafe.Pointer(unsafe.SliceData(value))
+	p := bytesData(value)
 	if !owner.AddSource(ctx, p, uintptr(len(value)), heapranges.Immutable, constants.OriginHttpRequestParameter, name, text) {
 		t.Fatalf("cannot make the source %q", name)
 	}
@@ -42,14 +61,14 @@ func sourceValue(ctx context.Context, t *testing.T, name, text string) (string, 
 	if len(ranges) != 1 {
 		t.Fatalf("source %q: ranges %+v", name, ranges)
 	}
-	return unsafe.String(unsafe.SliceData(value), len(value)), ranges[0].Origin
+	return bytesText(value), ranges[0].Origin
 }
 
 func stringRanges(s string) []heapranges.Range {
 	if s == "" {
 		return nil
 	}
-	return heapranges.Ranges(unsafe.Pointer(unsafe.StringData(s)), uintptr(len(s)), nil)
+	return heapranges.Ranges(stringData(s), uintptr(len(s)), nil)
 }
 
 // fixture has a value with 2 sources and a clean part between them.
@@ -126,7 +145,7 @@ func (w writer) Format(state fmt.State, verb rune) {
 	if w.panic {
 		panic("the callback panics")
 	}
-	_, _ = state.Write([]byte{byte(verb), ':'})
+	_, _ = state.Write([]byte(string(verb) + ":"))
 	_, _ = io.WriteString(state, w.text)
 }
 
@@ -137,7 +156,7 @@ type maskWriter struct {
 }
 
 func (w *maskWriter) Write(p []byte) (int, error) {
-	w.mask += w.f.mask(unsafe.String(unsafe.SliceData(p), len(p)))
+	w.mask += w.f.mask(bytesText(p))
 	return len(p), nil
 }
 
@@ -247,7 +266,7 @@ func TestFmtExactCopies(t *testing.T) {
 			t.Errorf("%s: %q has the mask\n%s, want\n%s", name, got, found, mask)
 		}
 	}
-	check("%s", fmt.Sprintf("%s", f.value), f.value, value)
+	check("%s", sprintf("%s", f.value), f.value, value)
 	check("%v", fmt.Sprintf("%v", f.value), f.value, value)
 	check("Sprint", fmt.Sprint(f.value), f.value, value)
 	check("Sprint of 2 strings", fmt.Sprint(f.first, f.last), f.first+f.last, "AAAABBBBB")
@@ -257,7 +276,7 @@ func TestFmtExactCopies(t *testing.T) {
 	check("zero width", fmt.Sprintf("%011s", f.value), "0000"+f.value, "...."+value)
 	check("precision", fmt.Sprintf("%.3s", f.value), f.first, "AAAA")
 	check("width and precision", fmt.Sprintf("%6.5s|", f.value), " "+f.first+"\n\x00|", ".AAAA...")
-	check("byte slice", fmt.Sprintf("%s", exposed), f.value, value)
+	check("byte slice", sprintf("%s", exposed), f.value, value)
 	check("byte slice with width", fmt.Sprintf("%-10.3s|", exposed), f.first+"       |", "AAAA........")
 	check("String method", fmt.Sprintf("<%s>", stringer{text: f.value}), "<"+f.value+">", "."+value+".")
 	check("String method with %v", fmt.Sprintf("%v", stringer{text: f.value}), f.value, value)
@@ -266,10 +285,8 @@ func TestFmtExactCopies(t *testing.T) {
 	check("tainted format", fmt.Sprintf(format, 5, f.last), "ab5cd"+f.last+"e", "##.##BBBBB#")
 	check("2 values and a number", fmt.Sprintf("%s|%d|%s", f.value, 42, f.last), f.value+"|42|"+f.last, value+"....BBBBB")
 	check("Errorf", fmt.Errorf("query %s: %w", f.value, errors.New("failed")).Error(), "query "+f.value+": failed", "......"+value+"........")
-	// The formats are in variables because vet rejects them as constants.
-	missing, wrong := "%s %s", "%d"
-	check("missing argument", fmt.Sprintf(missing, f.last), f.last+" %!s(MISSING)", "BBBBB"+repeat(".", 13))
-	check("wrong verb", fmt.Sprintf(wrong, f.last), "%!d(string="+f.last+")", repeat(".", 11)+"BBBBB.")
+	check("missing argument", sprintf("%s %s", f.last), f.last+" %!s(MISSING)", "BBBBB"+repeat(".", 13))
+	check("wrong verb", sprintf("%d", f.last), "%!d(string="+f.last+")", repeat(".", 11)+"BBBBB.")
 
 	// An io.Writer of the application gets the buffer of fmt with its ranges.
 	seen := &maskWriter{f: f}
@@ -331,7 +348,7 @@ func offAndOn(t *testing.T, failure, logged string) {
 	defer mock.Stop()
 	f, finish := newFixture(t)
 	defer finish()
-	if !knobs.FmtReady() || f.mask(fmt.Sprintf("%s", f.last)) != "BBBBB" {
+	if !knobs.FmtReady() || f.mask(sprintf("%s", f.last)) != "BBBBB" {
 		t.Fatal("the fmt wrappers do not work before the check")
 	}
 	failures := telemetry.HeapTaintProbeFailures.Load()

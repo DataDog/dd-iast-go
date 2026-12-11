@@ -48,14 +48,14 @@ type bufferProbe struct{ array *unsafe.Pointer }
 func (p bufferProbe) Format(state fmt.State, _ rune) {
 	// The fmt.State of a Formatter is the printer: the layout check proved it.
 	buf := *(*[]byte)(unsafe.Add(reflect.ValueOf(state).UnsafePointer(), fmtFields.printerBuf))
-	*p.array = unsafe.Pointer(unsafe.SliceData(buf))
+	*p.array = bytesData(buf)
 }
 
 // covered reports whether each byte of s[from:to] is in a range, and the byte before and the byte after are not.
 func covered(s string, from, to int) bool {
 	var storage [heapranges.MaxRanges]heapranges.Range
 	at, before, after := uint32(from), false, false //nolint:gosec // The offsets are small.
-	for _, r := range heapranges.Ranges(unsafe.Pointer(unsafe.StringData(s)), uintptr(len(s)), storage[:0]) {
+	for _, r := range heapranges.Ranges(stringData(s), uintptr(len(s)), storage[:0]) {
 		if r.Off <= at && at < r.Off+r.Len {
 			at = r.Off + r.Len
 		}
@@ -75,19 +75,19 @@ func probeFmt() (hook string) {
 	}()
 	const size = 16
 	value := []byte("taint \x00self-test")
-	p := unsafe.Pointer(unsafe.SliceData(value))
+	p := bytesData(value)
 	if !heapranges.Set(p, size, 1, heapranges.Immutable) {
 		return "fmt (label)"
 	}
 	defer heapranges.Clear(p, size)
-	text := unsafe.String(unsafe.SliceData(value), size)
+	text := unsafe.String(unsafe.SliceData(value), size) //nolint:gosec // The value stays live through the self-test.
 	check := func(name, result string, from, to int) {
 		if hook == "" && (probeFailure == name || !covered(result, from, to)) {
 			hook = name
 		}
 	}
 	forget := func(result string) {
-		heapranges.Clear(unsafe.Pointer(unsafe.StringData(result)), uintptr(len(result)))
+		heapranges.Clear(stringData(result), uintptr(len(result)))
 	}
 	var array unsafe.Pointer
 	result := fmt.Sprintf("<%s|%s|%x|%q>%v", text, value, text, text, bufferProbe{array: &array})

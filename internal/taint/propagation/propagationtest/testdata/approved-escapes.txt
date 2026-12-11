@@ -1,0 +1,10 @@
+# The heap escapes that the fmt hooks add, and that a human approved.
+#
+# The escape check compares the escape decisions of the compiler for fmt, with and without the hooks. A value
+# that escapes only with the hooks fails the check, unless a line of this file names it:
+#
+#   <source file>: <message of the compiler>
+#
+# Put the reason and the measured cost (allocations and bytes for each operation) in a comment above the line.
+#
+# The hooks add no heap escape.
