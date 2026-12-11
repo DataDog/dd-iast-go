@@ -24,6 +24,10 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/build"
 )
 
+// The slowest CI runner (macos-15-intel) needs more than 5 minutes for one
+// nested build.
+const nestedBuildTimeout = 15 * time.Minute
+
 var (
 	binaryDir string
 	builds    sync.Map
@@ -81,7 +85,7 @@ func nestedProgram(t *testing.T, name, failure string) string {
 	value, _ := builds.LoadOrStore(key, &programBuild{})
 	entry := value.(*programBuild)
 	entry.once.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		ctx, cancel := context.WithTimeout(context.Background(), nestedBuildTimeout)
 		defer cancel()
 		tool := build.Tool()
 		output, err := toolCommand(ctx, "go", "tool", "-n", tool).CombinedOutput()
@@ -144,7 +148,7 @@ func nestedProgram(t *testing.T, name, failure string) string {
 		}
 		output, err = cmd.CombinedOutput()
 		if err != nil {
-			entry.err = fmt.Errorf("build %s (timeout 5m): %w: %s", key, err, output)
+			entry.err = fmt.Errorf("build %s (timeout %s): %w: %s", key, nestedBuildTimeout, err, output)
 		}
 	})
 	if entry.err != nil {
