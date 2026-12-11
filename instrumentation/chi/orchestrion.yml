@@ -1,0 +1,67 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+---
+meta:
+  name: github.com/DataDog/dd-iast-go/instrumentation/chi
+  description: Taint tracking of chi route parameters
+
+aspects:
+  # The method has no context: the owner comes from the goroutine.
+  - id: chi-context-url-param
+    join-point:
+      all-of:
+        - import-path: github.com/go-chi/chi/v5
+        - function-body:
+            function:
+              - receiver: "*github.com/go-chi/chi/v5.Context"
+              - name: URLParam
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/sources
+          imports:
+            context: context
+            ddiastatomic: sync/atomic
+          template: |-
+            //go:linkname __dd_iast_sources_ready github.com/DataDog/dd-iast-go/internal/taint/sources.hooksReady
+            var __dd_iast_sources_ready ddiastatomic.Bool
+
+            //go:linkname __dd_iast_enter_source github.com/DataDog/dd-iast-go/internal/taint/sources.EnterSource
+            func __dd_iast_enter_source(uint8) bool
+
+            //go:linkname __dd_iast_set_token github.com/DataDog/dd-iast-go/internal/taint/sources.SetToken
+            func __dd_iast_set_token(uint8)
+
+            //go:linkname __dd_iast_path_parameter github.com/DataDog/dd-iast-go/internal/taint/sources.PathParameter
+            //go:noescape
+            func __dd_iast_path_parameter(context.Context, string, string)
+      - prepend-statements:
+          template: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(42) { __dd_iast_set_token(42); __dd_iast_value := {{ .Function.Receiver }}.URLParam({{ .Function.Argument 0 }}); __dd_iast_path_parameter(nil, __dd_iast_value, {{ .Function.Argument 0 }}); return __dd_iast_value }
+
+  # The signature keeps this rule off the method of the same name.
+  - id: chi-url-param
+    join-point:
+      all-of:
+        - import-path: github.com/go-chi/chi/v5
+        - function-body:
+            function:
+              - name: URLParam
+              - signature:
+                  args: ["*net/http.Request", string]
+                  returns: [string]
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(43) { __dd_iast_set_token(43); __dd_iast_value := URLParam({{ .Function.Argument 0 }}, {{ .Function.Argument 1 }}); __dd_iast_path_parameter({{ .Function.Argument 0 }}.Context(), __dd_iast_value, {{ .Function.Argument 1 }}); return __dd_iast_value }
+
+  - id: chi-url-param-from-ctx
+    join-point:
+      all-of:
+        - import-path: github.com/go-chi/chi/v5
+        - function-body:
+            function:
+              - name: URLParamFromCtx
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(44) { __dd_iast_set_token(44); __dd_iast_value := URLParamFromCtx({{ .Function.Argument 0 }}, {{ .Function.Argument 1 }}); __dd_iast_path_parameter({{ .Function.Argument 0 }}, __dd_iast_value, {{ .Function.Argument 1 }}); return __dd_iast_value }

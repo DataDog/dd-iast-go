@@ -35,6 +35,7 @@ var bypassTokens = map[int]string{
 	33: "ReadAll", 34: "ReadAll self-test",
 	35: "Values.Get", 36: "Request.FormValue", 37: "Request.PostFormValue",
 	38: "Request.Cookie", 39: "Request.Cookies", 40: "Request.CookiesNamed", 41: "Request.PathValue",
+	42: "Context.URLParam", 43: "URLParam", 44: "URLParamFromCtx",
 }
 
 var (
@@ -240,7 +241,7 @@ func TestBypassTokensAreUnique(t *testing.T) {
 	text := rules[filepath.Join(moduleRoot, path)]
 	for name, changed := range map[string]string{
 		"second hook": strings.Replace(text, "__dd_iast_enter_source(41)", "__dd_iast_enter_source(30)", 1),
-		"new token":   strings.Replace(text, "__dd_iast_enter_source(41)", "__dd_iast_enter_source(42)", 1),
+		"new token":   strings.Replace(text, "__dd_iast_enter_source(41)", "__dd_iast_enter_source(45)", 1),
 	} {
 		if changed == text {
 			t.Fatalf("%s: the control did not change %s", name, path)

@@ -1,0 +1,38 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+version: v1.3.0
+
+chi_declarations:
+  target: github.com/go-chi/chi/v5
+  do:
+    - add_file:
+        file: otelc_decl_chi.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/chi
+
+# The method has no context: the owner comes from the goroutine.
+chi_context_url_param:
+  target: github.com/go-chi/chi/v5
+  where:
+    func: URLParam
+    recv: "*Context"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(42) { __dd_iast_set_token(42); __dd_iast_value := {{ .Receiver }}.URLParam({{ .FuncArgument 0 }}); __dd_iast_path_parameter(nil, __dd_iast_value, {{ .FuncArgument 0 }}); return __dd_iast_value }
+
+chi_url_param:
+  target: github.com/go-chi/chi/v5
+  where:
+    func: URLParam
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(43) { __dd_iast_set_token(43); __dd_iast_value := URLParam({{ .FuncArgument 0 }}, {{ .FuncArgument 1 }}); __dd_iast_path_parameter({{ .FuncArgument 0 }}.Context(), __dd_iast_value, {{ .FuncArgument 1 }}); return __dd_iast_value }
+
+chi_url_param_from_ctx:
+  target: github.com/go-chi/chi/v5
+  where:
+    func: URLParamFromCtx
+  do:
+    - inject_code:
+        raw: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(44) { __dd_iast_set_token(44); __dd_iast_value := URLParamFromCtx({{ .FuncArgument 0 }}, {{ .FuncArgument 1 }}); __dd_iast_path_parameter({{ .FuncArgument 0 }}, __dd_iast_value, {{ .FuncArgument 1 }}); return __dd_iast_value }
