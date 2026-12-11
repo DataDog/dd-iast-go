@@ -40,7 +40,9 @@ func ReportCommand(ctx context.Context, path string, args []string) {
 		return
 	}
 	dropped := owner.WithSpan(ctx, func(span *tracer.Span) {
-		if !vulnerability.RecordSink(span, &telemetry.ExecutedSink.CommandInjection) || len(args) > 65536 {
+		// The words of the evidence are the path, the arguments after the first,
+		// and in some cases the first argument: 65536 arguments can exceed the limit.
+		if !vulnerability.RecordSink(span, &telemetry.ExecutedSink.CommandInjection) || len(args) >= 65536 {
 			return
 		}
 		if !hasTaint(path, args) {
@@ -52,13 +54,13 @@ func ReportCommand(ctx context.Context, path string, args []string) {
 			partCount := 0
 			indexes := make(map[heapranges.Origin]int)
 			cache := make(map[heapranges.Origin]model.Source)
-			add := func(word string, separate bool) bool {
+			add := func(word string, redact bool) bool {
 				parts, owned := injection.Attributed(ctx, word, &input.Sources, indexes, cache, false)
 				partCount += len(parts)
 				if partCount > 65536 || len(input.Sources) > 65536 {
 					return false
 				}
-				input.Words = append(input.Words, evidence.Word{Text: word, Parts: parts, Redact: separate})
+				input.Words = append(input.Words, evidence.Word{Text: word, Parts: parts, Redact: redact})
 				found = found || owned
 				return true
 			}
@@ -70,6 +72,8 @@ func ReportCommand(ctx context.Context, path string, args []string) {
 					return nil, nil, false
 				}
 			}
+			// A tainted first argument that is not the path goes last: the redaction
+			// of command arguments reads the words by position, from the path.
 			if len(args) > 0 && injection.HasTaint(args[0]) && (path != args[0] || unsafe.StringData(path) != unsafe.StringData(args[0])) { //nolint:gosec // Both strings remain live during the comparison.
 				if !add(args[0], true) {
 					return nil, nil, false
