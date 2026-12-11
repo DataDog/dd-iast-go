@@ -6,11 +6,13 @@
 package heaprangestest
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
 	"reflect"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
@@ -93,6 +95,60 @@ func TestGateOnAfterProbe(t *testing.T) {
 	}
 	if err := json.Unmarshal(output, &got); err != nil || !got.Enabled || got.Gate != 1 || got.Reason != "" || !got.GateCountOK || got.LiveCount != 1 {
 		t.Fatalf("gate = %s: %v", output, err)
+	}
+}
+
+func TestLoweringSelfTest(t *testing.T) {
+	if !build.Instrumented() {
+		t.Skip("requires a woven build")
+	}
+	if (runtime.GOOS != "linux" && runtime.GOOS != "darwin") || (runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") {
+		t.Skip("unsupported platform")
+	}
+	settings := buildSettings()
+	if settings["-asan"] == "true" || settings["-msan"] == "true" {
+		t.Skip("unsupported sanitizer")
+	}
+	t.Setenv("DD_IAST_ENABLED", "true")
+	t.Setenv(heapranges.EnvVarTrackingEnabled, "true")
+	t.Setenv(heapranges.EnvVarMemoryLimit, "4194304")
+	t.Setenv("GOMAXPROCS", "2")
+	for _, failure := range []string{"", "source", "loweringpanic", "concat", "concatbytes", "bytestring", "stringbytes", "stringrunes", "runestring", "grow", "growbuf"} {
+		name := failure
+		if name == "" {
+			name = "success"
+		}
+		t.Run(name, func(t *testing.T) {
+			program := nestedProgram(t, "initprog", failure)
+			cmd := initCommand(context.Background(), program)
+			var logs bytes.Buffer
+			cmd.Stderr = &logs
+			output, err := runInit(t, cmd)
+			if err != nil {
+				t.Fatalf("init program: %v: %s", err, logs.String())
+			}
+			var got struct {
+				Enabled bool   `json:"enabled"`
+				Gate    uint32 `json:"gate"`
+				Reason  string `json:"reason"`
+			}
+			if err := json.Unmarshal(output, &got); err != nil {
+				t.Fatalf("parse output: %v", err)
+			}
+			if failure == "" {
+				if !got.Enabled || got.Gate != 1 || got.Reason != "" {
+					t.Fatalf("gate = %+v", got)
+				}
+			} else {
+				reason := failure
+				if failure == "loweringpanic" {
+					reason = "panic"
+				}
+				if got.Enabled || got.Gate != 3 || got.Reason != "lowering probe: "+reason || !strings.Contains(logs.String(), got.Reason) {
+					t.Fatalf("gate = %+v; logs = %s", got, logs.String())
+				}
+			}
+		})
 	}
 }
 

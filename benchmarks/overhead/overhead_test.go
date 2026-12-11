@@ -15,10 +15,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"unsafe"
 
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 )
@@ -29,6 +32,108 @@ var (
 	sha1Result [sha1.Size]byte
 	desResult  any
 )
+
+var loweringString string
+var loweringBytes []byte
+var loweringRunes []rune
+var loweringCapacity int
+var smallBenchmarkSources [2][]byte
+
+//go:noinline
+func concat(a, b string) { loweringString = a + b }
+
+//go:noinline
+func concatBytes(a, b string) { loweringBytes = []byte(a + b) }
+
+//go:noinline
+func byteString(a []byte) { loweringString = string(a) }
+
+//go:noinline
+func stringBytes(a string) { loweringBytes = []byte(a) }
+
+//go:noinline
+func stringRunes(a string) { loweringRunes = []rune(a) }
+
+//go:noinline
+func runeString(a []rune) { loweringString = string(a) }
+
+//go:noinline
+func grow(a []byte) { loweringBytes = append(a, 1) }
+
+//go:noinline
+func growBuffer(a []byte) {
+	for i := 0; i < 2; i++ {
+		a = append(a, 1)
+	}
+	loweringCapacity = cap(a)
+	loweringBytes = a
+}
+
+func BenchmarkRuntimeLowerings(b *testing.B) {
+	data := make([]byte, 64)
+	runes := make([]rune, 64)
+	for i := range data {
+		data[i], runes[i] = 'a', 'a'
+	}
+	s := string(data)
+	operations := []struct {
+		name string
+		fn   func()
+	}{
+		{"concat", func() { concat(s, s) }},
+		{"concatbytes", func() { concatBytes(s, s) }},
+		{"bytestostring", func() { byteString(data) }},
+		{"stringtobytes", func() { stringBytes(s) }},
+		{"stringtorunes", func() { stringRunes(s) }},
+		{"runestostring", func() { runeString(runes) }},
+		{"grow", func() { grow(data[:64:64]) }},
+		{"growbuf", func() { growBuffer(data[:2:2]) }},
+	}
+	for _, op := range operations {
+		b.Run(op.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				op.fn()
+			}
+		})
+	}
+	resultInt.Store(int64(loweringCapacity))
+}
+
+//go:noinline
+func consumeSmallBytes(value []byte) byte { return value[0] }
+
+//go:noinline
+func smallStringBytes(value string) byte {
+	bytes := []byte(value)
+	bytes[0] ^= 1
+	return consumeSmallBytes(bytes)
+}
+
+func BenchmarkSmallStringBytes(b *testing.B) {
+	for i, name := range []string{"clean", "tainted"} {
+		b.Run(name, func(b *testing.B) {
+			if i == 1 && !heapranges.Enabled() {
+				b.Skip("requires woven heap tracking")
+			}
+			smallBenchmarkSources[i] = make([]byte, 8)
+			data := smallBenchmarkSources[i]
+			copy(data, "abcdefgh")
+			p := unsafe.Pointer(unsafe.SliceData(data)) //nolint:gosec // The source stays live for the benchmark.
+			if i == 1 && (!heapranges.Set(p, uintptr(len(data)), 1, heapranges.Immutable) || !heapranges.Any(p, uintptr(len(data)))) {
+				b.Fatal("could not taint source")
+			}
+			value := unsafe.String(unsafe.SliceData(data), len(data)) //nolint:gosec // The source stays live for the benchmark.
+			b.ReportAllocs()
+			var result byte
+			for b.Loop() {
+				result = smallStringBytes(value)
+			}
+			resultInt.Store(int64(result))
+			runtime.KeepAlive(data)
+		})
+	}
+}
 
 func BenchmarkHealth(b *testing.B) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

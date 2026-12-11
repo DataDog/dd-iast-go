@@ -6,11 +6,15 @@
 # A change that adds a hook adds a line here, and adds a witness for the hook in
 # witnesses.go. The sentinel fails when a line has no witness, or when its
 # witness fails.
+* linux/amd64 heap_concat_copy
 * linux/amd64 heap_set_any_clear
 * linux/amd64 heap_sweep_reuse
+* linux/arm64 heap_concat_copy
 * linux/arm64 heap_set_any_clear
 * linux/arm64 heap_sweep_reuse
+* darwin/amd64 heap_concat_copy
 * darwin/amd64 heap_set_any_clear
 * darwin/amd64 heap_sweep_reuse
+* darwin/arm64 heap_concat_copy
 * darwin/arm64 heap_set_any_clear
 * darwin/arm64 heap_sweep_reuse
