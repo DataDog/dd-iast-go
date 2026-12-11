@@ -111,12 +111,24 @@ jobs:
           # The tests of internal/build fail if the build tool is not this one.
           DD_IAST_EXPECTED_BUILD_TOOL: orchestrion
         run: |
-          go tool orchestrion go test \
-            -shuffle=on \
-            -covermode=atomic \
-            -coverpkg=./... \
-            -coverprofile=coverage.txt \
-            ./...
+          pkgs=$(go list ./... | grep -v '/internal/taint/heapranges/heaprangestest' | paste -sd, -)
+          covdir="${RUNNER_TEMP}/covdata"
+          mkdir -p "${covdir}"
+          DD_IAST_TEST_COVER_PKGS="${pkgs}" DD_IAST_TEST_GOCOVERDIR="${covdir}" \
+            go tool orchestrion go test \
+              -shuffle=on \
+              -covermode=atomic \
+              -coverpkg="${pkgs}" \
+              -coverprofile=main.txt \
+              ./...
+          go tool covdata textfmt -i="${covdir}" -o subprocess-raw.txt
+          awk '!index($0, "/internal/taint/heapranges/heaprangestest/")' subprocess-raw.txt > subprocess.txt
+          awk 'NR > 1 { found = 1 } END { if (!found) { print "no subprocess coverage" > "/dev/stderr"; exit 1 } }' subprocess.txt
+          { head -n 1 main.txt; tail -q -n +2 main.txt subprocess.txt; } | awk '
+            NR == 1 { print; next }
+            { k = $1 " " $2; if (!(k in c)) order[++n] = k; c[k] += $3 }
+            END { for (i = 1; i <= n; i++) print order[i], c[order[i]] }
+          ' > coverage.txt
       # otelc cannot build all the packages of this module in one "go test"
       # command. The script runs the tests that need instrumentation, one
       # package at a time. See scripts/otelc-test.sh.
@@ -237,6 +249,7 @@ jobs:
         env:
           TOOL: ${{ matrix.tool }}
           DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
+          DD_IAST_TAINT_TRACKING_ENABLED: 'true'
         run: |
           go tool "${TOOL}" go build -o "${RUNNER_TEMP}/sentinel" ./cmd/sentinel
           "${RUNNER_TEMP}/sentinel"
@@ -274,10 +287,10 @@ jobs:
         if: matrix.tool == 'orchestrion'
         env:
           DD_IAST_EXPECTED_BUILD_TOOL: orchestrion
-        run: go tool orchestrion go test -race -shuffle=on ./...
+        run: go tool orchestrion go test -race -timeout=20m -shuffle=on ./...
       - name: Unit Tests (otelc, race)
         if: matrix.tool == 'otelc'
-        run: scripts/otelc-test.sh -race -shuffle=on
+        run: scripts/otelc-test.sh -race -timeout=20m -shuffle=on
       - name: Integration Tests (race)
         working-directory: _integration/otelc
         env:
@@ -330,7 +343,10 @@ jobs:
       - name: Drift tests
         id: drift
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.version.outcome == 'success' }}
-        run: go test -count=1 -run '^TestDrift' ./...
+        run: |
+          set -o pipefail
+          go test -count=1 -v -run 'Drift' ./... | tee "$RUNNER_TEMP/drift.txt"
+          grep -q -- '--- PASS: TestRuntimeDrift ' "$RUNNER_TEMP/drift.txt"
       - name: Sentinel
         id: sentinel
         if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.version.outcome == 'success' }}
@@ -338,6 +354,7 @@ jobs:
         env:
           TOOL: ${{ matrix.tool }}
           DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
+          DD_IAST_TAINT_TRACKING_ENABLED: 'true'
         run: |
           go tool "${TOOL}" go build -o "${RUNNER_TEMP}/sentinel" ./cmd/sentinel
           "${RUNNER_TEMP}/sentinel"
@@ -360,6 +377,312 @@ jobs:
             echo
             echo "This job is a signal only: it does not block the merge."
           } >> "${GITHUB_STEP_SUMMARY}"
+
+  platform-tests:
+    runs-on: ${{ matrix.os }}
+    name: Platform tests (${{ matrix.os }}, ${{ matrix.tool }}, ${{ matrix.go }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, macos-latest, macos-15-intel]
+        tool: [orchestrion, otelc]
+        go: [oldstable, stable]
+        exclude:
+          - os: macos-15-intel
+            go: oldstable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go-tool
+        with:
+          go-version: ${{ matrix.go }}
+          tool: ${{ matrix.tool }}
+          scope: platform
+      - name: Woven unit tests
+        env:
+          TOOL: ${{ matrix.tool }}
+          DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
+        run: |
+          if [[ "$TOOL" == orchestrion ]]; then
+            go tool orchestrion go test -timeout=20m -shuffle=on ./...
+          else
+            scripts/otelc-test.sh -timeout=20m -shuffle=on
+          fi
+      - name: Integration tests
+        working-directory: _integration/otelc
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: go tool "$TOOL" go test -timeout=20m -shuffle=on . ./internal/...
+      - name: Check reuse test ran
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          set -o pipefail
+          if [[ "$TOOL" == orchestrion ]]; then
+            go tool orchestrion go test -timeout=20m -count=1 -v -run '^TestClearBeforeReuse$' ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/reuse.txt"
+          else
+            scripts/otelc-test.sh -timeout=20m -count=1 -v '-run=^TestClearBeforeReuse$' | tee "$RUNNER_TEMP/reuse.txt"
+          fi
+          grep -q -- '--- PASS: TestClearBeforeReuse ' "$RUNNER_TEMP/reuse.txt"
+
+  arm64-baseline:
+    runs-on: ubuntu-24.04-arm
+    name: arm64 baseline (${{ matrix.tool }})
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [orchestrion, otelc]
+    env:
+      GOARM64: v8.0
+      GODEBUG: cpu.atomics=off
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go-tool
+        with:
+          go-version: stable
+          tool: ${{ matrix.tool }}
+          scope: arm64-baseline
+      - name: Run heap operations
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          set -o pipefail
+          pattern='^(TestSetCopyClear|TestClearBeforeReuse|TestConcurrentNeighbours)$'
+          if [[ "$TOOL" == orchestrion ]]; then
+            go tool orchestrion go test -timeout=20m -count=1 -v -run "$pattern" ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/arm64.txt"
+          else
+            scripts/otelc-test.sh -timeout=20m -count=1 -v "-run=$pattern" | tee "$RUNNER_TEMP/arm64.txt"
+          fi
+          for test in TestSetCopyClear TestClearBeforeReuse TestConcurrentNeighbours; do
+            grep -q -- "--- PASS: $test " "$RUNNER_TEMP/arm64.txt"
+          done
+
+  feature-off:
+    runs-on: ${{ matrix.os }}
+    name: Feature off (${{ matrix.os }}, ${{ matrix.mode }}, ${{ matrix.tool }}, ${{ matrix.go }})
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [orchestrion, otelc]
+        target: [windows-oldstable, windows-stable, asan]
+        include:
+          - target: windows-oldstable
+            os: windows-latest
+            go: oldstable
+            mode: windows
+          - target: windows-stable
+            os: windows-latest
+            go: stable
+            mode: windows
+          - target: asan
+            os: ubuntu-latest
+            go: stable
+            mode: asan
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go-tool
+        with:
+          go-version: ${{ matrix.go }}
+          tool: ${{ matrix.tool }}
+          scope: feature-off
+      - name: Run unsupported-platform tests
+        env:
+          TOOL: ${{ matrix.tool }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -o pipefail
+          flags=()
+          if [[ "$MODE" == asan ]]; then flags+=(-asan); fi
+          if [[ "$MODE" == windows && "$TOOL" == otelc ]]; then
+            root=$(pwd -W)
+            export OTELC_RULES="$root/internal/build/otelc.yml,$root/internal/taint/heapranges/otelc.yml"
+            export DD_IAST_EXPECTED_BUILD_TOOL=otelc
+            go tool otelc go test -timeout=20m -count=1 -v ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/feature-off.txt"
+          elif [[ "$TOOL" == orchestrion ]]; then
+            if [[ "$MODE" == windows ]]; then packages=(./internal/taint/heapranges/...); else packages=(./...); fi
+            go tool orchestrion go test "${flags[@]}" -timeout=20m -count=1 -v "${packages[@]}" | tee "$RUNNER_TEMP/feature-off.txt"
+          else
+            scripts/otelc-test.sh "${flags[@]}" -timeout=20m -count=1 -v | tee "$RUNNER_TEMP/feature-off.txt"
+          fi
+          grep -q -- '--- PASS: TestOffOnUnsupportedPlatforms ' "$RUNNER_TEMP/feature-off.txt"
+
+  cross-build:
+    runs-on: ubuntu-latest
+    name: Cross-build (build only) (${{ matrix.tool }}, ${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [orchestrion, otelc]
+        target: [linux-386, freebsd-amd64]
+        include:
+          - target: linux-386
+            goos: linux
+            goarch: '386'
+          - target: freebsd-amd64
+            goos: freebsd
+            goarch: amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go-tool
+        with:
+          go-version: stable
+          tool: ${{ matrix.tool }}
+          scope: cross-build
+      - name: Build sentinel
+        working-directory: _integration/otelc
+        env:
+          TOOL: ${{ matrix.tool }}
+          TARGET_OS: ${{ matrix.goos }}
+          TARGET_ARCH: ${{ matrix.goarch }}
+        run: |
+          tool=$(go tool -n "$TOOL")
+          GOOS="$TARGET_OS" GOARCH="$TARGET_ARCH" "$tool" go build -o "$RUNNER_TEMP/sentinel" ./cmd/sentinel
+
+  runtime-experiments:
+    runs-on: ubuntu-latest
+    name: Runtime experiments (${{ matrix.tool }}, ${{ matrix.experiment }})
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [orchestrion, otelc]
+        experiment: [runtimefreegc, nogreenteagc, arenas]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go-tool
+        with:
+          go-version: stable
+          tool: ${{ matrix.tool }}
+          scope: runtime-experiments
+      - name: Build experiment compiler
+        if: matrix.experiment == 'runtimefreegc'
+        run: |
+          goroot=$(scripts/freegc-toolchain.sh "$RUNNER_TEMP/freegc-go")
+          test -x "$goroot/bin/go"
+          echo "$goroot/bin" >> "$GITHUB_PATH"
+          {
+            echo "GOROOT=$goroot"
+            echo 'GOTOOLCHAIN=local'
+            echo 'DD_IAST_EXPECT_FREEGC_COMPILER=1'
+          } >> "$GITHUB_ENV"
+      - name: Run reuse tests
+        env:
+          TOOL: ${{ matrix.tool }}
+          GOEXPERIMENT: ${{ matrix.experiment }}
+        run: |
+          set -o pipefail
+          if [[ "$GOEXPERIMENT" == runtimefreegc ]]; then
+            test "$(command -v go)" = "$GOROOT/bin/go"
+            test "$(go env GOROOT)" = "$GOROOT"
+            test "$(go tool -n compile)" = "$(go env GOTOOLDIR)/compile"
+            test -x "$(go tool -n compile)"
+          fi
+          pattern='^(TestClearBeforeReuse|TestReservedEntryValues|TestClearBeforeFreegc)$'
+          if [[ "$TOOL" == orchestrion ]]; then
+            go tool orchestrion go test -timeout=20m -count=1 -v -o "$RUNNER_TEMP/heap.test" -run "$pattern" ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/experiment.txt"
+          else
+            scripts/otelc-test.sh -timeout=20m -count=1 -v "-o=$RUNNER_TEMP/heap.test" "-run=$pattern" | tee "$RUNNER_TEMP/experiment.txt"
+          fi
+          for test in TestClearBeforeReuse TestReservedEntryValues; do
+            grep -q -- "--- PASS: $test " "$RUNNER_TEMP/experiment.txt"
+          done
+          if [[ "$GOEXPERIMENT" == runtimefreegc ]]; then
+            grep -q -- '--- PASS: TestClearBeforeFreegc ' "$RUNNER_TEMP/experiment.txt"
+            grep -q -- '--- PASS: TestClearBeforeFreegc/append_path_reaches_the_hook ' "$RUNNER_TEMP/experiment.txt"
+            grep -q -- '--- PASS: TestClearBeforeFreegc/aliased_append_does_not_free ' "$RUNNER_TEMP/experiment.txt"
+            grep -q -- '--- PASS: TestClearBeforeFreegc/hook_off_records_nothing ' "$RUNNER_TEMP/experiment.txt"
+          elif [[ "$GOEXPERIMENT" == arenas ]]; then
+            grep -q -- '--- PASS: TestClearBeforeReuse/arena_memory ' "$RUNNER_TEMP/experiment.txt"
+          fi
+
+  stack-move:
+    runs-on: ubuntu-latest
+    name: Stack move (${{ matrix.tool }})
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [orchestrion, otelc]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go-tool
+        with:
+          go-version: stable
+          tool: ${{ matrix.tool }}
+          scope: stack-move
+      - name: Run reuse tests with stack movement
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          set -o pipefail
+          if [[ "$TOOL" == orchestrion ]]; then
+            go tool orchestrion go test -gcflags=all=-d=maymorestack=runtime.mayMoreStackMove -timeout=20m -count=1 -v -run '^TestClearBeforeReuse$' ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/stack.txt"
+          else
+            scripts/otelc-test.sh -gcflags=all=-d=maymorestack=runtime.mayMoreStackMove -timeout=20m -count=1 -v '-run=^TestClearBeforeReuse$' | tee "$RUNNER_TEMP/stack.txt"
+          fi
+          grep -q -- '--- PASS: TestClearBeforeReuse ' "$RUNNER_TEMP/stack.txt"
+
+  codegen-check:
+    runs-on: ubuntu-latest
+    name: Codegen check (${{ matrix.tool }}, ${{ matrix.go }})
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [orchestrion, otelc]
+        go: [oldstable, stable]
+    env:
+      DD_IAST_CODEGEN_CHECK: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go-tool
+        with:
+          go-version: ${{ matrix.go }}
+          tool: ${{ matrix.tool }}
+          scope: codegen
+      - name: Check runtime declarations and guards
+        run: go test -count=1 -run '^(TestRuntimeTypedChecks|TestKnobWordGuardsEveryKnob)$' ./internal/taint/heapranges
+      - name: Check woven assembly
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          set -o pipefail
+          if [[ "$TOOL" == orchestrion ]]; then
+            go tool orchestrion go test -timeout=30m -count=1 -v -run '^TestCompileTimeLayoutChecks$' ./internal/taint/heapranges/heaprangestest | tee "$RUNNER_TEMP/codegen.txt"
+          else
+            scripts/otelc-test.sh -timeout=30m -count=1 -v '-run=^TestCompileTimeLayoutChecks$' | tee "$RUNNER_TEMP/codegen.txt"
+          fi
+          for target in default_linux_amd64 default_linux_arm64 default_darwin_arm64 freegc_linux_amd64 freegc_linux_arm64; do
+            grep -q -- "--- PASS: TestCompileTimeLayoutChecks/$target " "$RUNNER_TEMP/codegen.txt"
+          done
+
+  generated-template:
+    runs-on: ubuntu-latest
+    name: Generated template
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - name: Check generated rules
+        run: |
+          go generate ./internal/taint/heapranges/...
+          git diff --exit-code
 
   upload-coverage:
     needs: test
@@ -458,7 +781,7 @@ jobs:
   green-ci:
     runs-on: ubuntu-latest
     name: Green CI
-    needs: [validate-licenses, lint, golangci-lint, test, integration, sentinel, race, upload-coverage, benchmark]
+    needs: [validate-licenses, lint, golangci-lint, test, integration, sentinel, race, platform-tests, arm64-baseline, feature-off, cross-build, runtime-experiments, stack-move, codegen-check, generated-template, upload-coverage, benchmark]
     if: always()
     steps:
       - name: Success
@@ -470,6 +793,14 @@ jobs:
           && needs.integration.result     == 'success'
           && needs.sentinel.result        == 'success'
           && needs.race.result            == 'success'
+          && needs.platform-tests.result  == 'success'
+          && needs.arm64-baseline.result  == 'success'
+          && needs.feature-off.result     == 'success'
+          && needs.cross-build.result     == 'success'
+          && needs.runtime-experiments.result == 'success'
+          && needs.stack-move.result      == 'success'
+          && needs.codegen-check.result   == 'success'
+          && needs.generated-template.result == 'success'
           && needs.upload-coverage.result == 'success'
           && needs.benchmark.result       == 'success'
         run: echo "Success!"
@@ -482,6 +813,14 @@ jobs:
           || needs.integration.result     != 'success'
           || needs.sentinel.result        != 'success'
           || needs.race.result            != 'success'
+          || needs.platform-tests.result  != 'success'
+          || needs.arm64-baseline.result  != 'success'
+          || needs.feature-off.result     != 'success'
+          || needs.cross-build.result     != 'success'
+          || needs.runtime-experiments.result != 'success'
+          || needs.stack-move.result      != 'success'
+          || needs.codegen-check.result   != 'success'
+          || needs.generated-template.result != 'success'
           || needs.upload-coverage.result != 'success'
           || needs.benchmark.result       != 'success'
         run: echo "Failure!" && exit 1

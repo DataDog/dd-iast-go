@@ -24,6 +24,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/spans"
+	"github.com/DataDog/dd-iast-go/internal/testutil/linedirective"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/ext"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
@@ -32,6 +33,8 @@ import (
 	"golang.org/x/crypto/blowfish" //nolint:staticcheck // Deliberately exercise weak cipher detection.
 	"golang.org/x/crypto/pkcs12"
 )
+
+const fixturePath = "/path/to/file.go"
 
 func init() {
 	config.Enabled = true
@@ -317,7 +320,7 @@ func assertWeakCipher(
 	assert.NotZero(t, vuln.Hash)
 	require.NotNil(t, vuln.Location)
 	assert.Equal(t, span.Context().SpanID(), vuln.Location.SpanID)
-	assert.Equal(t, "/path/to/file.go", vuln.Location.Path)
+	assert.Truef(t, linedirective.PathMatches(vuln.Location.Path, fixturePath), "path %q", vuln.Location.Path)
 	assert.Equal(t, line, vuln.Location.Line)
 	assert.Contains(t, vuln.Location.Method, method)
 	assert.Equal(t, executedBefore+1, telemetry.ExecutedSink.WeakCipher.Load())
