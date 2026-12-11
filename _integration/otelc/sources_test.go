@@ -14,6 +14,7 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner"
@@ -245,4 +246,62 @@ func TestCommandInjectionFromNetHTTPEndToEnd(t *testing.T) {
 			taintedPart{value: value, origin: constants.OriginHttpRequestParameter, name: "id", source: value})
 		checkNoFinding(t, name+"/clean", spanOf(t, sent, name+"/clean"), constants.VulnerabilityTypeCommandInjection)
 	}
+}
+
+// TestExecutedSourceCountsEachRead checks the executed source metric for a request that reads each value 2
+// times: each accessor call counts, and the body counts 1 time for the request.
+func TestExecutedSourceCountsEachRead(t *testing.T) {
+	if childMode(t) == "" {
+		runChild(t, "on")
+		return
+	}
+	const bodySize, bufferSize = 64 << 10, 512
+	var failed problems
+	// A request gets an owner only with a tracer.
+	startAgent(t, true)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /users/{id}", func(_ http.ResponseWriter, r *http.Request) {
+		name := r.Header.Get("X-Case")
+		for range 2 {
+			cookie, err := r.Cookie("sid")
+			if err != nil || cookie.Value != "cookie-value" || r.FormValue("form") != "form-value" || r.URL.Query().Get("query") != "query-value" || r.PathValue("id") != "user-42" {
+				failed.add("%s: unexpected request data", name)
+			}
+		}
+		size, reads := 0, 0
+		for buffer := make([]byte, bufferSize); ; {
+			n, err := r.Body.Read(buffer)
+			size += n
+			if n != 0 {
+				reads++
+			}
+			if err != nil {
+				break
+			}
+		}
+		if size != bodySize || reads < bodySize/bufferSize {
+			failed.add("%s: %d reads returned %d bytes of the body", name, reads, size)
+		}
+	})
+	for _, tr := range transports(t, mux) {
+		before := make(map[constants.Origin]uint64)
+		for origin, counter := range telemetry.ExecutedSource.Each {
+			before[origin] = counter.Load()
+		}
+		tr.do(t, request{
+			method: http.MethodPost, target: "/users/user-42?form=form-value&query=query-value", contentType: "text/plain",
+			body: strings.NewReader(strings.Repeat("b", bodySize)), headers: map[string]string{"X-Case": tr.name, "Cookie": "sid=cookie-value"},
+		})
+		want := map[constants.Origin]uint64{
+			constants.OriginHttpRequestParameter: 4, constants.OriginHttpRequestCookieValue: 2, constants.OriginHttpRequestPathParameter: 2,
+			constants.OriginHttpRequestBody: 1, constants.OriginHttpRequestUri: 1, constants.OriginHttpRequestPath: 1,
+			constants.OriginHttpRequestQuery: 1, constants.OriginHttpRequestHeader: 1,
+		}
+		for origin, counter := range telemetry.ExecutedSource.Each {
+			if got := counter.Load() - before[origin]; got != want[origin] {
+				t.Errorf("%s: %d executed sources of %v, want %d", tr.name, got, origin, want[origin])
+			}
+		}
+	}
+	failed.check(t)
 }

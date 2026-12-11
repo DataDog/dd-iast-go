@@ -118,8 +118,8 @@ func TestHostileInput(t *testing.T) {
 		}
 		checkUsage("many values")
 	})
-	if got := headerSources() - before; got != 64 {
-		t.Errorf("many values: %d header values got a source record, want 64", got)
+	if got := headerSources() - before; got != 1 {
+		t.Errorf("many values: %d header sources counted for one request, want 1", got)
 	}
 
 	// A query and a form body that are short enough get a label, and each parameter that the handler reads

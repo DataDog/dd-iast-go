@@ -65,7 +65,7 @@ func chiRouter(t *testing.T, failed *problems) http.Handler {
 			name := r.Header.Get("X-Case")
 			tagCase(r, name)
 			value := read.read(r)
-			// The second read finds the origin of the first one: the request counts 1 executed source, not 2.
+			// The second read finds the origin of the first one, and it is still 1 more executed source.
 			if want, again := r.Header.Get("X-Want"), read.read(r); value != want || again != want {
 				failed.add("%s: the reads returned %q and %q, want %q", name, value, again, want)
 			}
@@ -121,7 +121,15 @@ func TestChiRouteParameterSource(t *testing.T) {
 				if bound, want := telemetry.TaintedRequests.Load()-owners, map[bool]uint64{true: 1, false: 0}[tracking]; bound != want {
 					t.Errorf("%s: %d requests got an owner, want %d", c.name, bound, want)
 				}
-				if ran, want := telemetry.ExecutedSource.HttpRequestPathParameter.Load()-executed, map[bool]uint64{true: 1, false: 0}[tracking && read.accessor]; ran != want {
+				// Each accessor call counts: the 3 reads of the parameter that does not exist, and the 2 reads of the case.
+				want := uint64(3)
+				if read.accessor {
+					want += 2
+				}
+				if !tracking {
+					want = 0
+				}
+				if ran := telemetry.ExecutedSource.HttpRequestPathParameter.Load() - executed; ran != want {
 					t.Errorf("%s: %d path parameter sources ran, want %d", c.name, ran, want)
 				}
 				cases = append(cases, c)
