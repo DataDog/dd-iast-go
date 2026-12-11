@@ -42,6 +42,10 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       system-tests-sha: ${{ steps.system-tests-checkout.outputs.commit }}
+    env:
+      # CodeQL reports a checkout whose `ref` reads an input directly as a
+      # checkout of untrusted code (actions/cache-poisoning/poisonable-step).
+      SYSTEM_TESTS_REVISION: ${{ inputs.system_tests_ref || '4f3d3a1954fa326f2fef1159a20b81e68264ebcc' }}
     steps:
       - name: Checkout system-tests
         id: system-tests-checkout
@@ -49,7 +53,7 @@ jobs:
         with:
           persist-credentials: false
           repository: DataDog/system-tests
-          ref: ${{ inputs.system_tests_ref || '4f3d3a1954fa326f2fef1159a20b81e68264ebcc' }}
+          ref: ${{ env.SYSTEM_TESTS_REVISION }}
 
       - name: Checkout dd-iast-go
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
