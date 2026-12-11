@@ -117,6 +117,9 @@ func Run(t *testing.T, cfg Config) {
 	t.Run("PKCS12", func(t *testing.T) { checkPKCS12(t, cfg) })
 	t.Run("WeakCipherNotSinks", checkWeakCipherNotSinks)
 
+	t.Run("SQLInjection", func(t *testing.T) { checkSQLInjection(t, cfg) })
+	t.Run("CommandInjection", func(t *testing.T) { checkCommandInjection(t, cfg) })
+
 	t.Run("OrphanBurst", checkOrphanBurst)
 	t.Run("SpanFinish", checkSpanFinish)
 }
