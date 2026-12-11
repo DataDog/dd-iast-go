@@ -26,6 +26,9 @@ import (
 // sensitiveBit is the bit of an origin that keeps its bytes redacted.
 const sensitiveBit heapranges.Origin = 1 << 54
 
+// exposedPath is the flag of a range whose bytes were, at some time, in memory that the application can write.
+const exposedPath uint8 = 2
+
 // kept keeps the source values on the heap.
 var kept [][]byte
 
@@ -99,32 +102,30 @@ func (f fixture) mask(s string) string {
 func repeat(mask string, n int) string { return strings.Repeat(mask, n) }
 
 // stringer, failure and writer give their text to fmt through a method.
-type stringer struct {
-	text  string
-	calls *int
-}
+type stringer struct{ text string }
+
+// methodCalls counts the calls of the methods that fmt calls on its operands.
+var methodCalls int
 
 func (s stringer) String() string {
-	if s.calls != nil {
-		*s.calls++
-	}
+	methodCalls++
 	return s.text
 }
 
 type failure struct{ text string }
 
-func (f failure) Error() string { return f.text }
+func (f failure) Error() string {
+	methodCalls++
+	return f.text
+}
 
 type writer struct {
 	text  string
-	calls *int
 	panic bool
 }
 
 func (w writer) Format(state fmt.State, verb rune) {
-	if w.calls != nil {
-		*w.calls++
-	}
+	methodCalls++
 	if w.panic {
 		panic("the callback panics")
 	}
@@ -215,10 +216,11 @@ func TestFmtMappedVerbs(t *testing.T) {
 			t.Errorf("%s of %T: %q has the mask\n%s, want\n%s", tc.format, tc.arg, got, mask, tc.mask)
 		}
 	}
-	// A mapped output does not keep memory of the application: its ranges need no check against a snapshot.
+	// A mapped output keeps no mark. Its ranges can have the "exposed path" flag: the buffer of fmt is memory that
+	// the application can write after it grows with ranges in it, and this depends on the pool of fmt.
 	for _, r := range stringRanges(fmt.Sprintf("%q|%x", f.value, f.value)) {
-		if r.Flags != 0 || r.Marks != 0 {
-			t.Errorf("range %+v of a mapped output has flags or marks", r)
+		if r.Flags&^exposedPath != 0 || r.Marks != 0 {
+			t.Errorf("range %+v of a mapped output has a mark, or a flag that is not the exposed path", r)
 		}
 	}
 	// A goroutine with no request keeps the origins too.
@@ -290,10 +292,10 @@ func TestFmtExactCopies(t *testing.T) {
 		t.Errorf("grown buffer: %d bytes, mask of the start %s", len(grown), f.mask(grown)[:20])
 	}
 
-	// A copy from a string keeps no memory of the application: its ranges need no check against a snapshot.
+	// The ranges of a copy can have the "exposed path" flag, for the same reason as a mapped output.
 	for _, r := range stringRanges(fmt.Sprintf("%s|%10s", f.first, f.last)) {
-		if r.Flags != 0 {
-			t.Errorf("range %+v of a copy of a string has flags", r)
+		if r.Flags&^exposedPath != 0 {
+			t.Errorf("range %+v of a copy of a string has a flag that is not the exposed path", r)
 		}
 	}
 	// A goroutine with no request keeps the origins, and a clean write leaves nothing.
