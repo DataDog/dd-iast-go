@@ -1,0 +1,981 @@
+%s	string	"<a\"é\n\x00😀z>"	0
+%.0s	string	"<>"	0
+%.3s	string	"<a\"é>"	0
+%9s	string	"<  a\"é\n\x00😀z>"	0
+%9.0s	string	"<         >"	0
+%9.3s	string	"<      a\"é>"	0
+%17s	string	"<          a\"é\n\x00😀z>"	0
+%17.0s	string	"<                 >"	0
+%17.3s	string	"<              a\"é>"	0
+%-s	string	"<a\"é\n\x00😀z>"	0
+%-.0s	string	"<>"	0
+%-.3s	string	"<a\"é>"	0
+%-9s	string	"<a\"é\n\x00😀z  >"	0
+%-9.0s	string	"<         >"	0
+%-9.3s	string	"<a\"é      >"	0
+%-17s	string	"<a\"é\n\x00😀z          >"	0
+%-17.0s	string	"<                 >"	0
+%-17.3s	string	"<a\"é              >"	0
+%+s	string	"<a\"é\n\x00😀z>"	0
+%+.0s	string	"<>"	0
+%+.3s	string	"<a\"é>"	0
+%+9s	string	"<  a\"é\n\x00😀z>"	0
+%+9.0s	string	"<         >"	0
+%+9.3s	string	"<      a\"é>"	0
+%+17s	string	"<          a\"é\n\x00😀z>"	0
+%+17.0s	string	"<                 >"	0
+%+17.3s	string	"<              a\"é>"	0
+%#s	string	"<a\"é\n\x00😀z>"	0
+%#.0s	string	"<>"	0
+%#.3s	string	"<a\"é>"	0
+%#9s	string	"<  a\"é\n\x00😀z>"	0
+%#9.0s	string	"<         >"	0
+%#9.3s	string	"<      a\"é>"	0
+%#17s	string	"<          a\"é\n\x00😀z>"	0
+%#17.0s	string	"<                 >"	0
+%#17.3s	string	"<              a\"é>"	0
+% s	string	"<a\"é\n\x00😀z>"	0
+% .0s	string	"<>"	0
+% .3s	string	"<a\"é>"	0
+% 9s	string	"<  a\"é\n\x00😀z>"	0
+% 9.0s	string	"<         >"	0
+% 9.3s	string	"<      a\"é>"	0
+% 17s	string	"<          a\"é\n\x00😀z>"	0
+% 17.0s	string	"<                 >"	0
+% 17.3s	string	"<              a\"é>"	0
+%0s	string	"<a\"é\n\x00😀z>"	0
+%0.0s	string	"<>"	0
+%0.3s	string	"<a\"é>"	0
+%09s	string	"<00a\"é\n\x00😀z>"	0
+%09.0s	string	"<000000000>"	0
+%09.3s	string	"<000000a\"é>"	0
+%017s	string	"<0000000000a\"é\n\x00😀z>"	0
+%017.0s	string	"<00000000000000000>"	0
+%017.3s	string	"<00000000000000a\"é>"	0
+%-#s	string	"<a\"é\n\x00😀z>"	0
+%-#.0s	string	"<>"	0
+%-#.3s	string	"<a\"é>"	0
+%-#9s	string	"<a\"é\n\x00😀z  >"	0
+%-#9.0s	string	"<         >"	0
+%-#9.3s	string	"<a\"é      >"	0
+%-#17s	string	"<a\"é\n\x00😀z          >"	0
+%-#17.0s	string	"<                 >"	0
+%-#17.3s	string	"<a\"é              >"	0
+%+#s	string	"<a\"é\n\x00😀z>"	0
+%+#.0s	string	"<>"	0
+%+#.3s	string	"<a\"é>"	0
+%+#9s	string	"<  a\"é\n\x00😀z>"	0
+%+#9.0s	string	"<         >"	0
+%+#9.3s	string	"<      a\"é>"	0
+%+#17s	string	"<          a\"é\n\x00😀z>"	0
+%+#17.0s	string	"<                 >"	0
+%+#17.3s	string	"<              a\"é>"	0
+%# s	string	"<a\"é\n\x00😀z>"	0
+%# .0s	string	"<>"	0
+%# .3s	string	"<a\"é>"	0
+%# 9s	string	"<  a\"é\n\x00😀z>"	0
+%# 9.0s	string	"<         >"	0
+%# 9.3s	string	"<      a\"é>"	0
+%# 17s	string	"<          a\"é\n\x00😀z>"	0
+%# 17.0s	string	"<                 >"	0
+%# 17.3s	string	"<              a\"é>"	0
+%-0s	string	"<a\"é\n\x00😀z>"	0
+%-0.0s	string	"<>"	0
+%-0.3s	string	"<a\"é>"	0
+%-09s	string	"<a\"é\n\x00😀z  >"	0
+%-09.0s	string	"<         >"	0
+%-09.3s	string	"<a\"é      >"	0
+%-017s	string	"<a\"é\n\x00😀z          >"	0
+%-017.0s	string	"<                 >"	0
+%-017.3s	string	"<a\"é              >"	0
+%+ s	string	"<a\"é\n\x00😀z>"	0
+%+ .0s	string	"<>"	0
+%+ .3s	string	"<a\"é>"	0
+%+ 9s	string	"<  a\"é\n\x00😀z>"	0
+%+ 9.0s	string	"<         >"	0
+%+ 9.3s	string	"<      a\"é>"	0
+%+ 17s	string	"<          a\"é\n\x00😀z>"	0
+%+ 17.0s	string	"<                 >"	0
+%+ 17.3s	string	"<              a\"é>"	0
+%v	string	"<a\"é\n\x00😀z>"	0
+%.0v	string	"<>"	0
+%.3v	string	"<a\"é>"	0
+%9v	string	"<  a\"é\n\x00😀z>"	0
+%9.0v	string	"<         >"	0
+%9.3v	string	"<      a\"é>"	0
+%17v	string	"<          a\"é\n\x00😀z>"	0
+%17.0v	string	"<                 >"	0
+%17.3v	string	"<              a\"é>"	0
+%-v	string	"<a\"é\n\x00😀z>"	0
+%-.0v	string	"<>"	0
+%-.3v	string	"<a\"é>"	0
+%-9v	string	"<a\"é\n\x00😀z  >"	0
+%-9.0v	string	"<         >"	0
+%-9.3v	string	"<a\"é      >"	0
+%-17v	string	"<a\"é\n\x00😀z          >"	0
+%-17.0v	string	"<                 >"	0
+%-17.3v	string	"<a\"é              >"	0
+%+v	string	"<a\"é\n\x00😀z>"	0
+%+.0v	string	"<>"	0
+%+.3v	string	"<a\"é>"	0
+%+9v	string	"<  a\"é\n\x00😀z>"	0
+%+9.0v	string	"<         >"	0
+%+9.3v	string	"<      a\"é>"	0
+%+17v	string	"<          a\"é\n\x00😀z>"	0
+%+17.0v	string	"<                 >"	0
+%+17.3v	string	"<              a\"é>"	0
+%#v	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%#.0v	string	"<\"\">"	0
+%#.3v	string	"<\"a\\\"é\">"	0
+%#9v	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%#9.0v	string	"<       \"\">"	0
+%#9.3v	string	"<   \"a\\\"é\">"	0
+%#17v	string	"<   \"a\\\"é\\n\\x00😀z\">"	0
+%#17.0v	string	"<               \"\">"	0
+%#17.3v	string	"<           \"a\\\"é\">"	0
+% v	string	"<a\"é\n\x00😀z>"	0
+% .0v	string	"<>"	0
+% .3v	string	"<a\"é>"	0
+% 9v	string	"<  a\"é\n\x00😀z>"	0
+% 9.0v	string	"<         >"	0
+% 9.3v	string	"<      a\"é>"	0
+% 17v	string	"<          a\"é\n\x00😀z>"	0
+% 17.0v	string	"<                 >"	0
+% 17.3v	string	"<              a\"é>"	0
+%0v	string	"<a\"é\n\x00😀z>"	0
+%0.0v	string	"<>"	0
+%0.3v	string	"<a\"é>"	0
+%09v	string	"<00a\"é\n\x00😀z>"	0
+%09.0v	string	"<000000000>"	0
+%09.3v	string	"<000000a\"é>"	0
+%017v	string	"<0000000000a\"é\n\x00😀z>"	0
+%017.0v	string	"<00000000000000000>"	0
+%017.3v	string	"<00000000000000a\"é>"	0
+%-#v	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%-#.0v	string	"<\"\">"	0
+%-#.3v	string	"<\"a\\\"é\">"	0
+%-#9v	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%-#9.0v	string	"<\"\"       >"	0
+%-#9.3v	string	"<\"a\\\"é\"   >"	0
+%-#17v	string	"<\"a\\\"é\\n\\x00😀z\"   >"	0
+%-#17.0v	string	"<\"\"               >"	0
+%-#17.3v	string	"<\"a\\\"é\"           >"	0
+%+#v	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%+#.0v	string	"<\"\">"	0
+%+#.3v	string	"<\"a\\\"é\">"	0
+%+#9v	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%+#9.0v	string	"<       \"\">"	0
+%+#9.3v	string	"<   \"a\\\"é\">"	0
+%+#17v	string	"<   \"a\\\"é\\n\\x00😀z\">"	0
+%+#17.0v	string	"<               \"\">"	0
+%+#17.3v	string	"<           \"a\\\"é\">"	0
+%# v	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%# .0v	string	"<\"\">"	0
+%# .3v	string	"<\"a\\\"é\">"	0
+%# 9v	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%# 9.0v	string	"<       \"\">"	0
+%# 9.3v	string	"<   \"a\\\"é\">"	0
+%# 17v	string	"<   \"a\\\"é\\n\\x00😀z\">"	0
+%# 17.0v	string	"<               \"\">"	0
+%# 17.3v	string	"<           \"a\\\"é\">"	0
+%-0v	string	"<a\"é\n\x00😀z>"	0
+%-0.0v	string	"<>"	0
+%-0.3v	string	"<a\"é>"	0
+%-09v	string	"<a\"é\n\x00😀z  >"	0
+%-09.0v	string	"<         >"	0
+%-09.3v	string	"<a\"é      >"	0
+%-017v	string	"<a\"é\n\x00😀z          >"	0
+%-017.0v	string	"<                 >"	0
+%-017.3v	string	"<a\"é              >"	0
+%+ v	string	"<a\"é\n\x00😀z>"	0
+%+ .0v	string	"<>"	0
+%+ .3v	string	"<a\"é>"	0
+%+ 9v	string	"<  a\"é\n\x00😀z>"	0
+%+ 9.0v	string	"<         >"	0
+%+ 9.3v	string	"<      a\"é>"	0
+%+ 17v	string	"<          a\"é\n\x00😀z>"	0
+%+ 17.0v	string	"<                 >"	0
+%+ 17.3v	string	"<              a\"é>"	0
+%q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%.0q	string	"<\"\">"	0
+%.3q	string	"<\"a\\\"é\">"	0
+%9q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%9.0q	string	"<       \"\">"	0
+%9.3q	string	"<   \"a\\\"é\">"	0
+%17q	string	"<   \"a\\\"é\\n\\x00😀z\">"	0
+%17.0q	string	"<               \"\">"	0
+%17.3q	string	"<           \"a\\\"é\">"	0
+%-q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%-.0q	string	"<\"\">"	0
+%-.3q	string	"<\"a\\\"é\">"	0
+%-9q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%-9.0q	string	"<\"\"       >"	0
+%-9.3q	string	"<\"a\\\"é\"   >"	0
+%-17q	string	"<\"a\\\"é\\n\\x00😀z\"   >"	0
+%-17.0q	string	"<\"\"               >"	0
+%-17.3q	string	"<\"a\\\"é\"           >"	0
+%+q	string	"<\"a\\\"\\u00e9\\n\\x00\\U0001f600z\">"	0
+%+.0q	string	"<\"\">"	0
+%+.3q	string	"<\"a\\\"\\u00e9\">"	0
+%+9q	string	"<\"a\\\"\\u00e9\\n\\x00\\U0001f600z\">"	0
+%+9.0q	string	"<       \"\">"	0
+%+9.3q	string	"<\"a\\\"\\u00e9\">"	0
+%+17q	string	"<\"a\\\"\\u00e9\\n\\x00\\U0001f600z\">"	0
+%+17.0q	string	"<               \"\">"	0
+%+17.3q	string	"<      \"a\\\"\\u00e9\">"	0
+%#q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%#.0q	string	"<``>"	0
+%#.3q	string	"<`a\"é`>"	0
+%#9q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%#9.0q	string	"<       ``>"	0
+%#9.3q	string	"<    `a\"é`>"	0
+%#17q	string	"<   \"a\\\"é\\n\\x00😀z\">"	0
+%#17.0q	string	"<               ``>"	0
+%#17.3q	string	"<            `a\"é`>"	0
+% q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+% .0q	string	"<\"\">"	0
+% .3q	string	"<\"a\\\"é\">"	0
+% 9q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+% 9.0q	string	"<       \"\">"	0
+% 9.3q	string	"<   \"a\\\"é\">"	0
+% 17q	string	"<   \"a\\\"é\\n\\x00😀z\">"	0
+% 17.0q	string	"<               \"\">"	0
+% 17.3q	string	"<           \"a\\\"é\">"	0
+%0q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%0.0q	string	"<\"\">"	0
+%0.3q	string	"<\"a\\\"é\">"	0
+%09q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%09.0q	string	"<0000000\"\">"	0
+%09.3q	string	"<000\"a\\\"é\">"	0
+%017q	string	"<000\"a\\\"é\\n\\x00😀z\">"	0
+%017.0q	string	"<000000000000000\"\">"	0
+%017.3q	string	"<00000000000\"a\\\"é\">"	0
+%-#q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%-#.0q	string	"<``>"	0
+%-#.3q	string	"<`a\"é`>"	0
+%-#9q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%-#9.0q	string	"<``       >"	0
+%-#9.3q	string	"<`a\"é`    >"	0
+%-#17q	string	"<\"a\\\"é\\n\\x00😀z\"   >"	0
+%-#17.0q	string	"<``               >"	0
+%-#17.3q	string	"<`a\"é`            >"	0
+%+#q	string	"<\"a\\\"\\u00e9\\n\\x00\\U0001f600z\">"	0
+%+#.0q	string	"<``>"	0
+%+#.3q	string	"<`a\"é`>"	0
+%+#9q	string	"<\"a\\\"\\u00e9\\n\\x00\\U0001f600z\">"	0
+%+#9.0q	string	"<       ``>"	0
+%+#9.3q	string	"<    `a\"é`>"	0
+%+#17q	string	"<\"a\\\"\\u00e9\\n\\x00\\U0001f600z\">"	0
+%+#17.0q	string	"<               ``>"	0
+%+#17.3q	string	"<            `a\"é`>"	0
+%# q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%# .0q	string	"<``>"	0
+%# .3q	string	"<`a\"é`>"	0
+%# 9q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%# 9.0q	string	"<       ``>"	0
+%# 9.3q	string	"<    `a\"é`>"	0
+%# 17q	string	"<   \"a\\\"é\\n\\x00😀z\">"	0
+%# 17.0q	string	"<               ``>"	0
+%# 17.3q	string	"<            `a\"é`>"	0
+%-0q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%-0.0q	string	"<\"\">"	0
+%-0.3q	string	"<\"a\\\"é\">"	0
+%-09q	string	"<\"a\\\"é\\n\\x00😀z\">"	0
+%-09.0q	string	"<\"\"       >"	0
+%-09.3q	string	"<\"a\\\"é\"   >"	0
+%-017q	string	"<\"a\\\"é\\n\\x00😀z\"   >"	0
+%-017.0q	string	"<\"\"               >"	0
+%-017.3q	string	"<\"a\\\"é\"           >"	0
+%+ q	string	"<\"a\\\"\\u00e9\\n\\x00\\U0001f600z\">"	0
+%+ .0q	string	"<\"\">"	0
+%+ .3q	string	"<\"a\\\"\\u00e9\">"	0
+%+ 9q	string	"<\"a\\\"\\u00e9\\n\\x00\\U0001f600z\">"	0
+%+ 9.0q	string	"<       \"\">"	0
+%+ 9.3q	string	"<\"a\\\"\\u00e9\">"	0
+%+ 17q	string	"<\"a\\\"\\u00e9\\n\\x00\\U0001f600z\">"	0
+%+ 17.0q	string	"<               \"\">"	0
+%+ 17.3q	string	"<      \"a\\\"\\u00e9\">"	0
+%x	string	"<6122c3a90a00f09f98807a>"	0
+%.0x	string	"<>"	0
+%.3x	string	"<6122c3>"	0
+%9x	string	"<6122c3a90a00f09f98807a>"	0
+%9.0x	string	"<         >"	0
+%9.3x	string	"<   6122c3>"	0
+%17x	string	"<6122c3a90a00f09f98807a>"	0
+%17.0x	string	"<                 >"	0
+%17.3x	string	"<           6122c3>"	0
+%-x	string	"<6122c3a90a00f09f98807a>"	0
+%-.0x	string	"<>"	0
+%-.3x	string	"<6122c3>"	0
+%-9x	string	"<6122c3a90a00f09f98807a>"	0
+%-9.0x	string	"<         >"	0
+%-9.3x	string	"<6122c3   >"	0
+%-17x	string	"<6122c3a90a00f09f98807a>"	0
+%-17.0x	string	"<                 >"	0
+%-17.3x	string	"<6122c3           >"	0
+%+x	string	"<6122c3a90a00f09f98807a>"	0
+%+.0x	string	"<>"	0
+%+.3x	string	"<6122c3>"	0
+%+9x	string	"<6122c3a90a00f09f98807a>"	0
+%+9.0x	string	"<         >"	0
+%+9.3x	string	"<   6122c3>"	0
+%+17x	string	"<6122c3a90a00f09f98807a>"	0
+%+17.0x	string	"<                 >"	0
+%+17.3x	string	"<           6122c3>"	0
+%#x	string	"<0x6122c3a90a00f09f98807a>"	0
+%#.0x	string	"<>"	0
+%#.3x	string	"<0x6122c3>"	0
+%#9x	string	"<0x6122c3a90a00f09f98807a>"	0
+%#9.0x	string	"<         >"	0
+%#9.3x	string	"< 0x6122c3>"	0
+%#17x	string	"<0x6122c3a90a00f09f98807a>"	0
+%#17.0x	string	"<                 >"	0
+%#17.3x	string	"<         0x6122c3>"	0
+% x	string	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+% .0x	string	"<>"	0
+% .3x	string	"<61 22 c3>"	0
+% 9x	string	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+% 9.0x	string	"<         >"	0
+% 9.3x	string	"< 61 22 c3>"	0
+% 17x	string	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+% 17.0x	string	"<                 >"	0
+% 17.3x	string	"<         61 22 c3>"	0
+%0x	string	"<6122c3a90a00f09f98807a>"	0
+%0.0x	string	"<>"	0
+%0.3x	string	"<6122c3>"	0
+%09x	string	"<6122c3a90a00f09f98807a>"	0
+%09.0x	string	"<000000000>"	0
+%09.3x	string	"<0006122c3>"	0
+%017x	string	"<6122c3a90a00f09f98807a>"	0
+%017.0x	string	"<00000000000000000>"	0
+%017.3x	string	"<000000000006122c3>"	0
+%-#x	string	"<0x6122c3a90a00f09f98807a>"	0
+%-#.0x	string	"<>"	0
+%-#.3x	string	"<0x6122c3>"	0
+%-#9x	string	"<0x6122c3a90a00f09f98807a>"	0
+%-#9.0x	string	"<         >"	0
+%-#9.3x	string	"<0x6122c3 >"	0
+%-#17x	string	"<0x6122c3a90a00f09f98807a>"	0
+%-#17.0x	string	"<                 >"	0
+%-#17.3x	string	"<0x6122c3         >"	0
+%+#x	string	"<0x6122c3a90a00f09f98807a>"	0
+%+#.0x	string	"<>"	0
+%+#.3x	string	"<0x6122c3>"	0
+%+#9x	string	"<0x6122c3a90a00f09f98807a>"	0
+%+#9.0x	string	"<         >"	0
+%+#9.3x	string	"< 0x6122c3>"	0
+%+#17x	string	"<0x6122c3a90a00f09f98807a>"	0
+%+#17.0x	string	"<                 >"	0
+%+#17.3x	string	"<         0x6122c3>"	0
+%# x	string	"<0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a>"	0
+%# .0x	string	"<>"	0
+%# .3x	string	"<0x61 0x22 0xc3>"	0
+%# 9x	string	"<0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a>"	0
+%# 9.0x	string	"<         >"	0
+%# 9.3x	string	"<0x61 0x22 0xc3>"	0
+%# 17x	string	"<0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a>"	0
+%# 17.0x	string	"<                 >"	0
+%# 17.3x	string	"<   0x61 0x22 0xc3>"	0
+%-0x	string	"<6122c3a90a00f09f98807a>"	0
+%-0.0x	string	"<>"	0
+%-0.3x	string	"<6122c3>"	0
+%-09x	string	"<6122c3a90a00f09f98807a>"	0
+%-09.0x	string	"<         >"	0
+%-09.3x	string	"<6122c3   >"	0
+%-017x	string	"<6122c3a90a00f09f98807a>"	0
+%-017.0x	string	"<                 >"	0
+%-017.3x	string	"<6122c3           >"	0
+%+ x	string	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+%+ .0x	string	"<>"	0
+%+ .3x	string	"<61 22 c3>"	0
+%+ 9x	string	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+%+ 9.0x	string	"<         >"	0
+%+ 9.3x	string	"< 61 22 c3>"	0
+%+ 17x	string	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+%+ 17.0x	string	"<                 >"	0
+%+ 17.3x	string	"<         61 22 c3>"	0
+%X	string	"<6122C3A90A00F09F98807A>"	0
+%.0X	string	"<>"	0
+%.3X	string	"<6122C3>"	0
+%9X	string	"<6122C3A90A00F09F98807A>"	0
+%9.0X	string	"<         >"	0
+%9.3X	string	"<   6122C3>"	0
+%17X	string	"<6122C3A90A00F09F98807A>"	0
+%17.0X	string	"<                 >"	0
+%17.3X	string	"<           6122C3>"	0
+%-X	string	"<6122C3A90A00F09F98807A>"	0
+%-.0X	string	"<>"	0
+%-.3X	string	"<6122C3>"	0
+%-9X	string	"<6122C3A90A00F09F98807A>"	0
+%-9.0X	string	"<         >"	0
+%-9.3X	string	"<6122C3   >"	0
+%-17X	string	"<6122C3A90A00F09F98807A>"	0
+%-17.0X	string	"<                 >"	0
+%-17.3X	string	"<6122C3           >"	0
+%+X	string	"<6122C3A90A00F09F98807A>"	0
+%+.0X	string	"<>"	0
+%+.3X	string	"<6122C3>"	0
+%+9X	string	"<6122C3A90A00F09F98807A>"	0
+%+9.0X	string	"<         >"	0
+%+9.3X	string	"<   6122C3>"	0
+%+17X	string	"<6122C3A90A00F09F98807A>"	0
+%+17.0X	string	"<                 >"	0
+%+17.3X	string	"<           6122C3>"	0
+%#X	string	"<0X6122C3A90A00F09F98807A>"	0
+%#.0X	string	"<>"	0
+%#.3X	string	"<0X6122C3>"	0
+%#9X	string	"<0X6122C3A90A00F09F98807A>"	0
+%#9.0X	string	"<         >"	0
+%#9.3X	string	"< 0X6122C3>"	0
+%#17X	string	"<0X6122C3A90A00F09F98807A>"	0
+%#17.0X	string	"<                 >"	0
+%#17.3X	string	"<         0X6122C3>"	0
+% X	string	"<61 22 C3 A9 0A 00 F0 9F 98 80 7A>"	0
+% .0X	string	"<>"	0
+% .3X	string	"<61 22 C3>"	0
+% 9X	string	"<61 22 C3 A9 0A 00 F0 9F 98 80 7A>"	0
+% 9.0X	string	"<         >"	0
+% 9.3X	string	"< 61 22 C3>"	0
+% 17X	string	"<61 22 C3 A9 0A 00 F0 9F 98 80 7A>"	0
+% 17.0X	string	"<                 >"	0
+% 17.3X	string	"<         61 22 C3>"	0
+%0X	string	"<6122C3A90A00F09F98807A>"	0
+%0.0X	string	"<>"	0
+%0.3X	string	"<6122C3>"	0
+%09X	string	"<6122C3A90A00F09F98807A>"	0
+%09.0X	string	"<000000000>"	0
+%09.3X	string	"<0006122C3>"	0
+%017X	string	"<6122C3A90A00F09F98807A>"	0
+%017.0X	string	"<00000000000000000>"	0
+%017.3X	string	"<000000000006122C3>"	0
+%-#X	string	"<0X6122C3A90A00F09F98807A>"	0
+%-#.0X	string	"<>"	0
+%-#.3X	string	"<0X6122C3>"	0
+%-#9X	string	"<0X6122C3A90A00F09F98807A>"	0
+%-#9.0X	string	"<         >"	0
+%-#9.3X	string	"<0X6122C3 >"	0
+%-#17X	string	"<0X6122C3A90A00F09F98807A>"	0
+%-#17.0X	string	"<                 >"	0
+%-#17.3X	string	"<0X6122C3         >"	0
+%+#X	string	"<0X6122C3A90A00F09F98807A>"	0
+%+#.0X	string	"<>"	0
+%+#.3X	string	"<0X6122C3>"	0
+%+#9X	string	"<0X6122C3A90A00F09F98807A>"	0
+%+#9.0X	string	"<         >"	0
+%+#9.3X	string	"< 0X6122C3>"	0
+%+#17X	string	"<0X6122C3A90A00F09F98807A>"	0
+%+#17.0X	string	"<                 >"	0
+%+#17.3X	string	"<         0X6122C3>"	0
+%# X	string	"<0X61 0X22 0XC3 0XA9 0X0A 0X00 0XF0 0X9F 0X98 0X80 0X7A>"	0
+%# .0X	string	"<>"	0
+%# .3X	string	"<0X61 0X22 0XC3>"	0
+%# 9X	string	"<0X61 0X22 0XC3 0XA9 0X0A 0X00 0XF0 0X9F 0X98 0X80 0X7A>"	0
+%# 9.0X	string	"<         >"	0
+%# 9.3X	string	"<0X61 0X22 0XC3>"	0
+%# 17X	string	"<0X61 0X22 0XC3 0XA9 0X0A 0X00 0XF0 0X9F 0X98 0X80 0X7A>"	0
+%# 17.0X	string	"<                 >"	0
+%# 17.3X	string	"<   0X61 0X22 0XC3>"	0
+%-0X	string	"<6122C3A90A00F09F98807A>"	0
+%-0.0X	string	"<>"	0
+%-0.3X	string	"<6122C3>"	0
+%-09X	string	"<6122C3A90A00F09F98807A>"	0
+%-09.0X	string	"<         >"	0
+%-09.3X	string	"<6122C3   >"	0
+%-017X	string	"<6122C3A90A00F09F98807A>"	0
+%-017.0X	string	"<                 >"	0
+%-017.3X	string	"<6122C3           >"	0
+%+ X	string	"<61 22 C3 A9 0A 00 F0 9F 98 80 7A>"	0
+%+ .0X	string	"<>"	0
+%+ .3X	string	"<61 22 C3>"	0
+%+ 9X	string	"<61 22 C3 A9 0A 00 F0 9F 98 80 7A>"	0
+%+ 9.0X	string	"<         >"	0
+%+ 9.3X	string	"< 61 22 C3>"	0
+%+ 17X	string	"<61 22 C3 A9 0A 00 F0 9F 98 80 7A>"	0
+%+ 17.0X	string	"<                 >"	0
+%+ 17.3X	string	"<         61 22 C3>"	0
+%9.3s	bytes	"<      a\"é>"	0
+%-.3s	bytes	"<a\"é>"	0
+%-17.3s	bytes	"<a\"é              >"	0
+%+9.3s	bytes	"<      a\"é>"	0
+%#.3s	bytes	"<a\"é>"	0
+%#17.3s	bytes	"<              a\"é>"	0
+% 9.3s	bytes	"<      a\"é>"	0
+%0.3s	bytes	"<a\"é>"	0
+%017.3s	bytes	"<00000000000000a\"é>"	0
+%-#9.3s	bytes	"<a\"é      >"	0
+%+#.3s	bytes	"<a\"é>"	0
+%+#17.3s	bytes	"<              a\"é>"	0
+%# 9.3s	bytes	"<      a\"é>"	0
+%-0.3s	bytes	"<a\"é>"	0
+%-017.3s	bytes	"<a\"é              >"	0
+%+ 9.3s	bytes	"<      a\"é>"	0
+%.3v	bytes	"<[097 034 195 169 010 000 240 159 152 128 122]>"	0
+%17.3v	bytes	"<[              097               034               195               169               010               000               240               159               152               128               122]>"	0
+%-9.3v	bytes	"<[097       034       195       169       010       000       240       159       152       128       122      ]>"	0
+%+.3v	bytes	"<[097 034 195 169 010 000 240 159 152 128 122]>"	0
+%+17.3v	bytes	"<[              097               034               195               169               010               000               240               159               152               128               122]>"	0
+%#9.3v	bytes	"<[]byte{    0x061,     0x022,     0x0c3,     0x0a9,     0x00a,     0x000,     0x0f0,     0x09f,     0x098,     0x080,     0x07a}>"	0
+% .3v	bytes	"<[ 097  034  195  169  010  000  240  159  152  128  122]>"	0
+% 17.3v	bytes	"<[              097               034               195               169               010               000               240               159               152               128               122]>"	0
+%09.3v	bytes	"<[      097       034       195       169       010       000       240       159       152       128       122]>"	0
+%-#.3v	bytes	"<[]byte{0x061, 0x022, 0x0c3, 0x0a9, 0x00a, 0x000, 0x0f0, 0x09f, 0x098, 0x080, 0x07a}>"	0
+%-#17.3v	bytes	"<[]byte{0x061            , 0x022            , 0x0c3            , 0x0a9            , 0x00a            , 0x000            , 0x0f0            , 0x09f            , 0x098            , 0x080            , 0x07a            }>"	0
+%+#9.3v	bytes	"<[]byte{    0x061,     0x022,     0x0c3,     0x0a9,     0x00a,     0x000,     0x0f0,     0x09f,     0x098,     0x080,     0x07a}>"	0
+%# .3v	bytes	"<[]byte{ 0x061,  0x022,  0x0c3,  0x0a9,  0x00a,  0x000,  0x0f0,  0x09f,  0x098,  0x080,  0x07a}>"	0
+%# 17.3v	bytes	"<[]byte{            0x061,             0x022,             0x0c3,             0x0a9,             0x00a,             0x000,             0x0f0,             0x09f,             0x098,             0x080,             0x07a}>"	0
+%-09.3v	bytes	"<[097       034       195       169       010       000       240       159       152       128       122      ]>"	0
+%+ .3v	bytes	"<[ 097  034  195  169  010  000  240  159  152  128  122]>"	0
+%+ 17.3v	bytes	"<[              097               034               195               169               010               000               240               159               152               128               122]>"	0
+%.0q	bytes	"<\"\">"	0
+%17.0q	bytes	"<               \"\">"	0
+%-9.0q	bytes	"<\"\"       >"	0
+%+.0q	bytes	"<\"\">"	0
+%+17.0q	bytes	"<               \"\">"	0
+%#9.0q	bytes	"<       ``>"	0
+% .0q	bytes	"<\"\">"	0
+% 17.0q	bytes	"<               \"\">"	0
+%09.0q	bytes	"<0000000\"\">"	0
+%-#.0q	bytes	"<``>"	0
+%-#17.0q	bytes	"<``               >"	0
+%+#9.0q	bytes	"<       ``>"	0
+%# .0q	bytes	"<``>"	0
+%# 17.0q	bytes	"<               ``>"	0
+%-09.0q	bytes	"<\"\"       >"	0
+%+ .0q	bytes	"<\"\">"	0
+%+ 17.0q	bytes	"<               \"\">"	0
+%x	bytes	"<6122c3a90a00f09f98807a>"	0
+%17x	bytes	"<6122c3a90a00f09f98807a>"	0
+%-9x	bytes	"<6122c3a90a00f09f98807a>"	0
+%+x	bytes	"<6122c3a90a00f09f98807a>"	0
+%+17x	bytes	"<6122c3a90a00f09f98807a>"	0
+%#9x	bytes	"<0x6122c3a90a00f09f98807a>"	0
+% x	bytes	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+% 17x	bytes	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+%09x	bytes	"<6122c3a90a00f09f98807a>"	0
+%-#x	bytes	"<0x6122c3a90a00f09f98807a>"	0
+%-#17x	bytes	"<0x6122c3a90a00f09f98807a>"	0
+%+#9x	bytes	"<0x6122c3a90a00f09f98807a>"	0
+%# x	bytes	"<0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a>"	0
+%# 17x	bytes	"<0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a>"	0
+%-09x	bytes	"<6122c3a90a00f09f98807a>"	0
+%+ x	bytes	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+%+ 17x	bytes	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	0
+%.3X	bytes	"<6122C3>"	0
+%17.3X	bytes	"<           6122C3>"	0
+%-9.3X	bytes	"<6122C3   >"	0
+%+.3X	bytes	"<6122C3>"	0
+%+17.3X	bytes	"<           6122C3>"	0
+%#9.3X	bytes	"< 0X6122C3>"	0
+% .3X	bytes	"<61 22 C3>"	0
+% 17.3X	bytes	"<         61 22 C3>"	0
+%09.3X	bytes	"<0006122C3>"	0
+%-#.3X	bytes	"<0X6122C3>"	0
+%-#17.3X	bytes	"<0X6122C3         >"	0
+%+#9.3X	bytes	"< 0X6122C3>"	0
+%# .3X	bytes	"<0X61 0X22 0XC3>"	0
+%# 17.3X	bytes	"<   0X61 0X22 0XC3>"	0
+%-09.3X	bytes	"<6122C3   >"	0
+%+ .3X	bytes	"<61 22 C3>"	0
+%+ 17.3X	bytes	"<         61 22 C3>"	0
+%.3d	bytes	"<[097 034 195 169 010 000 240 159 152 128 122]>"	0
+%17.3d	bytes	"<[              097               034               195               169               010               000               240               159               152               128               122]>"	0
+%-9.3d	bytes	"<[097       034       195       169       010       000       240       159       152       128       122      ]>"	0
+%+.3d	bytes	"<[+097 +034 +195 +169 +010 +000 +240 +159 +152 +128 +122]>"	0
+%+17.3d	bytes	"<[             +097              +034              +195              +169              +010              +000              +240              +159              +152              +128              +122]>"	0
+%#9.3d	bytes	"<[      097       034       195       169       010       000       240       159       152       128       122]>"	0
+% .3d	bytes	"<[ 097  034  195  169  010  000  240  159  152  128  122]>"	0
+% 17.3d	bytes	"<[              097               034               195               169               010               000               240               159               152               128               122]>"	0
+%09.3d	bytes	"<[      097       034       195       169       010       000       240       159       152       128       122]>"	0
+%-#.3d	bytes	"<[097 034 195 169 010 000 240 159 152 128 122]>"	0
+%-#17.3d	bytes	"<[097               034               195               169               010               000               240               159               152               128               122              ]>"	0
+%+#9.3d	bytes	"<[     +097      +034      +195      +169      +010      +000      +240      +159      +152      +128      +122]>"	0
+%# .3d	bytes	"<[ 097  034  195  169  010  000  240  159  152  128  122]>"	0
+%# 17.3d	bytes	"<[              097               034               195               169               010               000               240               159               152               128               122]>"	0
+%-09.3d	bytes	"<[097       034       195       169       010       000       240       159       152       128       122      ]>"	0
+%+ .3d	bytes	"<[+097 +034 +195 +169 +010 +000 +240 +159 +152 +128 +122]>"	0
+%+ 17.3d	bytes	"<[             +097              +034              +195              +169              +010              +000              +240              +159              +152              +128              +122]>"	0
+%9.3s	String method	"<      a\"é>"	1
+%-.3s	String method	"<a\"é>"	1
+%-17.3s	String method	"<a\"é              >"	1
+%+9.3s	String method	"<      a\"é>"	1
+%#.3s	String method	"<a\"é>"	1
+%#17.3s	String method	"<              a\"é>"	1
+% 9.3s	String method	"<      a\"é>"	1
+%0.3s	String method	"<a\"é>"	1
+%017.3s	String method	"<00000000000000a\"é>"	1
+%-#9.3s	String method	"<a\"é      >"	1
+%+#.3s	String method	"<a\"é>"	1
+%+#17.3s	String method	"<              a\"é>"	1
+%# 9.3s	String method	"<      a\"é>"	1
+%-0.3s	String method	"<a\"é>"	1
+%-017.3s	String method	"<a\"é              >"	1
+%+ 9.3s	String method	"<      a\"é>"	1
+%.3v	String method	"<a\"é>"	1
+%17.3v	String method	"<              a\"é>"	1
+%-9.3v	String method	"<a\"é      >"	1
+%+.3v	String method	"<a\"é>"	1
+%+17.3v	String method	"<              a\"é>"	1
+%#9.3v	String method	"<propagationtest.stringer{text:   \"a\\\"é\"}>"	0
+% .3v	String method	"<a\"é>"	1
+% 17.3v	String method	"<              a\"é>"	1
+%09.3v	String method	"<000000a\"é>"	1
+%-#.3v	String method	"<propagationtest.stringer{text:\"a\\\"é\"}>"	0
+%-#17.3v	String method	"<propagationtest.stringer{text:\"a\\\"é\"           }>"	0
+%+#9.3v	String method	"<propagationtest.stringer{text:   \"a\\\"é\"}>"	0
+%# .3v	String method	"<propagationtest.stringer{text:\"a\\\"é\"}>"	0
+%# 17.3v	String method	"<propagationtest.stringer{text:           \"a\\\"é\"}>"	0
+%-09.3v	String method	"<a\"é      >"	1
+%+ .3v	String method	"<a\"é>"	1
+%+ 17.3v	String method	"<              a\"é>"	1
+%.0q	String method	"<\"\">"	1
+%17.0q	String method	"<               \"\">"	1
+%-9.0q	String method	"<\"\"       >"	1
+%+.0q	String method	"<\"\">"	1
+%+17.0q	String method	"<               \"\">"	1
+%#9.0q	String method	"<       ``>"	1
+% .0q	String method	"<\"\">"	1
+% 17.0q	String method	"<               \"\">"	1
+%09.0q	String method	"<0000000\"\">"	1
+%-#.0q	String method	"<``>"	1
+%-#17.0q	String method	"<``               >"	1
+%+#9.0q	String method	"<       ``>"	1
+%# .0q	String method	"<``>"	1
+%# 17.0q	String method	"<               ``>"	1
+%-09.0q	String method	"<\"\"       >"	1
+%+ .0q	String method	"<\"\">"	1
+%+ 17.0q	String method	"<               \"\">"	1
+%x	String method	"<6122c3a90a00f09f98807a>"	1
+%17x	String method	"<6122c3a90a00f09f98807a>"	1
+%-9x	String method	"<6122c3a90a00f09f98807a>"	1
+%+x	String method	"<6122c3a90a00f09f98807a>"	1
+%+17x	String method	"<6122c3a90a00f09f98807a>"	1
+%#9x	String method	"<0x6122c3a90a00f09f98807a>"	1
+% x	String method	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	1
+% 17x	String method	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	1
+%09x	String method	"<6122c3a90a00f09f98807a>"	1
+%-#x	String method	"<0x6122c3a90a00f09f98807a>"	1
+%-#17x	String method	"<0x6122c3a90a00f09f98807a>"	1
+%+#9x	String method	"<0x6122c3a90a00f09f98807a>"	1
+%# x	String method	"<0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a>"	1
+%# 17x	String method	"<0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a>"	1
+%-09x	String method	"<6122c3a90a00f09f98807a>"	1
+%+ x	String method	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	1
+%+ 17x	String method	"<61 22 c3 a9 0a 00 f0 9f 98 80 7a>"	1
+%9.3s	Error method	"<      a\"é>"	1
+%-.3s	Error method	"<a\"é>"	1
+%-17.3s	Error method	"<a\"é              >"	1
+%+9.3s	Error method	"<      a\"é>"	1
+%#.3s	Error method	"<a\"é>"	1
+%#17.3s	Error method	"<              a\"é>"	1
+% 9.3s	Error method	"<      a\"é>"	1
+%0.3s	Error method	"<a\"é>"	1
+%017.3s	Error method	"<00000000000000a\"é>"	1
+%-#9.3s	Error method	"<a\"é      >"	1
+%+#.3s	Error method	"<a\"é>"	1
+%+#17.3s	Error method	"<              a\"é>"	1
+%# 9.3s	Error method	"<      a\"é>"	1
+%-0.3s	Error method	"<a\"é>"	1
+%-017.3s	Error method	"<a\"é              >"	1
+%+ 9.3s	Error method	"<      a\"é>"	1
+%.3v	Error method	"<a\"é>"	1
+%17.3v	Error method	"<              a\"é>"	1
+%-9.3v	Error method	"<a\"é      >"	1
+%+.3v	Error method	"<a\"é>"	1
+%+17.3v	Error method	"<              a\"é>"	1
+%#9.3v	Error method	"<propagationtest.failure{text:   \"a\\\"é\"}>"	0
+% .3v	Error method	"<a\"é>"	1
+% 17.3v	Error method	"<              a\"é>"	1
+%09.3v	Error method	"<000000a\"é>"	1
+%-#.3v	Error method	"<propagationtest.failure{text:\"a\\\"é\"}>"	0
+%-#17.3v	Error method	"<propagationtest.failure{text:\"a\\\"é\"           }>"	0
+%+#9.3v	Error method	"<propagationtest.failure{text:   \"a\\\"é\"}>"	0
+%# .3v	Error method	"<propagationtest.failure{text:\"a\\\"é\"}>"	0
+%# 17.3v	Error method	"<propagationtest.failure{text:           \"a\\\"é\"}>"	0
+%-09.3v	Error method	"<a\"é      >"	1
+%+ .3v	Error method	"<a\"é>"	1
+%+ 17.3v	Error method	"<              a\"é>"	1
+%.0q	Error method	"<\"\">"	1
+%17.0q	Error method	"<               \"\">"	1
+%-9.0q	Error method	"<\"\"       >"	1
+%+.0q	Error method	"<\"\">"	1
+%+17.0q	Error method	"<               \"\">"	1
+%#9.0q	Error method	"<       ``>"	1
+% .0q	Error method	"<\"\">"	1
+% 17.0q	Error method	"<               \"\">"	1
+%09.0q	Error method	"<0000000\"\">"	1
+%-#.0q	Error method	"<``>"	1
+%-#17.0q	Error method	"<``               >"	1
+%+#9.0q	Error method	"<       ``>"	1
+%# .0q	Error method	"<``>"	1
+%# 17.0q	Error method	"<               ``>"	1
+%-09.0q	Error method	"<\"\"       >"	1
+%+ .0q	Error method	"<\"\">"	1
+%+ 17.0q	Error method	"<               \"\">"	1
+%9.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%-.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%-17.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%+9.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%#.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%#17.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+% 9.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%0.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%017.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%-#9.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%+#.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%+#17.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%# 9.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%-0.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%-017.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%+ 9.3s	Formatter	"<s:a\"é\n\x00😀z>"	1
+%.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%17.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%-9.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%+.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%+17.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%#9.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+% .3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+% 17.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%09.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%-#.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%-#17.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%+#9.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%# .3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%# 17.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%-09.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%+ .3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%+ 17.3v	Formatter	"<v:a\"é\n\x00😀z>"	1
+%.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%17.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%-9.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%+.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%+17.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%#9.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+% .3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+% 17.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%09.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%-#.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%-#17.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%+#9.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%# .3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%# 17.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%-09.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%+ .3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%+ 17.3d	Formatter	"<d:a\"é\n\x00😀z>"	1
+%9.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%-.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%-17.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%+9.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%#.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%#17.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+% 9.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%0.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%017.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%-#9.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%+#.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%+#17.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%# 9.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%-0.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%-017.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%+ 9.3s	Formatter that panics	"<%!s(PANIC=Format method: the callback panics)>"	1
+%.3d	integer	"<042>"	0
+%17.3d	integer	"<              042>"	0
+%-9.3d	integer	"<042      >"	0
+%+.3d	integer	"<+042>"	0
+%+17.3d	integer	"<             +042>"	0
+%#9.3d	integer	"<      042>"	0
+% .3d	integer	"< 042>"	0
+% 17.3d	integer	"<              042>"	0
+%09.3d	integer	"<      042>"	0
+%-#.3d	integer	"<042>"	0
+%-#17.3d	integer	"<042              >"	0
+%+#9.3d	integer	"<     +042>"	0
+%# .3d	integer	"< 042>"	0
+%# 17.3d	integer	"<              042>"	0
+%-09.3d	integer	"<042      >"	0
+%+ .3d	integer	"<+042>"	0
+%+ 17.3d	integer	"<             +042>"	0
+%.3v	integer	"<042>"	0
+%17.3v	integer	"<              042>"	0
+%-9.3v	integer	"<042      >"	0
+%+.3v	integer	"<042>"	0
+%+17.3v	integer	"<              042>"	0
+%#9.3v	integer	"<      042>"	0
+% .3v	integer	"< 042>"	0
+% 17.3v	integer	"<              042>"	0
+%09.3v	integer	"<      042>"	0
+%-#.3v	integer	"<042>"	0
+%-#17.3v	integer	"<042              >"	0
+%+#9.3v	integer	"<      042>"	0
+%# .3v	integer	"< 042>"	0
+%# 17.3v	integer	"<              042>"	0
+%-09.3v	integer	"<042      >"	0
+%+ .3v	integer	"< 042>"	0
+%+ 17.3v	integer	"<              042>"	0
+%x	integer	"<2a>"	0
+%17x	integer	"<               2a>"	0
+%-9x	integer	"<2a       >"	0
+%+x	integer	"<+2a>"	0
+%+17x	integer	"<              +2a>"	0
+%#9x	integer	"<     0x2a>"	0
+% x	integer	"< 2a>"	0
+% 17x	integer	"<               2a>"	0
+%09x	integer	"<00000002a>"	0
+%-#x	integer	"<0x2a>"	0
+%-#17x	integer	"<0x2a             >"	0
+%+#9x	integer	"<    +0x2a>"	0
+%# x	integer	"< 0x2a>"	0
+%# 17x	integer	"<             0x2a>"	0
+%-09x	integer	"<2a       >"	0
+%+ x	integer	"<+2a>"	0
+%+ 17x	integer	"<              +2a>"	0
+%.0q	integer	"<'*'>"	0
+%17.0q	integer	"<              '*'>"	0
+%-9.0q	integer	"<'*'      >"	0
+%+.0q	integer	"<'*'>"	0
+%+17.0q	integer	"<              '*'>"	0
+%#9.0q	integer	"<      '*'>"	0
+% .0q	integer	"<'*'>"	0
+% 17.0q	integer	"<              '*'>"	0
+%09.0q	integer	"<000000'*'>"	0
+%-#.0q	integer	"<'*'>"	0
+%-#17.0q	integer	"<'*'              >"	0
+%+#9.0q	integer	"<      '*'>"	0
+%# .0q	integer	"<'*'>"	0
+%# 17.0q	integer	"<              '*'>"	0
+%-09.0q	integer	"<'*'      >"	0
+%+ .0q	integer	"<'*'>"	0
+%+ 17.0q	integer	"<              '*'>"	0
+%.3v	float	"<3.25>"	0
+%17.3v	float	"<             3.25>"	0
+%-9.3v	float	"<3.25     >"	0
+%+.3v	float	"<3.25>"	0
+%+17.3v	float	"<             3.25>"	0
+%#9.3v	float	"<     3.25>"	0
+% .3v	float	"< 3.25>"	0
+% 17.3v	float	"<             3.25>"	0
+%09.3v	float	"<000003.25>"	0
+%-#.3v	float	"<3.25>"	0
+%-#17.3v	float	"<3.25             >"	0
+%+#9.3v	float	"<     3.25>"	0
+%# .3v	float	"< 3.25>"	0
+%# 17.3v	float	"<             3.25>"	0
+%-09.3v	float	"<3.25     >"	0
+%+ .3v	float	"< 3.25>"	0
+%+ 17.3v	float	"<             3.25>"	0
+%f	float	"<3.250000>"	0
+%17f	float	"<         3.250000>"	0
+%-9f	float	"<3.250000 >"	0
+%+f	float	"<+3.250000>"	0
+%+17f	float	"<        +3.250000>"	0
+%#9f	float	"< 3.250000>"	0
+% f	float	"< 3.250000>"	0
+% 17f	float	"<         3.250000>"	0
+%09f	float	"<03.250000>"	0
+%-#f	float	"<3.250000>"	0
+%-#17f	float	"<3.250000         >"	0
+%+#9f	float	"<+3.250000>"	0
+%# f	float	"< 3.250000>"	0
+%# 17f	float	"<         3.250000>"	0
+%-09f	float	"<3.250000 >"	0
+%+ f	float	"<+3.250000>"	0
+%+ 17f	float	"<        +3.250000>"	0
+%9.3s	nil	"<%!s(<nil>)>"	0
+%-.3s	nil	"<%!s(<nil>)>"	0
+%-17.3s	nil	"<%!s(<nil>)>"	0
+%+9.3s	nil	"<%!s(<nil>)>"	0
+%#.3s	nil	"<%!s(<nil>)>"	0
+%#17.3s	nil	"<%!s(<nil>)>"	0
+% 9.3s	nil	"<%!s(<nil>)>"	0
+%0.3s	nil	"<%!s(<nil>)>"	0
+%017.3s	nil	"<%!s(<nil>)>"	0
+%-#9.3s	nil	"<%!s(<nil>)>"	0
+%+#.3s	nil	"<%!s(<nil>)>"	0
+%+#17.3s	nil	"<%!s(<nil>)>"	0
+%# 9.3s	nil	"<%!s(<nil>)>"	0
+%-0.3s	nil	"<%!s(<nil>)>"	0
+%-017.3s	nil	"<%!s(<nil>)>"	0
+%+ 9.3s	nil	"<%!s(<nil>)>"	0
+%.3v	nil	"<<nil>>"	0
+%17.3v	nil	"<            <nil>>"	0
+%-9.3v	nil	"<<nil>    >"	0
+%+.3v	nil	"<<nil>>"	0
+%+17.3v	nil	"<            <nil>>"	0
+%#9.3v	nil	"<    <nil>>"	0
+% .3v	nil	"<<nil>>"	0
+% 17.3v	nil	"<            <nil>>"	0
+%09.3v	nil	"<0000<nil>>"	0
+%-#.3v	nil	"<<nil>>"	0
+%-#17.3v	nil	"<<nil>            >"	0
+%+#9.3v	nil	"<    <nil>>"	0
+%# .3v	nil	"<<nil>>"	0
+%# 17.3v	nil	"<            <nil>>"	0
+%-09.3v	nil	"<<nil>    >"	0
+%+ .3v	nil	"<<nil>>"	0
+%+ 17.3v	nil	"<            <nil>>"	0
+%9.3s	strings	"<[      a\"é                 a\"é]>"	0
+%-.3s	strings	"<[a\"é  a\"é]>"	0
+%-17.3s	strings	"<[a\"é                                 a\"é              ]>"	0
+%+9.3s	strings	"<[      a\"é                 a\"é]>"	0
+%#.3s	strings	"<[a\"é  a\"é]>"	0
+%#17.3s	strings	"<[              a\"é                                 a\"é]>"	0
+% 9.3s	strings	"<[      a\"é                 a\"é]>"	0
+%0.3s	strings	"<[a\"é  a\"é]>"	0
+%017.3s	strings	"<[00000000000000a\"é 00000000000000000 00000000000000a\"é]>"	0
+%-#9.3s	strings	"<[a\"é                 a\"é      ]>"	0
+%+#.3s	strings	"<[a\"é  a\"é]>"	0
+%+#17.3s	strings	"<[              a\"é                                 a\"é]>"	0
+%# 9.3s	strings	"<[      a\"é                 a\"é]>"	0
+%-0.3s	strings	"<[a\"é  a\"é]>"	0
+%-017.3s	strings	"<[a\"é                                 a\"é              ]>"	0
+%+ 9.3s	strings	"<[      a\"é                 a\"é]>"	0
+%.3v	strings	"<[a\"é  a\"é]>"	0
+%17.3v	strings	"<[              a\"é                                 a\"é]>"	0
+%-9.3v	strings	"<[a\"é                 a\"é      ]>"	0
+%+.3v	strings	"<[a\"é  a\"é]>"	0
+%+17.3v	strings	"<[              a\"é                                 a\"é]>"	0
+%#9.3v	strings	"<[]string{   \"a\\\"é\",        \"\",    \"a\\\"é\"}>"	0
+% .3v	strings	"<[a\"é  a\"é]>"	0
+% 17.3v	strings	"<[              a\"é                                 a\"é]>"	0
+%09.3v	strings	"<[000000a\"é 000000000 000000a\"é]>"	0
+%-#.3v	strings	"<[]string{\"a\\\"é\", \"\", \"a\\\"é\"}>"	0
+%-#17.3v	strings	"<[]string{\"a\\\"é\"           , \"\"               , \"a\\\"é\"           }>"	0
+%+#9.3v	strings	"<[]string{   \"a\\\"é\",        \"\",    \"a\\\"é\"}>"	0
+%# .3v	strings	"<[]string{\"a\\\"é\", \"\", \"a\\\"é\"}>"	0
+%# 17.3v	strings	"<[]string{           \"a\\\"é\",                \"\",            \"a\\\"é\"}>"	0
+%-09.3v	strings	"<[a\"é                 a\"é      ]>"	0
+%+ .3v	strings	"<[a\"é  a\"é]>"	0
+%+ 17.3v	strings	"<[              a\"é                                 a\"é]>"	0
+%.0q	strings	"<[\"\" \"\" \"\"]>"	0
+%17.0q	strings	"<[               \"\"                \"\"                \"\"]>"	0
+%-9.0q	strings	"<[\"\"        \"\"        \"\"       ]>"	0
+%+.0q	strings	"<[\"\" \"\" \"\"]>"	0
+%+17.0q	strings	"<[               \"\"                \"\"                \"\"]>"	0
+%#9.0q	strings	"<[       ``        ``        ``]>"	0
+% .0q	strings	"<[\"\" \"\" \"\"]>"	0
+% 17.0q	strings	"<[               \"\"                \"\"                \"\"]>"	0
+%09.0q	strings	"<[0000000\"\" 0000000\"\" 0000000\"\"]>"	0
+%-#.0q	strings	"<[`` `` ``]>"	0
+%-#17.0q	strings	"<[``                ``                ``               ]>"	0
+%+#9.0q	strings	"<[       ``        ``        ``]>"	0
+%# .0q	strings	"<[`` `` ``]>"	0
+%# 17.0q	strings	"<[               ``                ``                ``]>"	0
+%-09.0q	strings	"<[\"\"        \"\"        \"\"       ]>"	0
+%+ .0q	strings	"<[\"\" \"\" \"\"]>"	0
+%+ 17.0q	strings	"<[               \"\"                \"\"                \"\"]>"	0
+%x	strings	"<[6122c3a90a00f09f98807a  6122c3a90a00f09f98807a]>"	0
+%17x	strings	"<[6122c3a90a00f09f98807a                   6122c3a90a00f09f98807a]>"	0
+%-9x	strings	"<[6122c3a90a00f09f98807a           6122c3a90a00f09f98807a]>"	0
+%+x	strings	"<[6122c3a90a00f09f98807a  6122c3a90a00f09f98807a]>"	0
+%+17x	strings	"<[6122c3a90a00f09f98807a                   6122c3a90a00f09f98807a]>"	0
+%#9x	strings	"<[0x6122c3a90a00f09f98807a           0x6122c3a90a00f09f98807a]>"	0
+% x	strings	"<[61 22 c3 a9 0a 00 f0 9f 98 80 7a  61 22 c3 a9 0a 00 f0 9f 98 80 7a]>"	0
+% 17x	strings	"<[61 22 c3 a9 0a 00 f0 9f 98 80 7a                   61 22 c3 a9 0a 00 f0 9f 98 80 7a]>"	0
+%09x	strings	"<[6122c3a90a00f09f98807a 000000000 6122c3a90a00f09f98807a]>"	0
+%-#x	strings	"<[0x6122c3a90a00f09f98807a  0x6122c3a90a00f09f98807a]>"	0
+%-#17x	strings	"<[0x6122c3a90a00f09f98807a                   0x6122c3a90a00f09f98807a]>"	0
+%+#9x	strings	"<[0x6122c3a90a00f09f98807a           0x6122c3a90a00f09f98807a]>"	0
+%# x	strings	"<[0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a  0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a]>"	0
+%# 17x	strings	"<[0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a                   0x61 0x22 0xc3 0xa9 0x0a 0x00 0xf0 0x9f 0x98 0x80 0x7a]>"	0
+%-09x	strings	"<[6122c3a90a00f09f98807a           6122c3a90a00f09f98807a]>"	0
+%+ x	strings	"<[61 22 c3 a9 0a 00 f0 9f 98 80 7a  61 22 c3 a9 0a 00 f0 9f 98 80 7a]>"	0
+%+ 17x	strings	"<[61 22 c3 a9 0a 00 f0 9f 98 80 7a                   61 22 c3 a9 0a 00 f0 9f 98 80 7a]>"	0

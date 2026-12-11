@@ -50,3 +50,12 @@ tip darwin/amd64 http2_body_read_internal
 1.26 darwin/arm64 http2_body_read_bundled
 1.27 darwin/arm64 http2_body_read_internal
 tip darwin/arm64 http2_body_read_internal
+# The fmt hooks are on only for the Go versions that have drift goldens: there is no line for "tip".
+1.26 linux/amd64 fmt_sprintf_ranges
+1.27 linux/amd64 fmt_sprintf_ranges
+1.26 linux/arm64 fmt_sprintf_ranges
+1.27 linux/arm64 fmt_sprintf_ranges
+1.26 darwin/amd64 fmt_sprintf_ranges
+1.27 darwin/amd64 fmt_sprintf_ranges
+1.26 darwin/arm64 fmt_sprintf_ranges
+1.27 darwin/arm64 fmt_sprintf_ranges

@@ -271,4 +271,5 @@ func init() {
 	}
 	knobs.ScannedBytes = scannedBytes.Load
 	knobs.FailFmtAnalysis = analysisFailure.Store
+	knobs.PendingFmtFailure = analysisFailure.Load
 }

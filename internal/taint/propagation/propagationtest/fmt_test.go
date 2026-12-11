@@ -99,32 +99,30 @@ func (f fixture) mask(s string) string {
 func repeat(mask string, n int) string { return strings.Repeat(mask, n) }
 
 // stringer, failure and writer give their text to fmt through a method.
-type stringer struct {
-	text  string
-	calls *int
-}
+type stringer struct{ text string }
+
+// methodCalls counts the calls of the methods that fmt calls on its operands.
+var methodCalls int
 
 func (s stringer) String() string {
-	if s.calls != nil {
-		*s.calls++
-	}
+	methodCalls++
 	return s.text
 }
 
 type failure struct{ text string }
 
-func (f failure) Error() string { return f.text }
+func (f failure) Error() string {
+	methodCalls++
+	return f.text
+}
 
 type writer struct {
 	text  string
-	calls *int
 	panic bool
 }
 
 func (w writer) Format(state fmt.State, verb rune) {
-	if w.calls != nil {
-		*w.calls++
-	}
+	methodCalls++
 	if w.panic {
 		panic("the callback panics")
 	}

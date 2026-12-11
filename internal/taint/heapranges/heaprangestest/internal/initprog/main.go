@@ -92,6 +92,7 @@ func main() {
 		MappingValid bool              `json:"mapping_valid"`
 		LogValid     bool              `json:"rangelog_valid"`
 		ReuseError   string            `json:"reuse_error"`
+		BoundError   string            `json:"bound_error"`
 	}{Enabled: heapranges.Enabled(), Settings: settings}
 	if knobs.Gate != nil {
 		result.Gate = knobs.Gate()
@@ -217,6 +218,9 @@ func main() {
 	}
 	if len(os.Args) > 1 && os.Args[1] == "sweep-fixture" {
 		result.ReuseError = exerciseSweepFixture()
+	}
+	if len(os.Args) > 1 && os.Args[1] == "quote-budget" {
+		result.BoundError = exerciseQuoteBudget()
 	}
 	if len(os.Args) > 2 && os.Args[1] == "breaker" {
 		result.BreakerError = exerciseBreaker(os.Args[2])

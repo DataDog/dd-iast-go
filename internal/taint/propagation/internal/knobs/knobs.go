@@ -27,4 +27,6 @@ var (
 	ScannedBytes func() uint64
 	// FailFmtAnalysis makes the range work of the fmt wrappers panic at its n-th next call. 0 stops it.
 	FailFmtAnalysis func(n int64)
+	// PendingFmtFailure returns the number of calls that remain before the failure of FailFmtAnalysis.
+	PendingFmtFailure func() int64
 )
