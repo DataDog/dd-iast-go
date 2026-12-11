@@ -23,7 +23,6 @@ func TestProbeMissingHooks(t *testing.T) {
 		}
 		return
 	}
-	hooksReady.Store(false)
 	if got, want := probeSinks(), "sink probe: Cmd.Start"; got != want {
 		t.Fatalf("probeSinks = %q, want %q", got, want)
 	}
