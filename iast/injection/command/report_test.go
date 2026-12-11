@@ -132,6 +132,11 @@ func TestReports(t *testing.T) {
 	if got := telemetry.TaintDropped[telemetry.OwnerStale].Load() - dropped; got != 0 {
 		t.Fatalf("a clean call with a stale owner counted %d dropped taint operations", got)
 	}
+	// With a scan of its arguments, this call finds the tainted one and counts a drop.
+	command.ReportCommand(context.Background(), echo, atLimit)
+	if got := telemetry.TaintDropped[telemetry.OwnerStale].Load() - dropped; got != 0 {
+		t.Fatalf("a command with 65536 arguments and a stale owner was scanned: %d dropped taint operations", got)
+	}
 	command.ReportCommand(context.Background(), "/bin/echo", []string{"/bin/echo", value})
 	if got := telemetry.TaintDropped[telemetry.OwnerStale].Load() - dropped; got != 1 {
 		t.Fatalf("a tainted call with a stale owner counted %d dropped taint operations, want 1", got)

@@ -30,6 +30,12 @@ import (
 var hooksReady atomic.Bool
 var woven bool
 
+// maxArguments is the count of arguments from which a command is not
+// inspected. The words of the evidence are the path, the arguments after the
+// first, and in some cases the first argument: 65536 arguments can exceed the
+// limit of the evidence.
+const maxArguments = 65536
+
 // ReportCommand checks a command before it starts.
 func ReportCommand(ctx context.Context, path string, args []string) {
 	if injection.ConsumeProbe(injection.CommandHook) {
@@ -40,9 +46,7 @@ func ReportCommand(ctx context.Context, path string, args []string) {
 		return
 	}
 	dropped := owner.WithSpan(ctx, func(span *tracer.Span) {
-		// The words of the evidence are the path, the arguments after the first,
-		// and in some cases the first argument: 65536 arguments can exceed the limit.
-		if !vulnerability.RecordSink(span, &telemetry.ExecutedSink.CommandInjection) || len(args) >= 65536 {
+		if !vulnerability.RecordSink(span, &telemetry.ExecutedSink.CommandInjection) || len(args) >= maxArguments {
 			return
 		}
 		if !hasTaint(path, args) {
@@ -85,7 +89,7 @@ func ReportCommand(ctx context.Context, path string, args []string) {
 			return evidence.BuildCommand(input)
 		}, nil, frames()...)
 	})
-	if dropped != nil && hasTaint(path, args) {
+	if dropped != nil && len(args) < maxArguments && hasTaint(path, args) {
 		dropped.Add(1)
 	}
 }
