@@ -239,13 +239,23 @@ func ownerForEachRequest(t *testing.T) {
 		})
 
 		local.SetTag(caseTag, name("local"))
+		// The reports can be right when 2 requests share one owner: the count of owners proves that each
+		// request got its own.
+		owners := telemetry.TaintedRequests.Load()
 		together.both(t, tr, request{target: "/local-parent?id=" + marker("local-first")}, request{target: "/local-parent?id=" + marker("local-second")})
+		if bound := telemetry.TaintedRequests.Load() - owners; bound != 2 {
+			t.Errorf("%s: %d requests got an owner, want 2", name("local"), bound)
+		}
 		local.Finish()
 		checks = append(checks, func(sent []sentSpan) {
 			checkMarkers(t, name("local"), spanOf(t, sent, name("local")), marker("local-first"), marker("local-second"))
 		})
 
+		owners = telemetry.TaintedRequests.Load()
 		tr.do(t, request{target: "/forward?id=" + marker("outer"), headers: map[string]string{"X-Case": name("forward")}})
+		if bound := telemetry.TaintedRequests.Load() - owners; bound != 2 {
+			t.Errorf("%s: %d requests got an owner, want 2: the outer request and the inner request", name("forward"), bound)
+		}
 		checks = append(checks, func(sent []sentSpan) {
 			checkMarkers(t, name("forward"), spanOf(t, sent, name("forward")), marker("outer"), innerMarker)
 		})
@@ -297,8 +307,16 @@ func ownerWithPartialSampling(t *testing.T) {
 		together.both(t, tr,
 			request{target: "/held/true?id=" + marker("sampled"), headers: map[string]string{"X-Case": name("sampled")}},
 			request{target: "/held/false?id=" + marker("sampled-out"), headers: map[string]string{"X-Case": name("sampled-out")}})
+		owners := telemetry.TaintedRequests.Load()
 		tr.do(t, request{target: "/forward/true?id=" + marker("outer"), headers: map[string]string{"X-Case": name("forward")}})
+		if bound := telemetry.TaintedRequests.Load() - owners; bound != 2 {
+			t.Errorf("%s: %d requests got an owner, want 2: the outer request and the inner request", name("forward"), bound)
+		}
+		owners = telemetry.TaintedRequests.Load()
 		tr.do(t, request{target: "/forward/false?id=" + marker("outer-out"), headers: map[string]string{"X-Case": name("forward-out")}})
+		if bound := telemetry.TaintedRequests.Load() - owners; bound != 0 {
+			t.Errorf("%s: %d requests got an owner, want 0", name("forward-out"), bound)
+		}
 		checks = append(checks, func(sent []sentSpan) {
 			checkMarkers(t, name("sampled"), spanOf(t, sent, name("sampled")), marker("sampled"))
 			checkNoEvent(t, name("sampled-out"), spanOf(t, sent, name("sampled-out")))
