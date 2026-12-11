@@ -8,7 +8,6 @@ package owner
 import (
 	"context"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"unsafe"
 
@@ -18,17 +17,6 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner/internal/knobs"
 )
-
-// countingContext counts the calls of its Value method.
-type countingContext struct {
-	context.Context
-	calls *atomic.Int64
-}
-
-func (c countingContext) Value(key any) any {
-	c.calls.Add(1)
-	return c.Context.Value(key)
-}
 
 func TestRelabelOnlyFromCoarseOrigins(t *testing.T) {
 	f := fake()
@@ -87,10 +75,9 @@ func TestRelabelOnlyFromCoarseOrigins(t *testing.T) {
 	missing := telemetry.TaintDropped[telemetry.OwnerNotFound].Load()
 	clean := value("clean", 0, owner)
 	table.relabel(owner, clean, 5, constants.OriginHttpRequestParameter, "key")
-	var lookups atomic.Int64
-	table.relabelFrom(countingContext{Context: context.Background(), calls: &lookups}, clean, 5, constants.OriginHttpRequestParameter, "key")
-	if lookups.Load() != 0 || telemetry.TaintDropped[telemetry.OwnerNotFound].Load() != missing {
-		t.Fatalf("a clean value made %d owner lookups in the context, or was counted", lookups.Load())
+	table.relabel(heapranges.NoOwner, clean, 5, constants.OriginHttpRequestParameter, "key")
+	if telemetry.TaintDropped[telemetry.OwnerNotFound].Load() != missing {
+		t.Fatal("a clean value with no owner was counted")
 	}
 	foreign := value("other", constants.OriginHttpRequestQuery, other)
 	table.relabel(owner, foreign, 5, constants.OriginHttpRequestParameter, "key")

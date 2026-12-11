@@ -6,7 +6,6 @@
 package owner
 
 import (
-	"context"
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
@@ -28,25 +27,25 @@ func coarseOrigin(from, to constants.Origin) bool {
 	}
 }
 
-func (t *table) relabelFrom(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
-	// Accessors such as url.Values.Get also run on values that the application built: most calls stop here,
-	// before the owner lookup calls the Value method of the application's context.
-	if !t.backend.mayHaveTaint(p, n) {
-		return
-	}
-	t.relabel(fromContext(ctx), p, n, to, name)
-}
-
+// relabel counts the accessor call in the executed source metric for a live owner, before the checks on the
+// value: the count must not depend on the value. A value that cannot have a label adds to no drop counter.
 func (t *table) relabel(owner heapranges.Owner, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
-	if owner == heapranges.NoOwner {
-		telemetry.TaintDropped[telemetry.OwnerNotFound].Add(1)
-		return
-	}
-	s := t.pin(owner)
+	s, dropped := t.tryPin(owner)
 	if s == nil {
+		if owner == heapranges.NoOwner {
+			dropped = &telemetry.TaintDropped[telemetry.OwnerNotFound]
+		}
+		if dropped != nil && labelSize(p, n) && t.backend.mayHaveTaint(p, n) {
+			dropped.Add(1)
+		}
 		return
 	}
 	defer t.unpin(owner)
+	telemetry.ExecutedSource.Add(to)
+	// Accessors such as url.Values.Get also run on values that the application built: most calls stop here.
+	if !labelSize(p, n) || !t.backend.mayHaveTaint(p, n) {
+		return
+	}
 	// One lock for the check and the new record: two callers cannot both see the coarse origin.
 	if !s.mu.TryLock() {
 		telemetry.TaintDropped[telemetry.OwnerBusy].Add(1)

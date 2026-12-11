@@ -52,6 +52,10 @@ func (t *table) labelBodyInSlot(index int, receiver, p unsafe.Pointer, n uintptr
 		return false
 	}
 	defer t.unpin(owner)
+	// The count is made before the lock: a busy slot or a full record table must not lose it.
+	if !s.bodyCounted.Load() && s.bodyCounted.CompareAndSwap(false, true) {
+		telemetry.ExecutedSource.Add(constants.OriginHttpRequestBody)
+	}
 	if !s.mu.TryLock() {
 		telemetry.TaintDropped[telemetry.OwnerBusy].Add(1)
 		return true
@@ -100,7 +104,6 @@ func (s *slot) bodyLabel(owner heapranges.Owner, p unsafe.Pointer, n uintptr) he
 		s.recordCount++
 		s.bodyRecord = s.recordCount
 		s.arenaUsed = s.bodyLimit
-		telemetry.ExecutedSource.Add(constants.OriginHttpRequestBody)
 	}
 	if s.bodyRecord == noBodyRecord {
 		return 0

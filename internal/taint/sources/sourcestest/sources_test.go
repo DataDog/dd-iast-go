@@ -323,7 +323,10 @@ func (c countingContext) Value(key any) any {
 	return c.Context.Value(key)
 }
 
-func TestAccessorsOnCleanValuesDoNotCallContextValue(t *testing.T) {
+// TestAccessorsOnCleanValuesLookUpTheOwnerOnce checks the cost of an accessor for a value that has no label:
+// with taint tracking on, 1 lookup in the request context for each value, to count the source execution for
+// the request owner; with taint tracking off, no call into the context of the application.
+func TestAccessorsOnCleanValuesLookUpTheOwnerOnce(t *testing.T) {
 	for _, tracking := range []bool{true, false} {
 		if !runChild(t, tracking) {
 			continue
@@ -365,24 +368,30 @@ func TestAccessorsOnCleanValuesDoNotCallContextValue(t *testing.T) {
 				accessor string
 				get      func() string
 				want     string
+				// values is the number of values that the accessor gives to the application.
+				values int64
 			}{
-				{"PathValue", func() string { return clean.PathValue("id") }, "path-id"},
-				{"FormValue", func() string { return clean.FormValue("name") }, "query-name"},
-				{"PostFormValue", func() string { return clean.PostFormValue("field") }, "body-field"},
+				{"PathValue", func() string { return clean.PathValue("id") }, "path-id", 1},
+				{"FormValue", func() string { return clean.FormValue("name") }, "query-name", 1},
+				{"PostFormValue", func() string { return clean.PostFormValue("field") }, "body-field", 1},
 				{"Cookie", func() string {
 					c, err := clean.Cookie("sid")
 					if err != nil {
 						return ""
 					}
 					return c.Value
-				}, "cookie-sid"},
-				{"Cookies", func() string { return cookieValue(clean.Cookies(), "all") }, "cookie-all"},
-				{"CookiesNamed", func() string { return cookieValue(clean.CookiesNamed("named"), "named") }, "cookie-named"},
+				}, "cookie-sid", 1},
+				{"Cookies", func() string { return cookieValue(clean.Cookies(), "all") }, "cookie-all", 3},
+				{"CookiesNamed", func() string { return cookieValue(clean.CookiesNamed("named"), "named") }, "cookie-named", 1},
 			} {
 				calls.Store(0)
 				value := tc.get()
-				if got := calls.Load(); got != 0 {
-					f.add("%s called the Value method of the request context %d times for a clean value", tc.accessor, got)
+				want := tc.values
+				if !tracking {
+					want = 0
+				}
+				if got := calls.Load(); got != want {
+					f.add("%s called the Value method of the request context %d times for a clean value, want %d", tc.accessor, got, want)
 				}
 				if value != tc.want {
 					f.add("%s returned %q, want %q", tc.accessor, value, tc.want)

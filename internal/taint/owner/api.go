@@ -62,20 +62,44 @@ func (t *table) withSpan(requestOwner heapranges.Owner, fn func(*tracer.Span)) *
 
 // AddSource labels memory for the current request.
 func AddSource(ctx context.Context, p unsafe.Pointer, n uintptr, kind heapranges.Kind, origin constants.Origin, name, value string) bool {
-	if !heapranges.Enabled() || p == nil || n < 2 || n > 64*1024 {
+	if !heapranges.Enabled() {
 		return false
 	}
 	t := globalTable.Load()
 	if t == nil {
-		telemetry.TaintDropped[telemetry.OwnerNotFound].Add(1)
+		if labelSize(p, n) {
+			telemetry.TaintDropped[telemetry.OwnerNotFound].Add(1)
+		}
 		return false
 	}
-	requestOwner := fromContext(ctx)
-	if requestOwner == heapranges.NoOwner {
-		telemetry.TaintDropped[telemetry.OwnerNotFound].Add(1)
+	return t.addManualSource(fromContext(ctx), p, n, kind, origin, name, value)
+}
+
+// addManualSource counts the call in the executed source metric for a live owner, before the checks on the
+// value: the count must not depend on the value. A value that cannot have a label adds to no drop counter.
+func (t *table) addManualSource(owner heapranges.Owner, p unsafe.Pointer, n uintptr, kind heapranges.Kind, origin constants.Origin, name, value string) bool {
+	valid := labelSize(p, n)
+	s, dropped := t.tryPin(owner)
+	if s == nil {
+		if owner == heapranges.NoOwner {
+			dropped = &telemetry.TaintDropped[telemetry.OwnerNotFound]
+		}
+		if valid && dropped != nil {
+			dropped.Add(1)
+		}
 		return false
 	}
-	return t.addSource(requestOwner, p, n, kind, origin, name, value)
+	defer t.unpin(owner)
+	telemetry.ExecutedSource.Add(origin)
+	if !valid {
+		return false
+	}
+	return t.addSource(owner, p, n, kind, origin, name, value)
+}
+
+// labelSize reports whether the n bytes at p can get a source label.
+func labelSize(p unsafe.Pointer, n uintptr) bool {
+	return p != nil && n >= 2 && n <= maxSourceValue
 }
 
 // LabelBody labels the n bytes that a request body Read wrote at p, for the request that registered receiver.
@@ -94,7 +118,7 @@ func LabelBody(receiver, p unsafe.Pointer, n uintptr) {
 // Relabel gives a more specific origin and a name to memory that has a coarse origin of the current request.
 // It never labels other memory.
 func Relabel(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
-	if p == nil || n < 2 || n > 64*1024 || !heapranges.Enabled() {
+	if !heapranges.Enabled() {
 		return
 	}
 	t := globalTable.Load()
@@ -102,7 +126,7 @@ func Relabel(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Orig
 		return
 	}
 	defer heapranges.Recover("request source: accessor")
-	t.relabelFrom(ctx, noescape(p), n, to, name)
+	t.relabel(fromContext(ctx), noescape(p), n, to, name)
 }
 
 // Attribute returns source information for the current request.

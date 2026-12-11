@@ -27,16 +27,31 @@ const (
 // slice of the request. The order matters: the path and the query can share the memory of the request URI, and
 // the last label wins.
 func (t *table) labelRequest(owner heapranges.Owner, r *http.Request) {
+	// The executed source metric gets 1 for each origin that has a value, not 1 for each label: these values
+	// have no accessor, and the count must not depend on the limits of the labels.
+	if r.RequestURI != "" {
+		telemetry.ExecutedSource.Add(constants.OriginHttpRequestUri)
+	}
 	t.labelValue(owner, r.RequestURI, constants.OriginHttpRequestUri)
 	if r.URL != nil {
+		if r.URL.Path != "" || r.URL.RawPath != "" {
+			telemetry.ExecutedSource.Add(constants.OriginHttpRequestPath)
+		}
+		if r.URL.RawQuery != "" {
+			telemetry.ExecutedSource.Add(constants.OriginHttpRequestQuery)
+		}
 		t.labelValue(owner, r.URL.Path, constants.OriginHttpRequestPath)
 		t.labelValue(owner, r.URL.RawPath, constants.OriginHttpRequestPath)
 		t.labelValue(owner, r.URL.RawQuery, constants.OriginHttpRequestQuery)
 	}
-	labelled := 0
+	labelled, counted := 0, false
 headers:
 	for key, values := range r.Header {
 		for _, value := range values {
+			if !counted && value != "" {
+				counted = true
+				telemetry.ExecutedSource.Add(constants.OriginHttpRequestHeader)
+			}
 			if labelled == maxHeaderValues {
 				break headers
 			}

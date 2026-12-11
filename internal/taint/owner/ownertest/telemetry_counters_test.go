@@ -153,7 +153,7 @@ func telemetryScenario(t *testing.T, scenario string) {
 			constants.OriginHttpRequestUri: 1, constants.OriginHttpRequestPath: 1, constants.OriginHttpRequestQuery: 1,
 			constants.OriginHttpRequestParameter: 1, constants.OriginHttpRequestPathParameter: 1,
 			constants.OriginHttpRequestCookieValue: 1, constants.OriginHttpRequestBody: 1,
-			constants.OriginHttpRequestHeader: uint64(headerValues),
+			constants.OriginHttpRequestHeader: 1,
 		}
 		var wantMetrics []metric
 		for origin, counter := range telemetry.ExecutedSource.Each {

@@ -206,8 +206,8 @@ func TestHostileInput(t *testing.T) {
 		headers["X-Case"] = name
 		before := telemetry.ExecutedSource.HttpRequestHeader.Load()
 		tr.do(t, request{target: "/many?" + strings.Join(query, "&"), headers: headers})
-		if got := telemetry.ExecutedSource.HttpRequestHeader.Load() - before; got != 64 {
-			t.Errorf("%s: %d header values got a source record, want 64", name, got)
+		if got := telemetry.ExecutedSource.HttpRequestHeader.Load() - before; got != 1 {
+			t.Errorf("%s: %d header sources counted for one request, want 1", name, got)
 		}
 
 		name = tr.name + "/quotes"
