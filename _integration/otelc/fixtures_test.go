@@ -21,6 +21,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 	"unsafe"
@@ -191,7 +192,7 @@ type request struct {
 // test get no label, and the test result depends on the speed of the machine.
 func waitForTaintMemory() {
 	const needed = 256 << 10
-	for deadline := time.Now().Add(5 * time.Second); heapranges.Enabled() && time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+	for deadline := time.Now().Add(5 * time.Second); heapranges.Enabled() && !noFreeTaintMemory.Load() && time.Now().Before(deadline); time.Sleep(time.Millisecond) {
 		stats := heapranges.ReadMemoryStats()
 		used := stats.Live.Records + stats.Live.Tables + stats.Live.Queues + stats.Live.Snapshots + stats.PendingBytes +
 			stats.Lost.Retirement + stats.Lost.Reclaim + stats.Lost.Table + stats.Lost.SlabTail
@@ -200,6 +201,10 @@ func waitForTaintMemory() {
 		}
 	}
 }
+
+// noFreeTaintMemory is true while a test keeps the runtime with no free taint memory on purpose: a request
+// must not wait for memory then.
+var noFreeTaintMemory atomic.Bool
 
 func (tr transport) send(r request) (string, error) {
 	waitForTaintMemory()
