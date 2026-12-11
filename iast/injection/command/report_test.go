@@ -104,6 +104,17 @@ func TestReports(t *testing.T) {
 			t.Fatalf("finding type = %v, want command injection", finding.Type)
 		}
 	}
+	spans.Finished(otherSpan)
+	heapranges.SetGoroutineOwner(otherOwner) // The handle is now stale.
+	dropped := telemetry.TaintDropped[telemetry.OwnerStale].Load()
+	command.ReportCommand(context.Background(), "/bin/echo", []string{"/bin/echo", "clean"})
+	if got := telemetry.TaintDropped[telemetry.OwnerStale].Load() - dropped; got != 0 {
+		t.Fatalf("a clean call with a stale owner counted %d dropped taint operations", got)
+	}
+	command.ReportCommand(context.Background(), "/bin/echo", []string{"/bin/echo", value})
+	if got := telemetry.TaintDropped[telemetry.OwnerStale].Load() - dropped; got != 1 {
+		t.Fatalf("a tainted call with a stale owner counted %d dropped taint operations, want 1", got)
+	}
 }
 
 func TestReportsWithoutOwner(t *testing.T) {
