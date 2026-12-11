@@ -96,6 +96,17 @@ func TestReports(t *testing.T) {
 	if len(findings) != 1 || findings[0].Type != constants.VulnerabilityTypeSqlInjection {
 		t.Fatalf("findings = %+v, want 1 SQL injection", findings)
 	}
+	spans.Finished(otherSpan)
+	heapranges.SetGoroutineOwner(otherOwner) // The handle is now stale.
+	dropped := telemetry.TaintDropped[telemetry.OwnerStale].Load()
+	sql.ReportSQL(context.Background(), "select 1", 0)
+	if got := telemetry.TaintDropped[telemetry.OwnerStale].Load() - dropped; got != 0 {
+		t.Fatalf("a clean call with a stale owner counted %d dropped taint operations", got)
+	}
+	sql.ReportSQL(context.Background(), value, 0)
+	if got := telemetry.TaintDropped[telemetry.OwnerStale].Load() - dropped; got != 1 {
+		t.Fatalf("a tainted call with a stale owner counted %d dropped taint operations, want 1", got)
+	}
 }
 
 func TestReportsWithoutOwner(t *testing.T) {

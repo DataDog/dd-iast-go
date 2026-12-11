@@ -7,6 +7,7 @@ package owner
 
 import (
 	"context"
+	"sync/atomic"
 	"unsafe"
 
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
@@ -26,27 +27,31 @@ func fromContext(ctx context.Context) heapranges.Owner {
 	return heapranges.GoroutineOwner()
 }
 
-// WithSpan calls fn while the current request owner is pinned.
-func WithSpan(ctx context.Context, fn func(*tracer.Span)) {
+// WithSpan calls fn while the current request owner is pinned. When a request
+// owner exists but cannot be used, WithSpan does not call fn, and returns the
+// counter of dropped taint for the reason. The caller adds to it only when the
+// call had taint: a clean call drops nothing.
+func WithSpan(ctx context.Context, fn func(*tracer.Span)) *atomic.Uint64 {
 	if !heapranges.Enabled() || fn == nil {
-		return
+		return nil
 	}
 	t := globalTable.Load()
 	if t == nil {
-		return
+		return nil
 	}
-	t.withSpan(fromContext(ctx), fn)
+	return t.withSpan(fromContext(ctx), fn)
 }
 
-func (t *table) withSpan(requestOwner heapranges.Owner, fn func(*tracer.Span)) {
-	s := t.pin(requestOwner)
+func (t *table) withSpan(requestOwner heapranges.Owner, fn func(*tracer.Span)) *atomic.Uint64 {
+	s, dropped := t.tryPin(requestOwner)
 	if s == nil {
-		return
+		return dropped
 	}
 	defer t.unpin(requestOwner)
 	if span := s.serverSpan.Load(); span != nil {
 		fn(span)
 	}
+	return nil
 }
 
 // AddSource labels memory for the current request.

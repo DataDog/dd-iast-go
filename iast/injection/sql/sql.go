@@ -37,7 +37,7 @@ func ReportSQL(ctx context.Context, query string, hook uint8) {
 	if !heapranges.Enabled() {
 		return
 	}
-	owner.WithSpan(ctx, func(span *tracer.Span) {
+	dropped := owner.WithSpan(ctx, func(span *tracer.Span) {
 		if !vulnerability.RecordSink(span, &telemetry.ExecutedSink.SqlInjection) || !injection.HasTaint(query) {
 			return
 		}
@@ -51,6 +51,9 @@ func ReportSQL(ctx context.Context, query string, hook uint8) {
 			return evidence.BuildSQL(input)
 		}, nil, frames()...)
 	})
+	if dropped != nil && injection.HasTaint(query) {
+		dropped.Add(1)
+	}
 }
 
 func frames() []vulnerability.SkipFrame {

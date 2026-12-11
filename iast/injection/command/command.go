@@ -39,18 +39,11 @@ func ReportCommand(ctx context.Context, path string, args []string) {
 	if !heapranges.Enabled() {
 		return
 	}
-	owner.WithSpan(ctx, func(span *tracer.Span) {
+	dropped := owner.WithSpan(ctx, func(span *tracer.Span) {
 		if !vulnerability.RecordSink(span, &telemetry.ExecutedSink.CommandInjection) || len(args) > 65536 {
 			return
 		}
-		tainted := injection.HasTaint(path)
-		for _, arg := range args {
-			if injection.HasTaint(arg) {
-				tainted = true
-				break
-			}
-		}
-		if !tainted {
+		if !hasTaint(path, args) {
 			return
 		}
 		vulnerability.ReportTainted(span, constants.VulnerabilityTypeCommandInjection, func() (*model.Evidence, []model.Source, bool) {
@@ -88,6 +81,21 @@ func ReportCommand(ctx context.Context, path string, args []string) {
 			return evidence.BuildCommand(input)
 		}, nil, frames()...)
 	})
+	if dropped != nil && hasTaint(path, args) {
+		dropped.Add(1)
+	}
+}
+
+func hasTaint(path string, args []string) bool {
+	if injection.HasTaint(path) {
+		return true
+	}
+	for _, arg := range args {
+		if injection.HasTaint(arg) {
+			return true
+		}
+	}
+	return false
 }
 
 func frames() []vulnerability.SkipFrame {
