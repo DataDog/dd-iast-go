@@ -211,6 +211,21 @@ jobs:
         run: |
           read -r -a packages <<< "${PACKAGES}"
           go tool "${TOOL}" go test -timeout=30m -shuffle=on "${packages[@]}"
+      # On Go stable, encoding/json uses its v2 implementation. This step runs
+      # the JSON coverage matrix again with the v1 implementation of the same
+      # Go version. The golden file has a result for each of the 2.
+      - name: JSON coverage matrix with JSON v1
+        if: matrix.module == '_integration/otelc' && matrix.go == 'stable'
+        working-directory: ${{ matrix.module }}
+        env:
+          TOOL: ${{ matrix.tool }}
+          GOEXPERIMENT: nojsonv2
+        run: |
+          set -o pipefail
+          go tool "${TOOL}" go test -timeout=30m -count=1 -v -run '^TestJSONCoverageMatrix$' . | tee "${RUNNER_TEMP}/json-v1.txt"
+          # The test must run, and with the v1 implementation.
+          grep -q -- '--- PASS: TestJSONCoverageMatrix ' "${RUNNER_TEMP}/json-v1.txt"
+          grep -q -E 'JSON coverage matrix mode: go1\.[0-9]+/v1$' "${RUNNER_TEMP}/json-v1.txt"
       # cmd/app runs instrumented sinks during the package initialization (before
       # the init functions of dd-iast-go). It exits with an error if the
       # application panics, or if the tracer does not work with otelc.
