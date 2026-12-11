@@ -13,13 +13,13 @@ import (
 	_ "unsafe"
 )
 
-//go:linkname __dd__iast_ReportSQL__ github.com/DataDog/dd-iast-go/iast/injection.ReportSQL
+//go:linkname __dd__iast_ReportSQL__ github.com/DataDog/dd-iast-go/iast/injection/sql.ReportSQL
 func __dd__iast_ReportSQL__(context.Context, string, uint8)
 
-//go:linkname __dd__iast_hooksReady__ github.com/DataDog/dd-iast-go/iast/injection.hooksReady
+//go:linkname __dd__iast_hooksReady__ github.com/DataDog/dd-iast-go/iast/injection/sql.hooksReady
 var __dd__iast_hooksReady__ atomic.Bool
 
-//go:linkname __dd__iast_sqlWoven__ github.com/DataDog/dd-iast-go/iast/injection.sqlWoven
+//go:linkname __dd__iast_sqlWoven__ github.com/DataDog/dd-iast-go/iast/injection/sql.woven
 var __dd__iast_sqlWoven__ bool
 
 func init() { __dd__iast_sqlWoven__ = true }

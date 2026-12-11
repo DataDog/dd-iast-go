@@ -74,7 +74,7 @@ Name | Severity | Implemented
 ---|---|:---:
 Admin console active | Low | :x:
 Code injection | High | :x:
-Command injection | Critical | :white_check_mark: `github.com/DataDog/dd-iast-go/iast/injection`
+Command injection | Critical | :white_check_mark: `github.com/DataDog/dd-iast-go/iast/injection/command`
 Default application deployed | Low | :x:
 Default HTML escape invalid | High | :x:
 Directory listing leak | High | :x:
@@ -95,7 +95,7 @@ Reflection injection | Medium | :x:
 Server-side request forgery | Critical | :x:
 Session rewriting | Medium | :x:
 Session timeout | Low | :x:
-SQL injection | Critical | :white_check_mark: `github.com/DataDog/dd-iast-go/iast/injection`
+SQL injection | Critical | :white_check_mark: `github.com/DataDog/dd-iast-go/iast/injection/sql`
 Stacktrace leak | Medium | :x:
 Template injection | High | :x:
 Trust boundary violation | High | :x:

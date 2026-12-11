@@ -3,7 +3,7 @@
 // This product includes software developed at Datadog (https://www.datadoghq.com/).
 // Copyright 2026-present Datadog, Inc.
 
-package injection
+package sql
 
 import (
 	"database/sql"
@@ -54,32 +54,21 @@ func TestProbeDriverFallbacks(t *testing.T) {
 }
 
 func TestProbeMissingHooks(t *testing.T) {
-	mode := os.Getenv("IAST_MISSING_PROBE_CHILD")
-	if mode == "" {
-		for _, mode := range []string{"sql", "command"} {
-			t.Run(mode, func(t *testing.T) {
-				cmd := exec.Command(os.Args[0], "-test.run=^TestProbeMissingHooks$") //nolint:gosec // The test runs its own binary.
-				cmd.Env = append(os.Environ(), "IAST_MISSING_PROBE_CHILD="+mode, "DD_IAST_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=false")
-				if dir := os.Getenv("DD_IAST_TEST_GOCOVERDIR"); dir != "" {
-					cmd.Args = append(cmd.Args, "-test.gocoverdir="+dir)
-				}
-				if output, err := cmd.CombinedOutput(); err != nil {
-					t.Fatalf("child: %v: %s", err, output)
-				}
-			})
+	if os.Getenv("IAST_MISSING_PROBE_CHILD") == "" {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestProbeMissingHooks$") //nolint:gosec // The test runs its own binary.
+		cmd.Env = append(os.Environ(), "IAST_MISSING_PROBE_CHILD=1", "DD_IAST_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=false")
+		if dir := os.Getenv("DD_IAST_TEST_GOCOVERDIR"); dir != "" {
+			cmd.Args = append(cmd.Args, "-test.gocoverdir="+dir)
+		}
+		if output, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("child: %v: %s", err, output)
 		}
 		return
 	}
 	hooksReady.Store(false)
-	probed.Store(0)
-	want := "sink probe: DB.QueryContext"
-	if mode == "command" {
-		probed.Store((1 << 9) - 1)
-		want = "sink probe: Cmd.Start"
-	}
 	sql.Register("datadog-iast-probe", probeDriver{})
 	before := sql.Drivers()
-	if got := probeSinks(); got != want {
+	if got, want := probeSinks(), "sink probe: DB.QueryContext"; got != want {
 		t.Fatalf("probeSinks = %q, want %q", got, want)
 	}
 	if after := sql.Drivers(); !slices.Equal(before, after) {
