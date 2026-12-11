@@ -1,0 +1,208 @@
+// Unless explicitly stated otherwise all files in this repository are licensed
+// under the Apache License Version 2.0.
+// This product includes software developed at Datadog (https://www.datadoghq.com/).
+// Copyright 2026-present Datadog, Inc.
+
+package otelc_test
+
+import (
+	"context"
+	"crypto/md5" //nolint:gosec // Deliberately exercise weak hash detection.
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"runtime/debug"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
+	serverspan "github.com/DataDog/dd-trace-go/v2/instrumentation/httptrace"
+
+	"github.com/DataDog/dd-iast-go/internal/build"
+	"github.com/DataDog/dd-iast-go/internal/model/constants"
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
+	"github.com/DataDog/dd-iast-go/internal/taint/propagation/testcontrol"
+)
+
+const missingHookEnv = "IAST_SELF_TEST_MISSING_HOOK"
+
+// missingHook is a build of this module with 1 rule that does not match its function, as when a tool skips a
+// rule with no error.
+type missingHook struct {
+	name string
+	// rules is the directory of the rule files, from the root of the dd-iast-go module.
+	rules string
+	// orchestrion and otelc are the text that starts the rule in the file of each tool, and function is the
+	// function that the rule hooks.
+	orchestrion, otelc, function string
+	// logged is the log line that names the hook.
+	logged string
+	// trackingOn is true when only the wrapper is off, and false when taint tracking is off.
+	trackingOn bool
+}
+
+var missingHooks = []missingHook{
+	{name: "runtime-lowering", rules: "internal/taint/heapranges", orchestrion: "id: heap.lowering.concatstrings", otelc: "lowering_concatstrings:",
+		function: "concatstrings", logged: "heap taint tracking: off (lowering probe: concat)"},
+	{name: "fmt-wrapper", rules: "instrumentation/stdlib", orchestrion: "id: fmt-buffer-write-string", otelc: "fmt_buffer_write_string:",
+		function: "writeString", logged: "fmt taint propagation disabled: self-test: the hook of (*buffer).writeString does not work", trackingOn: true},
+	{name: "sink", rules: "iast/injection", orchestrion: "id: sql-DB-ExecContext", otelc: "sql_db_execcontext:",
+		function: "ExecContext", logged: "heap taint tracking stopped: sink probe: DB.ExecContext"},
+	{name: "server-wrapper", rules: "instrumentation/httptrace", orchestrion: "id: request-owner-before-handle", otelc: "owner_before_handle:",
+		function: "BeforeHandle", logged: "heap taint tracking stopped: missing server wrapper: BeforeHandle"},
+}
+
+// TestHooksInstalledSelfTest builds this module again, 1 time for each kind of hook, with the rule of 1 hook
+// removed. The package of the hook is still instrumented, so only the checks at start (or at the first server
+// span) can find that the hook is missing. They must find it, say it in 1 log line, and turn off taint tracking
+// or the wrapper. The application must still answer, and the other detections must still work.
+func TestHooksInstalledSelfTest(t *testing.T) {
+	if !build.Instrumented() {
+		t.Fatal("this binary was not built with otelc or Orchestrion")
+	}
+	if name := os.Getenv(missingHookEnv); name != "" {
+		for _, hook := range missingHooks {
+			if hook.name == name {
+				checkMissingHook(t, hook)
+				return
+			}
+		}
+		t.Fatalf("unknown hook %q", name)
+	}
+	if info, _ := debug.ReadBuildInfo(); info == nil || !supportsHeapTracking(runtime.GOOS, runtime.GOARCH, info.Settings) {
+		t.Skip("taint tracking is not supported in this build")
+	}
+	if testing.Short() {
+		t.Skip("each hook needs a build of the module")
+	}
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tool := build.Tool()
+	for _, hook := range missingHooks {
+		t.Run(hook.name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			for _, name := range []string{"iast", "instrumentation", "internal", "taint", filepath.Join("_integration", "otelc")} {
+				if err := os.CopyFS(filepath.Join(dir, name), os.DirFS(filepath.Join(root, name))); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, name := range []string{"go.mod", "go.sum", "orchestrion.tool.go", "otel.instrumentation.go"} {
+				data, err := os.ReadFile(filepath.Join(root, name)) //nolint:gosec // The names are fixed test inputs.
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil { //nolint:gosec // The directory and the names are controlled by the test.
+					t.Fatal(err)
+				}
+			}
+			file, rule, field := "orchestrion.yml", hook.orchestrion, "- name: "
+			if tool == build.ToolOtelc {
+				file, rule, field = "otelc.yml", hook.otelc, "func: "
+			}
+			path := filepath.Join(dir, hook.rules, file)
+			data, err := os.ReadFile(path) //nolint:gosec // The rules are in the test directory.
+			if err != nil {
+				t.Fatal(err)
+			}
+			before, after, found := strings.Cut(string(data), rule)
+			if !found || !strings.Contains(after, field+hook.function+"\n") {
+				t.Fatalf("the rule %q of %s is not in %s", rule, hook.function, path)
+			}
+			after = strings.Replace(after, field+hook.function+"\n", field+"missing"+hook.function+"\n", 1)
+			if err := os.WriteFile(path, []byte(before+rule+after), 0o600); err != nil { //nolint:gosec // The rules are in the test directory.
+				t.Fatal(err)
+			}
+
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, "go", "tool", tool, "go", "test", "-count=1", "-v", "-run=^TestHooksInstalledSelfTest$", ".") //nolint:gosec // The tool name is one of 2 constants.
+			cmd.Dir = filepath.Join(dir, "_integration", "otelc")
+			cmd.Env = append(os.Environ(), missingHookEnv+"="+hook.name,
+				"DD_IAST_ENABLED=true", "DD_IAST_TAINT_TRACKING_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_REDACTION_ENABLED=false",
+				"DD_TRACE_STARTUP_LOGS=false", "DD_INSTRUMENTATION_TELEMETRY_ENABLED=false", "DD_REMOTE_CONFIGURATION_ENABLED=false")
+			if tool == build.ToolOtelc {
+				// A build with other rules must not use the build cache or the work directory of this build.
+				cmd.Env = append(cmd.Env, "GOCACHE="+filepath.Join(dir, "cache"), "OTELC_WORK_DIR="+filepath.Join(dir, "otelc-work"))
+				if err := os.MkdirAll(filepath.Join(dir, "otelc-work"), 0o750); err != nil {
+					t.Fatal(err)
+				}
+			}
+			out, err := cmd.CombinedOutput()
+			if err != nil || !strings.Contains(string(out), "--- PASS: TestHooksInstalledSelfTest ") {
+				t.Fatalf("the build with no hook of %s did not pass: %v\n%s", hook.function, err, out)
+			}
+			if count := strings.Count(string(out), hook.logged); count != 1 {
+				t.Fatalf("%d log lines have %q:\n%s", count, hook.logged, out)
+			}
+		})
+	}
+}
+
+// checkMissingHook runs in the build that has no hook in 1 function.
+func checkMissingHook(t *testing.T, hook missingHook) {
+	t.Helper()
+	const v = reportQueryValue
+	db := sourcesDB(t)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{build}", func(w http.ResponseWriter, r *http.Request) {
+		tagCase(r, r.Header.Get("X-Case"))
+		_ = md5.Sum([]byte("weak")) //nolint:gosec // Deliberately exercise weak hash detection.
+		value := r.URL.Query().Get("v")
+		if r.PathValue("build") == "fmt" {
+			value = fmt.Sprintf("%s;", value)
+		}
+		runQuery(r.Context(), db, value)
+		_, _ = w.Write([]byte("answer"))
+	})
+	if hook.name == "server-wrapper" {
+		// The other server wrapper runs first, as in an application that has 2 integrations. Then a server span
+		// of the integration that has no wrapper finishes.
+		mock := mocktracer.Start()
+		r := httptest.NewRequest(http.MethodGet, "http://example.test/path", nil)
+		_, _, finish := serverspan.StartRequestSpan(r)
+		finish(http.StatusOK, nil)
+		_, _, finishServer, _ := serverspan.BeforeHandle(nil, httptest.NewRecorder(), r)
+		finishServer()
+		mock.Stop()
+	}
+	a := startAgent(t, true)
+	var names []string
+	for _, tr := range transports(t, mux) {
+		for _, how := range []string{"concatenation", "fmt"} {
+			name := tr.name + "/" + how
+			if body := tr.do(t, request{method: http.MethodGet, target: "/" + how + "?v=" + v, headers: map[string]string{"X-Case": name}}); body != "answer" {
+				t.Errorf("%s: the application answered %q", name, body)
+			}
+			names = append(names, name)
+		}
+	}
+	// The probe of the command sink relies on this: a command with no path starts no process.
+	if probe := (&exec.Cmd{}); probe.Start() == nil || probe.Process != nil {
+		t.Error("a command with no path started a process")
+	}
+	sent := a.finishedSpans(t)
+	if heapranges.Enabled() != hook.trackingOn || (hook.trackingOn && testcontrol.FmtReady()) {
+		t.Fatalf("taint tracking is on: %v, the fmt wrappers are on: %v", heapranges.Enabled(), testcontrol.FmtReady())
+	}
+	for _, name := range names {
+		span := spanOf(t, sent, name)
+		event, _ := span.event(t)
+		if findings := findingsOf(event, constants.VulnerabilityTypeWeakHash); len(findings) != 1 {
+			t.Errorf("%s: %d weak hash findings, want 1", name, len(findings))
+		}
+		if hook.trackingOn && strings.HasSuffix(name, "/concatenation") {
+			checkFinding(t, name, span, constants.VulnerabilityTypeSqlInjection, queryPrefix+v+querySuffix,
+				taintedPart{value: v, origin: constants.OriginHttpRequestParameter, name: "v", source: v})
+			continue
+		}
+		checkNoFinding(t, name, span, constants.VulnerabilityTypeSqlInjection)
+	}
+}

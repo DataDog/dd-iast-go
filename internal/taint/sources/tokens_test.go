@@ -35,10 +35,11 @@ var bypassTokens = map[int]string{
 	33: "ReadAll", 34: "ReadAll self-test",
 	35: "Values.Get", 36: "Request.FormValue", 37: "Request.PostFormValue",
 	38: "Request.Cookie", 39: "Request.Cookies", 40: "Request.CookiesNamed", 41: "Request.PathValue",
+	50: "buffer.write", 51: "buffer.writeString", 52: "fmt.writePadding", 53: "fmt.fmtSbx", 54: "fmt.fmtQ",
 }
 
 var (
-	ruleToken     = regexp.MustCompile(`\b(?:ddiastHookReady|ddiastSetGoroutineToken|ddiastTakeGoroutineToken|__dd_iast_enter_\w+|__dd_iast_set_token)\((\d+)\)`)
+	ruleToken     = regexp.MustCompile(`\b(?:ddiastHookReady|ddiastSetGoroutineToken|ddiastTakeGoroutineToken|__dd_iast_enter_\w+|__dd_iast_set_token|__dd_iast_fmt_\w+)\((\d+)[,)]`)
 	aspectStart   = regexp.MustCompile(`(?m)^  - id: `)
 	ruleStart     = regexp.MustCompile(`(?m)^[A-Za-z0-9_]+:\n`)
 	aspectTarget  = regexp.MustCompile(`(?m)^ +- name: (\w+)$`)
@@ -257,6 +258,9 @@ func TestHookTargetsDoNotKeepPointers(t *testing.T) {
 	targets := map[string]map[string]bool{
 		"internal/taint/sources": {"BodyRead": true, "QueryValue": true, "RequestParameter": true, "CookieValue": true, "PathParameter": true},
 		"internal/taint/owner":   {"LabelBody": true, "Relabel": true},
+		"internal/taint/propagation": {
+			"EnterFmtFormatter": true, "FmtWrote": true, "FmtPadded": true, "FmtHex": true, "FmtQuoted": true, "FmtFreed": true,
+		},
 	}
 	for dir, functions := range targets {
 		pkg := "github.com/DataDog/dd-iast-go/" + dir

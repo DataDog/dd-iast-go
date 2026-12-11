@@ -681,6 +681,24 @@ func ddiastSetReadAllReady(ready bool) {
 	}
 }
 
+var ddiastFmtReady ddheapatomic.Uint32
+
+// ddiastFmtIsReady is the guard of the woven fmt hooks. The flag is in the runtime for the same reason as the
+// io.ReadAll flag.
+//
+//go:linkname ddiastFmtIsReady
+//go:nosplit
+func ddiastFmtIsReady() bool { return ddiastFmtReady.Load() != 0 }
+
+//go:linkname ddiastSetFmtReady github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetFmtReady
+func ddiastSetFmtReady(ready bool) {
+	if ready {
+		ddiastFmtReady.Store(1)
+	} else {
+		ddiastFmtReady.Store(0)
+	}
+}
+
 //go:linkname ddiastHeapRangesGate github.com/DataDog/dd-iast-go/internal/taint/heapranges.runtimeGate
 func ddiastHeapRangesGate() uint32 {
 	return ddiastHeapGate.Load()

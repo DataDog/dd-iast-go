@@ -91,6 +91,10 @@ two tools:
   runtime hooks intercept (concatenation, byte and rune conversions, slice
   growth). The runner leaves taint tracking off, so it measures the hooks with
   the gate off.
+- `Fmt` measures `fmt.Sprintf` with the formats that the `fmt` hooks handle (a
+  copy of a string, a padding, `%q` and `%x`). The hooks make
+  `(*buffer).write` and `(*buffer).writeString` of `fmt` too large for the
+  compiler to inline, so this workload shows a cost also with the gate off.
 
 Each workload reports `ns/op`, `B/op`, and `allocs/op`. The runner uses
 `benchstat` to compare distributions. Prefer its confidence intervals over a

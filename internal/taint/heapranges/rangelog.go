@@ -33,6 +33,7 @@ var (
 	runtimeApplyRanges     func(unsafe.Pointer, unsafe.Pointer, uintptr, Kind, Owner, unsafe.Pointer) bool
 	runtimeDroppedWrites   func() uint64
 	runtimeSetReadAllReady func(bool)
+	runtimeSetFmtReady     func(bool)
 )
 
 // Reset empties the log.
@@ -85,5 +86,12 @@ func DroppedWrites() uint64 {
 func SetReadAllReady(ready bool) {
 	if runtimeSetReadAllReady != nil {
 		runtimeSetReadAllReady(ready)
+	}
+}
+
+// SetFmtReady turns the woven fmt hooks on or off.
+func SetFmtReady(ready bool) {
+	if runtimeSetFmtReady != nil {
+		runtimeSetFmtReady(ready)
 	}
 }

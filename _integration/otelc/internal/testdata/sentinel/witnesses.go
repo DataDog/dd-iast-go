@@ -19,4 +19,5 @@ var witnesses = map[string]func() error{
 	"http_request_accessors":   httpRequestAccessors,
 	"io_readall_chunks":        ioReadAllChunks,
 	"http_request_sql_finding": httpRequestSQLFinding,
+	"fmt_sprintf_ranges":       fmtSprintfRanges,
 }

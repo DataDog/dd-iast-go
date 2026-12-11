@@ -17,4 +17,16 @@ var (
 	FreeObservers func() int
 	// HoldObservers takes every free observer until release runs.
 	HoldObservers func() (release func())
+	// FmtReady reports whether the fmt wrappers are on.
+	FmtReady func() bool
+	// RestartFmt runs the start checks of the fmt wrappers again. A failure of "layout" makes the layout check
+	// fail, "minor" gives an unsupported Go version, and another value that is not empty makes the self-test of
+	// that hook fail.
+	RestartFmt func(failure string)
+	// ScannedBytes returns the number of input bytes that the mapped wrappers read again.
+	ScannedBytes func() uint64
+	// FailFmtAnalysis makes the range work of the fmt wrappers panic at its n-th next call. 0 stops it.
+	FailFmtAnalysis func(n int64)
+	// PendingFmtFailure returns the number of calls that remain before the failure of FailFmtAnalysis.
+	PendingFmtFailure func() int64
 )

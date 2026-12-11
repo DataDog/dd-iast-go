@@ -1,0 +1,12 @@
+string	2
+string and number	2
+width and precision	3
+quoted	2
+hexadecimal	3
+byte slice	2
+String method	2
+Formatter	3
+Sprint	3
+Sprintln	2
+Errorf	3
+Fprintf	3
