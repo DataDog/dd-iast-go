@@ -364,6 +364,12 @@ func (s *sharedLabels) noRecordForClear() {
 	a.run(func(r *http.Request) {
 		owners[0] = heapranges.GoroutineOwner()
 		s.readFull(r, pooled)
+		// The read of request B must find the label of request A on the buffer. The rule that never trusts
+		// writable bytes hides the owner of the label, not the label.
+		ranges := heapranges.Ranges(unsafe.Pointer(unsafe.SliceData(pooled)), uintptr(len(pooled)), nil) //nolint:gosec // The buffer stays live through the call.
+		if len(ranges) != 1 || ranges[0].Off != 0 || int(ranges[0].Len) != len(pooled) || (!s.neverRule && ranges[0].Origin.Owner() != owners[0]) {
+			s.failed.add("%s: ranges of the pooled buffer %+v, want one label of the request on its %d bytes", r.Header.Get("X-Case"), ranges, len(pooled))
+		}
 	})
 	restore := s.noFreeRecord()
 	b := s.director.hold(s.t, s.tr, s.name("no-record/b"), post(second))

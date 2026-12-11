@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
-	"github.com/DataDog/dd-iast-go/internal/spans"
 )
 
 func TestFindingTransportToAgent(t *testing.T) {
@@ -39,13 +38,14 @@ func TestFindingTransportToAgent(t *testing.T) {
 			if span.parent != 0 {
 				t.Errorf("%s: the server span is not the root span of its trace", name)
 			}
-			_, inMetaStruct := span.metaStruct[spans.SpanTagMetaStruct]
-			_, inJSON := span.meta[spans.SpanTagJson]
+			// The keys are written here, not taken from the code that sends them: the agent knows these names.
+			_, inMetaStruct := span.metaStruct["iast"]
+			_, inJSON := span.meta["_dd.iast.json"]
 			if inMetaStruct != metaStructs || inJSON == metaStructs {
 				t.Errorf("%s: span_meta_structs %t: event in meta_struct %t, in the JSON tag %t", name, metaStructs, inMetaStruct, inJSON)
 			}
-			if enabled, priority := span.metrics[spans.SpanTagEnabled], span.metrics["_sampling_priority_v1"]; enabled != 1 || priority != 2 {
-				t.Errorf("%s: span_meta_structs %t: %s is %v and the sampling priority is %v, want 1 and 2", name, metaStructs, spans.SpanTagEnabled, enabled, priority)
+			if enabled, priority := span.metrics["_dd.iast.enabled"], span.metrics["_sampling_priority_v1"]; enabled != 1 || priority != 2 {
+				t.Errorf("%s: span_meta_structs %t: _dd.iast.enabled is %v and the sampling priority is %v, want 1 and 2", name, metaStructs, enabled, priority)
 			}
 			value := "transport-value-" + name
 			checkFinding(t, name, span, constants.VulnerabilityTypeSqlInjection, queryPrefix+value+querySuffix,

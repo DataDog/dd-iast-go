@@ -84,7 +84,9 @@ func (t *transcript) entries(name string, m map[string][]string) {
 }
 
 type exchange struct {
-	name    string
+	name string
+	// proto is the protocol that the exchange must use.
+	proto   string
 	server  *httptest.Server
 	client  *http.Client
 	headers map[string]string
@@ -108,11 +110,11 @@ func Run(scenario string, out, diagnostic io.Writer) error {
 	waiting := &http.Client{Transport: &http.Transport{ExpectContinueTimeout: 10 * time.Second}}
 	defer waiting.CloseIdleConnections()
 	exchanges := []exchange{
-		{name: "http1", server: plain, client: plain.Client()},
-		{name: "http2", server: secure, client: secure.Client()},
+		{name: "http1", proto: "HTTP/1.1", server: plain, client: plain.Client()},
+		{name: "http2", proto: "HTTP/2.0", server: secure, client: secure.Client()},
 	}
 	if scenario == "wrappers" {
-		exchanges = append(exchanges, exchange{name: "http1-expect-continue", server: plain, client: waiting, headers: map[string]string{"Expect": "100-continue"}})
+		exchanges = append(exchanges, exchange{name: "http1-expect-continue", proto: "HTTP/1.1", server: plain, client: waiting, headers: map[string]string{"Expect": "100-continue"}})
 	}
 	for _, e := range exchanges {
 		t.add("== %s over %s", scenario, e.name)
@@ -159,6 +161,9 @@ func (e exchange) post(target, contentType, body string) error {
 	_ = response.Body.Close()
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: status %d", target, response.StatusCode)
+	}
+	if response.Proto != e.proto {
+		return fmt.Errorf("%s over %s: the response used %s, want %s", target, e.name, response.Proto, e.proto)
 	}
 	return nil
 }
