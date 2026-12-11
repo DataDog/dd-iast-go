@@ -65,7 +65,6 @@ func TestProbeMissingHooks(t *testing.T) {
 		}
 		return
 	}
-	hooksReady.Store(false)
 	sql.Register("datadog-iast-probe", probeDriver{})
 	before := sql.Drivers()
 	if got, want := probeSinks(), "sink probe: DB.QueryContext"; got != want {

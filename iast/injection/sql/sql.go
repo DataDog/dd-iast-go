@@ -22,7 +22,9 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/vulnerability"
 )
 
-// The woven standard library can run before this package's coverage metadata is ready.
+// hooksReady gates the woven hooks. It stays false when taint tracking is off,
+// and until this package's coverage metadata is ready: the woven standard
+// library can run before.
 var hooksReady atomic.Bool
 var woven bool
 
