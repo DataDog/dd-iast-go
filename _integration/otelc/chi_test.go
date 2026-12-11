@@ -65,8 +65,9 @@ func chiRouter(t *testing.T, failed *problems) http.Handler {
 			name := r.Header.Get("X-Case")
 			tagCase(r, name)
 			value := read.read(r)
-			if want := r.Header.Get("X-Want"); value != want {
-				failed.add("%s: the read returned %q, want %q", name, value, want)
+			// The second read finds the origin of the first one: the request counts 1 executed source, not 2.
+			if want, again := r.Header.Get("X-Want"), read.read(r); value != want || again != want {
+				failed.add("%s: the reads returned %q and %q, want %q", name, value, again, want)
 			}
 			if missing := chi.URLParam(r, "missing") + chi.URLParamFromCtx(r.Context(), "missing") + chi.RouteContext(r.Context()).URLParam("missing"); missing != "" {
 				failed.add("%s: a route parameter that does not exist has the value %q", name, missing)
@@ -115,10 +116,13 @@ func TestChiRouteParameterSource(t *testing.T) {
 				c := sentCase{name: setup.name + "/" + tr.name + "/" + read.name, read: read, components: setup.components}
 				c.value = read.name + "-value-" + setup.name + "-" + tr.name
 				c.path = "/" + read.name + "/" + c.value
-				owners := telemetry.TaintedRequests.Load()
+				owners, executed := telemetry.TaintedRequests.Load(), telemetry.ExecutedSource.HttpRequestPathParameter.Load()
 				tr.do(t, request{target: c.path, headers: map[string]string{"X-Case": c.name, "X-Want": c.value}})
 				if bound, want := telemetry.TaintedRequests.Load()-owners, map[bool]uint64{true: 1, false: 0}[tracking]; bound != want {
 					t.Errorf("%s: %d requests got an owner, want %d", c.name, bound, want)
+				}
+				if ran, want := telemetry.ExecutedSource.HttpRequestPathParameter.Load()-executed, map[bool]uint64{true: 1, false: 0}[tracking && read.accessor]; ran != want {
+					t.Errorf("%s: %d path parameter sources ran, want %d", c.name, ran, want)
 				}
 				cases = append(cases, c)
 			}
