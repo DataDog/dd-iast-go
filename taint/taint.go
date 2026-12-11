@@ -55,14 +55,19 @@ func TaintString(ctx context.Context, s string, origin Origin, name string) bool
 
 // TaintBytes labels a byte slice for the current request.
 func TaintBytes(ctx context.Context, b []byte, origin Origin, name string) bool {
-	if !heapranges.Enabled() || len(b) < 2 || len(b) > 64<<10 {
+	if !heapranges.Enabled() {
 		return false
 	}
 	kind, ok := origins[origin]
 	if !ok {
 		return false
 	}
-	result := owner.AddSource(ctx, unsafe.Pointer(unsafe.SliceData(b)), uintptr(len(b)), heapranges.Exposed, kind, name, string(b)) //nolint:gosec // KeepAlive preserves the source during the call.
+	// A slice that gets no label is still counted as a source execution, but its bytes are not copied.
+	var value string
+	if len(b) >= 2 && len(b) <= 64<<10 {
+		value = string(b)
+	}
+	result := owner.AddSource(ctx, unsafe.Pointer(unsafe.SliceData(b)), uintptr(len(b)), heapranges.Exposed, kind, name, value) //nolint:gosec // KeepAlive preserves the source during the call.
 	runtime.KeepAlive(b)
 	return result
 }
