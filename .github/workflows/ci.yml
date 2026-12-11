@@ -400,7 +400,7 @@ jobs:
           go-version: ${{ matrix.go }}
           tool: ${{ matrix.tool }}
           scope: platform
-      # Intel otelc heap range tests took about 32 minutes on a CI runner.
+      # Intel otelc heap range tests took more than 45 minutes on a CI runner.
       # They build several woven programs with separate caches.
       - name: Woven unit tests
         env:
@@ -408,9 +408,9 @@ jobs:
           DD_IAST_EXPECTED_BUILD_TOOL: ${{ matrix.tool }}
         run: |
           if [[ "$TOOL" == orchestrion ]]; then
-            go tool orchestrion go test -timeout=45m -shuffle=on ./...
+            go tool orchestrion go test -timeout=90m -shuffle=on ./...
           else
-            scripts/otelc-test.sh -timeout=45m -shuffle=on
+            scripts/otelc-test.sh -timeout=90m -shuffle=on
           fi
       - name: Integration tests
         working-directory: _integration/otelc

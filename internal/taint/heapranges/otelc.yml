@@ -17,6 +17,13 @@ goroutine_field:
         new_field:
           - name: ddiastOwner
             type: uint64
+goroutine_destroy:
+  target: runtime
+  where:
+    func: gdestroy
+  do:
+    - inject_code:
+        raw: gp.ddiastOwner = 0
 lowering_concatstrings:
   target: runtime
   where:

@@ -170,6 +170,35 @@ func TestReportHeapTaintFailures(t *testing.T) {
 	assert.Zero(t, telemetry.HeapTaintProbeFailures.Load())
 }
 
+func TestReportOwnerMetrics(t *testing.T) {
+	previous := config.TelemetryVerbosity
+	config.TelemetryVerbosity = config.LogLevelInformation
+	t.Cleanup(func() {
+		config.TelemetryVerbosity = previous
+		for i := range telemetry.TaintDropped {
+			telemetry.TaintDropped[i].Store(0)
+		}
+		telemetry.TaintedRequests.Store(0)
+		telemetry.ServerWrapperMissing.Store(0)
+	})
+	for i := range telemetry.TaintDropped {
+		telemetry.TaintDropped[i].Store(uint64(i + 1))
+	}
+	telemetry.TaintedRequests.Store(2)
+	telemetry.ServerWrapperMissing.Store(3)
+	var got []submission
+	heartbeat.Report(record(&got))
+	for i, reason := range telemetry.TaintDropReasons {
+		assert.Contains(t, got, submission{"taint.dropped", []string{"reason:" + reason}, float64(i + 1)})
+		assert.Zero(t, telemetry.TaintDropped[i].Load())
+	}
+	assert.Contains(t, got, submission{"request.owner.bound", nil, 2})
+	assert.NotContains(t, got, submission{"request.tainted", nil, 2})
+	assert.Contains(t, got, submission{"taint.wrapper.missing", nil, 3})
+	assert.Zero(t, telemetry.TaintedRequests.Load())
+	assert.Zero(t, telemetry.ServerWrapperMissing.Load())
+}
+
 func TestReportHeapTaintMemory(t *testing.T) {
 	previous := config.TelemetryVerbosity
 	previousProvider := telemetry.HeapTaintMemory()
