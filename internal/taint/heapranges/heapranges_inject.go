@@ -200,6 +200,9 @@ func wovenDroppedWrites() uint64
 //go:linkname wovenSetReadAllReady
 func wovenSetReadAllReady(bool)
 
+//go:linkname wovenSetFmtReady
+func wovenSetFmtReady(bool)
+
 //go:linkname testRecord
 func testRecord(uint32, uint32, uint32) uint32
 
@@ -533,6 +536,7 @@ var _ = func() bool {
 	runtimeApplyRanges = wovenApplyRanges
 	runtimeDroppedWrites = wovenDroppedWrites
 	runtimeSetReadAllReady = wovenSetReadAllReady
+	runtimeSetFmtReady = wovenSetFmtReady
 	runtimeGoroutineOwner = wovenGoroutineOwner
 	runtimeSetGoroutineOwner = wovenSetGoroutineOwner
 	runtimeSetGoroutineToken = wovenSetGoroutineToken

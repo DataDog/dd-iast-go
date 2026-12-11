@@ -52,3 +52,18 @@ func ExhaustRecords() (restore func()) {
 		}
 	}
 }
+
+// Gate returns the state of the gate: 0 is armed, 1 is live, 2 is off, and 3 is tripped.
+func Gate() uint32 {
+	if knobs.Gate == nil {
+		return 2
+	}
+	return knobs.Gate()
+}
+
+// SetGate forces the state of the gate.
+func SetGate(state uint32) {
+	if knobs.SetGate != nil {
+		knobs.SetGate(state)
+	}
+}
