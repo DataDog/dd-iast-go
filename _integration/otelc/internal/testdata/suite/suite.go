@@ -51,6 +51,8 @@ type Config struct {
 	// package, or iast/crypto/cipher). If it is false, the weak cipher functions
 	// are linked in the binary but they must NOT be instrumented.
 	Cipher bool
+	// Chi is true if the binary links github.com/go-chi/chi/v5, which has 3 path parameter hooks.
+	Chi bool
 }
 
 // sinkPackage describes the rules that must match in one target package.
@@ -124,7 +126,7 @@ func sinkCount(packages []sinkPackage) uint64 {
 func Run(t *testing.T, cfg Config) {
 	t.Run("BuildTool", checkBuildTool)
 	t.Run("InstrumentedSinks", func(t *testing.T) { checkInstrumentedSinks(t, cfg) })
-	t.Run("InstrumentedSources", checkInstrumentedSources)
+	t.Run("InstrumentedSources", func(t *testing.T) { checkInstrumentedSources(t, cfg) })
 	t.Run("MatchedRules", func(t *testing.T) { checkMatchedRules(t, cfg) })
 
 	t.Run("WeakHash", checkWeakHash)
@@ -187,7 +189,7 @@ func checkInstrumentedSinks(t *testing.T, cfg Config) {
 
 // checkInstrumentedSources checks the number of instrumented sources that was recorded at build time. It is the
 // same for both tools and for both Go minors: the body count is the HTTP/1 receiver and the HTTP/2 receiver.
-func checkInstrumentedSources(t *testing.T) {
+func checkInstrumentedSources(t *testing.T, cfg Config) {
 	requireInstrumented(t)
 
 	expected := map[constants.Origin]uint64{
@@ -195,6 +197,9 @@ func checkInstrumentedSources(t *testing.T) {
 		constants.OriginHttpRequestParameter:     3,
 		constants.OriginHttpRequestCookieValue:   3,
 		constants.OriginHttpRequestPathParameter: 1,
+	}
+	if cfg.Chi {
+		expected[constants.OriginHttpRequestPathParameter] += 3
 	}
 	for i := range telemetry.InstrumentedSource {
 		origin := constants.Origin(i)
