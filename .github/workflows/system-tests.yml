@@ -10,7 +10,9 @@ on:
       system_tests_ref:
         description: The system-tests revision to use
         required: false
-        default: romain.marcadier/dd-iast-go
+        # The DataDog/system-tests commit that has the SQL injection and command
+        # injection endpoints of the Go weblog. This file has it in 3 places.
+        default: 4f3d3a1954fa326f2fef1159a20b81e68264ebcc
         type: string
   push:
     branches:
@@ -22,7 +24,7 @@ on:
       system_tests_ref:
         description: The system-tests ref, tag, or branch to use
         required: true
-        default: romain.marcadier/dd-iast-go
+        default: 4f3d3a1954fa326f2fef1159a20b81e68264ebcc
         type: string
   schedule:
     - cron: "00 04 * * *"
@@ -47,7 +49,7 @@ jobs:
         with:
           persist-credentials: false
           repository: DataDog/system-tests
-          ref: ${{ inputs.system_tests_ref || 'romain.marcadier/dd-iast-go' }}
+          ref: ${{ inputs.system_tests_ref || '4f3d3a1954fa326f2fef1159a20b81e68264ebcc' }}
 
       - name: Checkout dd-iast-go
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -163,6 +165,8 @@ jobs:
               "DEFAULT": {
                   "weak hash": "test_weak_hash.testweakhash.",
                   "weak cipher": "test_weak_cipher.testweakcipher.",
+                  "SQL injection": "test_sql_injection.",
+                  "command injection": "test_command_injection.",
               },
               "IAST_DEDUPLICATION": {
                   "deduplication": "testdeduplication",
@@ -186,11 +190,17 @@ jobs:
                   )
                   executed.append(identity.lower())
 
-          missing = [
-              label
+          counts = {
+              label: sum(marker in case for case in executed)
               for label, marker in expected[os.environ["SCENARIO"]].items()
-              if not any(marker in case for case in executed)
-          ]
+          }
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("| group | executed cases |\n|---|---|\n")
+              for label, count in counts.items():
+                  summary.write(f"| {label} | {count} |\n")
+
+          missing = [label for label, count in counts.items() if count == 0]
           if missing:
               sys.exit("Expected IAST tests did not execute: " + ", ".join(missing))
           PY
