@@ -50,10 +50,10 @@ func init() {
 	if woven {
 		telemetry.InstrumentedSink[constants.VulnerabilityTypeSqlInjection].Add(injection.SQLHooks)
 	}
-	hooksReady.Store(true)
 	if !heapranges.Enabled() {
 		return
 	}
+	hooksReady.Store(true)
 	defer heapranges.Recover("sink probe")
 	if reason := probeSinks(); reason != "" {
 		telemetry.HeapTaintProbeFailures.Add(1)
