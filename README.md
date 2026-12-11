@@ -74,7 +74,7 @@ Name | Severity | Implemented
 ---|---|:---:
 Admin console active | Low | :x:
 Code injection | High | :x:
-Command injection | Critical | :white_check_mark: `github.com/DataDog/dd-iast-go/iast/injection/command`
+Command injection | Critical | :white_check_mark: `github.com/DataDog/dd-iast-go/iast/injection/command` [^taint-tracking]
 Default application deployed | Low | :x:
 Default HTML escape invalid | High | :x:
 Directory listing leak | High | :x:
@@ -95,7 +95,7 @@ Reflection injection | Medium | :x:
 Server-side request forgery | Critical | :x:
 Session rewriting | Medium | :x:
 Session timeout | Low | :x:
-SQL injection | Critical | :white_check_mark: `github.com/DataDog/dd-iast-go/iast/injection/sql`
+SQL injection | Critical | :white_check_mark: `github.com/DataDog/dd-iast-go/iast/injection/sql` [^taint-tracking]
 Stacktrace leak | Medium | :x:
 Template injection | High | :x:
 Trust boundary violation | High | :x:
@@ -109,3 +109,6 @@ Weak randomness | Low | :x:
 `X-XSS-Protection` header disabled | Low | :x:
 XPath injection | High | :x:
 Cross-Site Scripting | High | :x:
+
+[^taint-tracking]: This detection needs taint tracking, which is off by default. It
+    reports findings only when `DD_IAST_TAINT_TRACKING_ENABLED=true`.
