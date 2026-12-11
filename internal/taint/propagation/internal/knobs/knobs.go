@@ -27,6 +27,8 @@ var (
 	ScannedBytes func() uint64
 	// FailFmtAnalysis makes the range work of the fmt wrappers panic at its n-th next call. 0 stops it.
 	FailFmtAnalysis func(n int64)
+	// PendingFmtFailure returns the number of calls that remain before the failure of FailFmtAnalysis.
+	PendingFmtFailure func() int64
 	// ProbeFmt runs the self-test of the fmt wrappers again, with no log line. It returns the name of the hook
 	// that does not work, or "".
 	ProbeFmt func() string
