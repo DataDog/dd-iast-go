@@ -41,6 +41,12 @@ func init() {
 	}
 }
 
+// CountPathParameterHooks adds n to the count of instrumented path parameter sources. The hooks of a framework
+// call it from their init: this package cannot read a flag that a package it does not import sets later.
+func CountPathParameterHooks(n uint64) {
+	telemetry.InstrumentedSource[constants.OriginHttpRequestPathParameter].Add(n)
+}
+
 // EnterSource reports whether the hook with the given bypass token wraps the current call. It returns false in
 // the call that the wrapper itself makes to the original function.
 func EnterSource(token uint8) bool {

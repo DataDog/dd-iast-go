@@ -16,6 +16,11 @@ import (
 //go:linkname __dd_iast_sources_ready github.com/DataDog/dd-iast-go/internal/taint/sources.hooksReady
 var __dd_iast_sources_ready atomic.Bool
 
+//go:linkname __dd_iast_count_path_parameter_hooks github.com/DataDog/dd-iast-go/internal/taint/sources.CountPathParameterHooks
+func __dd_iast_count_path_parameter_hooks(uint64)
+
+func init() { __dd_iast_count_path_parameter_hooks(3) }
+
 //go:linkname __dd_iast_enter_source github.com/DataDog/dd-iast-go/internal/taint/sources.EnterSource
 func __dd_iast_enter_source(uint8) bool
 
