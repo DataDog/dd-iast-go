@@ -44,6 +44,10 @@ func (t *table) isTainted(owner heapranges.Owner, p unsafe.Pointer, n uintptr) b
 }
 
 func (t *table) attribute(owner heapranges.Owner, p unsafe.Pointer, n uintptr, buf []Segment) []Segment {
+	return t.attributeCached(owner, p, n, buf, nil)
+}
+
+func (t *table) attributeCached(owner heapranges.Owner, p unsafe.Pointer, n uintptr, buf []Segment, cache map[heapranges.Origin]model.Source) []Segment {
 	buf = buf[:0]
 	s := t.pin(owner)
 	if s == nil {
@@ -73,8 +77,15 @@ func (t *table) attribute(owner heapranges.Owner, p unsafe.Pointer, n uintptr, b
 		}
 		part := Segment{Range: r}
 		if r.Flags&1 == 0 && r.Origin.Owner() == owner {
-			index := uint8(uint64(r.Origin) >> 46 & 0xff)
-			part.Source, part.Known = s.source(index)
+			key := r.Origin & ((1 << 54) - 1)
+			part.Source, part.Known = cache[key]
+			if !part.Known {
+				index := uint8(uint64(r.Origin) >> 46 & 0xff)
+				part.Source, part.Known = s.source(index)
+				if part.Known && cache != nil {
+					cache[key] = part.Source
+				}
+			}
 		}
 		buf = append(buf, part)
 	}

@@ -6,7 +6,10 @@
 // Package evidence builds tainted vulnerability evidence.
 package evidence
 
-import "github.com/DataDog/dd-iast-go/internal/model/constants"
+import (
+	"github.com/DataDog/dd-iast-go/internal/model"
+	"github.com/DataDog/dd-iast-go/internal/model/constants"
+)
 
 // Foreign identifies a part whose source is not owned by the request.
 const Foreign = -1
@@ -15,6 +18,7 @@ type Source struct {
 	Origin      constants.Origin
 	Name, Value string
 	Sensitive   bool
+	Truncated   model.TruncatedSide
 }
 
 type Part struct {
@@ -33,6 +37,10 @@ type SQL struct {
 type Word struct {
 	Text  string
 	Parts []Part
+	// Redact masks the full word when redaction is enabled, also where the
+	// redaction of command arguments keeps a word (the command name, and the
+	// word after "sudo" or "doas"). It has no effect when redaction is disabled.
+	Redact bool
 }
 
 type Command struct {

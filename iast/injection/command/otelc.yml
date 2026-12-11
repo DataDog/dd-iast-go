@@ -1,0 +1,21 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+version: v1.3.0
+
+exec_declarations:
+  target: os/exec
+  do:
+    - add_file:
+        file: otelc_decl_exec.go
+        path: github.com/DataDog/dd-iast-go/iast/injection/command
+
+exec_start:
+  target: os/exec
+  where:
+    func: Start
+    recv: "*Cmd"
+  do:
+    - inject_code:
+        raw: if __dd__iast_hooksReady__.Load() { __dd__iast_ReportCommand__(c.ctx, c.Path, c.Args) }

@@ -40,7 +40,13 @@ func BuildSQL(input SQL) (*model.Evidence, []model.Source, bool) {
 			sensitive = []sqlscan.Interval{{Start: 0, End: len(input.Query)}}
 		}
 	}
-	return build(input.Query, len(input.Query), parts, input.Sources, sensitive)
+	result, sources, ok := build(input.Query, len(input.Query), parts, input.Sources, sensitive)
+	if ok {
+		for i := range result.ValueParts {
+			result.ValueParts[i].Value = strings.Clone(result.ValueParts[i].Value)
+		}
+	}
+	return result, sources, ok
 }
 
 func BuildCommand(input Command) (*model.Evidence, []model.Source, bool) {
@@ -103,7 +109,7 @@ func BuildCommand(input Command) (*model.Evidence, []model.Source, bool) {
 		redacted := cmdredact.Sensitive(words, config.RedactionValuePattern)
 		pos := 0
 		for i, word := range words {
-			if redacted[i] {
+			if redacted[i] || input.Words[i].Redact {
 				intervals = append(intervals, sqlscan.Interval{Start: pos, End: pos + len(word)})
 			}
 			pos += len(word) + 1
@@ -288,12 +294,16 @@ func build(text string, textLen int, parts []Part, sources []Source, sensitive [
 						name, _ = truncation.String(mask(min(len(name), sourceMaskLimit)), config.TruncationMaxValue)
 					}
 					source := model.NewSourceRedactedString(s.Origin, name, mask(min(len(s.Value), sourceMaskLimit)))
-					if len(s.Value) > sourceMaskLimit {
+					if len(s.Value) > sourceMaskLimit || s.Truncated != 0 {
 						source.Truncated = model.TruncatedSideRight
 					}
 					outputSources = append(outputSources, source)
 				} else {
-					outputSources = append(outputSources, model.NewSourceString(s.Origin, s.Name, s.Value))
+					source := model.NewSourceString(s.Origin, s.Name, s.Value)
+					if s.Truncated != 0 {
+						source.Truncated = s.Truncated
+					}
+					outputSources = append(outputSources, source)
 				}
 			}
 			if p.redacted {

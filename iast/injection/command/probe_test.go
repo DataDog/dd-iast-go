@@ -1,0 +1,29 @@
+// Unless explicitly stated otherwise all files in this repository are licensed
+// under the Apache License Version 2.0.
+// This product includes software developed at Datadog (https://www.datadoghq.com/).
+// Copyright 2026-present Datadog, Inc.
+
+package command
+
+import (
+	"os"
+	"os/exec"
+	"testing"
+)
+
+func TestProbeMissingHooks(t *testing.T) {
+	if os.Getenv("IAST_MISSING_PROBE_CHILD") == "" {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestProbeMissingHooks$") //nolint:gosec // The test runs its own binary.
+		cmd.Env = append(os.Environ(), "IAST_MISSING_PROBE_CHILD=1", "DD_IAST_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=false")
+		if dir := os.Getenv("DD_IAST_TEST_GOCOVERDIR"); dir != "" {
+			cmd.Args = append(cmd.Args, "-test.gocoverdir="+dir)
+		}
+		if output, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("child: %v: %s", err, output)
+		}
+		return
+	}
+	if got, want := probeSinks(), "sink probe: Cmd.Start"; got != want {
+		t.Fatalf("probeSinks = %q, want %q", got, want)
+	}
+}

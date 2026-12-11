@@ -10,6 +10,9 @@ import "unsafe"
 // MaxRanges is the largest number of ranges returned by Ranges.
 const MaxRanges = 65
 
+// SQLInjectionMark identifies a range that a SQL sanitizer made safe.
+const SQLInjectionMark uint8 = 1
+
 // Origin identifies the source of a range.
 type Origin uint64
 

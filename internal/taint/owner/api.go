@@ -7,9 +7,13 @@ package owner
 
 import (
 	"context"
+	"sync/atomic"
 	"unsafe"
 
+	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
+
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
+	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
@@ -21,6 +25,33 @@ func fromContext(ctx context.Context) heapranges.Owner {
 		}
 	}
 	return heapranges.GoroutineOwner()
+}
+
+// WithSpan calls fn while the current request owner is pinned. When a request
+// owner exists but cannot be used, WithSpan does not call fn, and returns the
+// counter of dropped taint for the reason. The caller adds to it only when the
+// call had taint: a clean call drops nothing.
+func WithSpan(ctx context.Context, fn func(*tracer.Span)) *atomic.Uint64 {
+	if !heapranges.Enabled() || fn == nil {
+		return nil
+	}
+	t := globalTable.Load()
+	if t == nil {
+		return nil
+	}
+	return t.withSpan(fromContext(ctx), fn)
+}
+
+func (t *table) withSpan(requestOwner heapranges.Owner, fn func(*tracer.Span)) *atomic.Uint64 {
+	s, dropped := t.tryPin(requestOwner)
+	if s == nil {
+		return dropped
+	}
+	defer t.unpin(requestOwner)
+	if span := s.serverSpan.Load(); span != nil {
+		fn(span)
+	}
+	return nil
 }
 
 // AddSource labels memory for the current request.
@@ -51,6 +82,18 @@ func Attribute(ctx context.Context, p unsafe.Pointer, n uintptr, buf []Segment) 
 		return buf[:0]
 	}
 	return t.attribute(fromContext(ctx), p, n, buf)
+}
+
+// AttributeCached reuses copied sources within one finding.
+func AttributeCached(ctx context.Context, p unsafe.Pointer, n uintptr, buf []Segment, cache map[heapranges.Origin]model.Source) []Segment {
+	if !heapranges.Enabled() || p == nil || n == 0 {
+		return buf[:0]
+	}
+	t := globalTable.Load()
+	if t == nil {
+		return buf[:0]
+	}
+	return t.attributeCached(fromContext(ctx), p, n, buf, cache)
 }
 
 // IsTainted reports whether the current request owns a labeled range.
