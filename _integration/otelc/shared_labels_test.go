@@ -11,12 +11,14 @@ import (
 	"io"
 	"net/http"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 	"unsafe"
 
+	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/testcontrol"
@@ -46,6 +48,37 @@ func longValue(tag string) string { return sizedValue(tag, 48) }
 // the result of the cases that run after it.
 func sizedValue(tag string, n int) string {
 	return (tag + "-" + strings.Repeat("0123456789", n/10+1))[:n]
+}
+
+// noFreeRecord takes all the records of the runtime, and keeps this state until restore runs. A garbage
+// collection frees the records of dead objects, so there is none in this state.
+func (s *sharedLabels) noFreeRecord() (restore func()) {
+	gcPercent := debug.SetGCPercent(-1)
+	first := testcontrol.ExhaustRecords()
+	// A refill that was in progress when the worker stopped can add records: it ends in less than one period
+	// of the worker, which is 10 ms.
+	time.Sleep(25 * time.Millisecond)
+	second := testcontrol.ExhaustRecords()
+	noFreeTaintMemory.Store(true)
+	return func() {
+		noFreeTaintMemory.Store(false)
+		second()
+		first()
+		debug.SetGCPercent(gcPercent)
+	}
+}
+
+// recordDrops returns the number of labels that the runtime did not write for lack of a record.
+func recordDrops() uint64 {
+	return telemetry.TaintDropped[telemetry.TaintSetRefused].Load() + heapranges.DroppedWrites()
+}
+
+// requireRecordDrop fails the test unless the runtime lacked a record for a label since before. A case that
+// expects no finding because of this state is then sure that the state was there.
+func (s *sharedLabels) requireRecordDrop(name string, before uint64) {
+	if recordDrops() == before {
+		s.failed.add("%s: the runtime had a free record for each label", name)
+	}
 }
 
 func (s *sharedLabels) name(scenario string) string {
@@ -332,11 +365,13 @@ func (s *sharedLabels) noRecordForClear() {
 		owners[0] = heapranges.GoroutineOwner()
 		s.readFull(r, pooled)
 	})
-	restore := testcontrol.ExhaustRecords()
+	restore := s.noFreeRecord()
 	b := s.director.hold(s.t, s.tr, s.name("no-record/b"), post(second))
 	b.run(func(r *http.Request) {
 		owners[1] = heapranges.GoroutineOwner()
+		drops := recordDrops()
 		s.readFull(r, pooled[:len(second)])
+		s.requireRecordDrop(r.Header.Get("X-Case"), drops)
 		if ownedRange(unsafe.Pointer(unsafe.SliceData(pooled)), len(pooled), owners[:]...) { //nolint:gosec // The buffer stays live through the call.
 			s.failed.add("%s: the buffer has a label that a request trusts", r.Header.Get("X-Case"))
 		}
@@ -358,11 +393,16 @@ func (s *sharedLabels) sharedHeader(scenario string, size, requests int, beforeS
 	var data [3]*byte
 	restore := func() {}
 	for i := range requests {
-		if i == 1 && beforeSecond != nil {
+		exhausted := i == 1 && beforeSecond != nil
+		if exhausted {
 			restore = beforeSecond()
 		}
 		name := s.name("shared-header/" + scenario + "/" + string(rune('a'+i)))
+		drops := recordDrops()
 		request := s.director.hold(s.t, s.tr, name, request{target: "/", headers: map[string]string{"X-Shared": value}})
+		if exhausted {
+			s.requireRecordDrop(name, drops)
+		}
 		request.run(func(r *http.Request) { data[i] = unsafe.StringData(r.Header.Get("X-Shared")) }) //nolint:gosec // The pointer is only an identity.
 		held = append(held, request)
 		if data[i] == nil || data[i] != data[0] {
@@ -403,7 +443,7 @@ func (s *sharedLabels) sharedHeaderOnOneConnection() {
 		var beforeSecond func() func()
 		size := 48
 		if scenario.exhaust {
-			beforeSecond, size = testcontrol.ExhaustRecords, 112
+			beforeSecond, size = s.noFreeRecord, 112
 		}
 		held := s.sharedHeader(scenario.name, size, scenario.requests, beforeSecond)
 		for _, index := range scenario.order {
@@ -444,8 +484,12 @@ var sharedCache string
 func (s *sharedLabels) cachedCopy() {
 	first, second := sizedValue("cached-parameter-of-a", 144), longValue("parameter-of-b")
 	a := s.director.hold(s.t, s.tr, s.name("cache/a"), request{target: "/?id=" + first})
-	restore := testcontrol.ExhaustRecords()
-	a.run(func(r *http.Request) { sharedCache = reportToString(reportToBytes(r.URL.Query().Get("id"))) })
+	restore := s.noFreeRecord()
+	a.run(func(r *http.Request) {
+		drops := recordDrops()
+		sharedCache = reportToString(reportToBytes(r.URL.Query().Get("id")))
+		s.requireRecordDrop(r.Header.Get("X-Case"), drops)
+	})
 	restore()
 	name := s.name("cache/b")
 	s.director.serve(s.t, s.tr, name, request{target: "/?id=" + second}, func(r *http.Request) {
