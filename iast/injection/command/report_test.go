@@ -72,8 +72,21 @@ func TestReports(t *testing.T) {
 	command.ReportCommand(ctx, "/bin/echo", []string{"/bin/echo", value})
 	command.ReportCommand(ctx, value, []string{value})
 	command.ReportCommand(ctx, value, []string{"different"})
-	if got := telemetry.ExecutedSink.CommandInjection.Load() - before; got != 6 {
-		t.Fatalf("command sink executions = %d, want 6", got)
+	const echo = "/bin/echo"
+	atLimit := make([]string, 65536)
+	atLimit[0], atLimit[len(atLimit)-1] = echo, value
+	command.ReportCommand(ctx, echo, atLimit)
+	belowLimit := atLimit[1:]
+	belowLimit[0] = echo
+	command.ReportCommand(ctx, echo, belowLimit)
+	// The first argument is equal to the path, but it is not the same memory.
+	other := strings.Clone(value)
+	if !taint.TaintString(ctx, other, taint.OriginHTTPRequestParameter, "other") {
+		t.Fatal("could not label the first argument")
+	}
+	command.ReportCommand(ctx, value, []string{other})
+	if got := telemetry.ExecutedSink.CommandInjection.Load() - before; got != 9 {
+		t.Fatalf("command sink executions = %d, want 9", got)
 	}
 	otherSpan := tracer.StartSpan("other")
 	defer otherSpan.Finish()
@@ -96,8 +109,16 @@ func TestReports(t *testing.T) {
 	ann.RLock()
 	findings := append([]model.Vulnerability(nil), ann.Vulnerabilities...)
 	ann.RUnlock()
-	if len(findings) != 3 {
-		t.Fatalf("findings = %+v, want 3", findings)
+	// The call with 65536 arguments gives no finding.
+	if len(findings) != 5 {
+		t.Fatalf("findings = %+v, want 5", findings)
+	}
+	same, distinct := findings[1].Evidence, findings[4].Evidence
+	if len(same.ValueParts) != 1 || same.ValueParts[0].SourceIndex == nil {
+		t.Fatalf("evidence of a first argument that is the path: %+v", same)
+	}
+	if len(distinct.ValueParts) != 3 || distinct.ValueParts[0].SourceIndex == nil || distinct.ValueParts[2].SourceIndex == nil || *distinct.ValueParts[0].SourceIndex == *distinct.ValueParts[2].SourceIndex {
+		t.Fatalf("evidence of a first argument in other memory: %+v", distinct)
 	}
 	for _, finding := range findings {
 		if finding.Type != constants.VulnerabilityTypeCommandInjection {
