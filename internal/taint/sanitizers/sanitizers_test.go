@@ -23,8 +23,9 @@ type markCall struct {
 // marks that the hooks ask for.
 func stubRuntime(t *testing.T, tainted bool) *[]markCall {
 	t.Helper()
-	oldAny, oldMark := anyTaint, addMark
-	t.Cleanup(func() { anyTaint, addMark = oldAny, oldMark })
+	oldAny, oldMark, oldCopy := anyTaint, addMark, copyRanges
+	t.Cleanup(func() { anyTaint, addMark, copyRanges = oldAny, oldMark, oldCopy })
+	copyRanges = func(unsafe.Pointer, unsafe.Pointer, uintptr, heapranges.Kind, heapranges.Owner) bool { return true }
 	var calls []markCall
 	anyTaint = func(unsafe.Pointer, uintptr) bool { return tainted }
 	addMark = func(p unsafe.Pointer, n uintptr, marks uint8) bool {
@@ -80,7 +81,11 @@ func TestOutputGetsTheMark(t *testing.T) {
 		{"string", func() { SQLString(in, out) }, want(stringData(out), len(out))},
 		{"strings", func() { SQLStrings([]string{"clean", in}, out) }, want(stringData(out), len(out))},
 		{"strings-with-no-input", func() { SQLStrings(nil, out) }, want(stringData(out), len(out))},
-		{"escaped", func() { SQLEscaped(in, out, nil) }, want(stringData(out), len(out))},
+		{"escaped", func() {
+			if replaced, ok := SQLEscaped(in, out, nil); ok || replaced != "" {
+				t.Errorf("SQLEscaped replaced a new output with %q", replaced)
+			}
+		}, want(stringData(out), len(out))},
 		{"buffer", func() { SQLBuffer(in, appended) }, want(unsafe.Pointer(&appended[0]), len(appended))}, //nolint:gosec // The test keeps the slice live.
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -105,8 +110,11 @@ func TestNoMark(t *testing.T) {
 		{"output-is-the-input", true, func() { SQLString(in, in) }},
 		{"output-is-a-part-of-the-input", true, func() { SQLString(in, in[3:9]) }},
 		{"input-is-a-part-of-the-output", true, func() { SQLString(in[3:9], in) }},
-		{"escaped-output-is-the-input", true, func() { SQLEscaped(in, in, nil) }},
-		{"escaped-with-an-error", true, func() { SQLEscaped(in, out, errors.New("failed")) }},
+		{"escaped-with-an-error", true, func() {
+			if replaced, ok := SQLEscaped(in, out, errors.New("failed")); ok || replaced != "" {
+				t.Errorf("SQLEscaped replaced the output of a failed call with %q", replaced)
+			}
+		}},
 		{"output-is-one-of-the-inputs", true, func() { SQLStrings([]string{"clean", in}, in) }},
 		{"appended-bytes-are-the-input", true, func() { SQLBuffer(alias, bytes[2:]) }},
 		{"empty-output", true, func() { SQLString(in, "") }},
@@ -114,6 +122,12 @@ func TestNoMark(t *testing.T) {
 		{"output-with-no-taint", false, func() { SQLString(in, out) }},
 		{"strings-output-with-no-taint", false, func() { SQLStrings([]string{in}, out) }},
 		{"escaped-output-with-no-taint", false, func() { SQLEscaped(in, out, nil) }},
+		{"escaped-clean-output-is-the-input", false, func() {
+			if replaced, ok := SQLEscaped(in, in, nil); ok || replaced != "" {
+				t.Errorf("SQLEscaped replaced a clean output with %q", replaced)
+			}
+		}},
+		{"escaped-empty-output", true, func() { SQLEscaped("", "", nil) }},
 		{"appended-bytes-with-no-taint", false, func() { SQLBuffer(in, []byte(out)) }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -136,5 +150,55 @@ func TestEnterWhenOff(t *testing.T) {
 	}
 	if ready.Load() {
 		t.Fatal("the hooks stay on with taint tracking off")
+	}
+}
+
+// TestEscapedInputGetsAMarkedCopy checks the case of a sanitizer that returns its input: the hook gets a copy
+// with the ranges of the input and the mark, and the input gets no mark.
+func TestEscapedInputGetsAMarkedCopy(t *testing.T) {
+	in := string([]byte("input-of-the-sanitizer"))
+	type copyCall struct {
+		dst, src unsafe.Pointer
+		n        uintptr
+		kind     heapranges.Kind
+	}
+	for _, c := range []struct {
+		name                 string
+		copyFails, markFails bool
+	}{{"copy", false, false}, {"copy-of-ranges-fails", true, false}, {"mark-fails", false, true}} {
+		t.Run(c.name, func(t *testing.T) {
+			calls := stubRuntime(t, true)
+			var copies []copyCall
+			copyRanges = func(dst, src unsafe.Pointer, n uintptr, kind heapranges.Kind, _ heapranges.Owner) bool {
+				copies = append(copies, copyCall{dst, src, n, kind})
+				return !c.copyFails
+			}
+			if c.markFails {
+				record := addMark
+				addMark = func(p unsafe.Pointer, n uintptr, marks uint8) bool {
+					record(p, n, marks)
+					return false
+				}
+			}
+			replaced, ok := SQLEscaped(in, in, nil)
+			if len(copies) != 1 || copies[0].src != stringData(in) || copies[0].n != uintptr(len(in)) || copies[0].kind != heapranges.Immutable ||
+				copies[0].dst == stringData(in) {
+				t.Fatalf("range copies %+v", copies)
+			}
+			for _, call := range *calls {
+				if call.p == stringData(in) || call.p != copies[0].dst || call.n != uintptr(len(in)) || call.marks != heapranges.SQLInjectionMark {
+					t.Fatalf("mark %+v, want the copy at %p", call, copies[0].dst)
+				}
+			}
+			if c.copyFails || c.markFails {
+				if ok || replaced != "" || (c.copyFails && len(*calls) != 0) {
+					t.Fatalf("after a failure: %q, %v, marks %+v", replaced, ok, *calls)
+				}
+				return
+			}
+			if !ok || replaced != in || stringData(replaced) != copies[0].dst || len(*calls) != 1 {
+				t.Fatalf("copy %q, %v, marks %+v", replaced, ok, *calls)
+			}
+		})
 	}
 }

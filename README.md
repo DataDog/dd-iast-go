@@ -42,6 +42,11 @@ Package | Function
 `github.com/jackc/pgx/v5` | `Identifier.Sanitize`
 `github.com/jackc/pgx/v5/pgconn` | `(*PgConn).EscapeString`
 
+`EscapeString` returns its argument itself when the argument contains no quote.
+For a tainted argument, it then returns a copy of the argument that has the
+mark (1 allocation), because a mark on the argument would mark the raw value
+too.
+
 These functions are tested with `lib/pq` `v1.12.3` and `pgx` `v5.13.0`. Known
 limits:
 
@@ -52,9 +57,6 @@ limits:
 - The SQL context is not checked. An identifier sanitizer that is used for a
   string literal, or the result of `EscapeString` that is used outside quotes,
   is treated as safe: a vulnerability can be missed.
-- `EscapeString` returns its argument itself when the argument contains no
-  quote. This result gets no mark, because the raw value would get the mark
-  too: the query can report a finding that is not a vulnerability.
 - When the mark cannot be written (for example when the taint memory is full),
   the sanitized value loses its taint: a vulnerability on that value can be
   missed.

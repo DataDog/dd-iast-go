@@ -63,6 +63,6 @@ aspects:
 
             //go:linkname __dd_iast_sql_escaped github.com/DataDog/dd-iast-go/internal/taint/sanitizers.SQLEscaped
             //go:noescape
-            func __dd_iast_sql_escaped(string, string, error)
+            func __dd_iast_sql_escaped(string, string, error) (string, bool)
       - prepend-statements:
-          template: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(124) { __dd_iast_value, __dd_iast_err := {{ .Function.Receiver }}.EscapeString({{ .Function.Argument 0 }}); __dd_iast_sql_escaped({{ .Function.Argument 0 }}, __dd_iast_value, __dd_iast_err); return __dd_iast_value, __dd_iast_err }
+          template: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(124) { __dd_iast_value, __dd_iast_err := {{ .Function.Receiver }}.EscapeString({{ .Function.Argument 0 }}); if __dd_iast_copy, __dd_iast_ok := __dd_iast_sql_escaped({{ .Function.Argument 0 }}, __dd_iast_value, __dd_iast_err); __dd_iast_ok { __dd_iast_value = __dd_iast_copy }; return __dd_iast_value, __dd_iast_err }

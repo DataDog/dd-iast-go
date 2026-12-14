@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
 	"github.com/DataDog/dd-iast-go/internal/model"
@@ -91,11 +92,6 @@ var sqlSanitizers = []sqlSanitizer{
 		escaped, err := f.conn.EscapeString(v)
 		return "'" + escaped + "'", err
 	}, quotedRaw("'")},
-}
-
-// escapeReturnsInput reports whether EscapeString returns its input itself for v: it does when v has no quote.
-func escapeReturnsInput(s sqlSanitizer, v string) bool {
-	return s.name == "escape-string" && !strings.Contains(v, "'")
 }
 
 // sanitizerCopies are the ways in which a test copies a sanitized text into a query.
@@ -289,9 +285,6 @@ func correctUseCases() []sanitizerCase {
 	var cases []sanitizerCase
 	for _, s := range sqlSanitizers {
 		for _, value := range sanitizerValues() {
-			if escapeReturnsInput(s, value.value) {
-				continue
-			}
 			for _, copied := range sanitizerCopies {
 				cases = append(cases, sanitizerCase{
 					name: s.name + "/" + value.name + "/" + copied.name, v: value.value, marked: true, check: expectNoFinding,
@@ -347,12 +340,8 @@ func equalTextCases() []sanitizerCase {
 func rawAndSanitizedCases() []sanitizerCase {
 	var cases []sanitizerCase
 	for _, s := range sqlSanitizers {
-		value := sanitizerPlain
-		if escapeReturnsInput(s, value) {
-			value = sanitizerSpecial
-		}
 		cases = append(cases, sanitizerCase{
-			name: s.name, v: value, check: expectRawAndSanitized(value),
+			name: s.name, v: sanitizerPlain, check: expectRawAndSanitized(sanitizerPlain),
 			query: func(f *sanitizerFixture, v, _ string) (string, error) {
 				text, err := s.safe(f, v)
 				return sanitizerPrefix + v + " AND d = " + text + sanitizerSuffix, err
@@ -388,14 +377,37 @@ func transformedCases() []sanitizerCase {
 	}}
 }
 
-// unchangedInputCases use EscapeString correctly for a value with no quote. EscapeString then returns its
-// input itself, which gets no mark, because the raw value would have the mark too: the query reports.
+// sameMemory reports whether 2 strings have the same bytes in memory.
+func sameMemory(a, b string) bool {
+	return len(a) == len(b) && unsafe.StringData(a) == unsafe.StringData(b) //nolint:gosec // The addresses are compared and not used.
+}
+
+// unchangedInputCases use EscapeString for a value with no quote. EscapeString then returns its input itself.
+// A mark on it would mark the raw value, so the hook returns a marked copy of a tainted input. A clean input
+// comes back as it is.
 func unchangedInputCases() []sanitizerCase {
+	const clean = "a-constant-value-that-is-longer-than-32-bytes"
 	return []sanitizerCase{{
-		name: "escape-string", v: sanitizerPlain, check: expectFinding("v", sanitizerPlain),
+		name: "escape-string", v: sanitizerPlain, marked: true, check: expectNoFinding,
 		query: func(f *sanitizerFixture, v, _ string) (string, error) {
 			escaped, err := f.conn.EscapeString(v)
-			return sanitizerPrefix + "'" + escaped + "'" + sanitizerSuffix, err
+			if err != nil {
+				return "", err
+			}
+			// The test also builds the query from clean constants, for the expected text. In the handler, the
+			// value is tainted: the check of the marks of the query fails if it is not.
+			if tainted := len(rangesOfString(v)) != 0; escaped != v || sameMemory(escaped, v) == tainted {
+				return "", fmt.Errorf("the result %q for the input %q (tainted: %v) is the wrong memory", escaped, v, tainted)
+			}
+			for _, r := range rangesOfString(v) {
+				if r.Marks != 0 {
+					return "", fmt.Errorf("the input has the marks %d", r.Marks)
+				}
+			}
+			if constant, err := f.conn.EscapeString(clean); err != nil || !sameMemory(constant, clean) {
+				return "", fmt.Errorf("the result for a clean value is not the value itself (error: %w)", err)
+			}
+			return sanitizerPrefix + "'" + escaped + "'" + sanitizerSuffix, nil
 		},
 	}}
 }
@@ -442,6 +454,9 @@ func TestSQLSanitizersWhenOff(t *testing.T) {
 	}
 	fixture := newSanitizerFixture(t)
 	const special, plain = sanitizerSpecial, sanitizerPlain
+	if escaped, err := fixture.conn.EscapeString(plain); err != nil || !sameMemory(escaped, plain) {
+		t.Errorf("EscapeString of a value with no quote does not return the value itself: %v", err)
+	}
 	for _, c := range []struct {
 		name, value, text string
 		allocations       float64

@@ -20,4 +20,4 @@ func __dd_iast_enter_sanitizer(uint8) bool
 
 //go:linkname __dd_iast_sql_escaped github.com/DataDog/dd-iast-go/internal/taint/sanitizers.SQLEscaped
 //go:noescape
-func __dd_iast_sql_escaped(string, string, error)
+func __dd_iast_sql_escaped(string, string, error) (string, bool)
