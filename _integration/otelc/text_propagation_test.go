@@ -6,6 +6,7 @@
 package otelc_test
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"fmt"
@@ -78,6 +79,64 @@ func TestStandardLibraryTextPropagationInReport(t *testing.T) {
 		{"fmt-tainted-format", func(v, _ string) string { return fmt.Sprintf(v+" %d %s", 7, "clean") }, v + " 7 clean", []taintedPart{fromQuery(v)}},
 		{"fmt-error", func(v, w string) string { return fmt.Errorf("%s: %w", v, fmt.Errorf("cause %s", w)).Error() },
 			v + ": cause " + w, []taintedPart{fromQuery(v), fromHeader(w)}},
+		{"strings-builder", func(v, w string) string {
+			var b strings.Builder
+			b.WriteString(v)
+			b.WriteByte('-')
+			b.Write([]byte(w))
+			b.WriteString("-end")
+			return b.String()
+		}, v + "-" + w + "-end", []taintedPart{fromQuery(v), fromHeader(w)}},
+		{"bytes-buffer-clean-overwrite", func(v, w string) string {
+			var b bytes.Buffer
+			b.WriteString(v)
+			b.Write([]byte(v))
+			// The clean bytes take the place of the tainted bytes that the buffer drops.
+			b.Truncate(8)
+			b.WriteString("-a-clean-text-of-24-bytes")
+			for range 8 {
+				b.WriteByte('.')
+			}
+			b.WriteString(w)
+			return b.String()
+		}, v[:8] + "-a-clean-text-of-24-bytes........" + w, []taintedPart{fromQuery(v[:8]), fromHeader(w)}},
+		{"bytes-buffer-reset", func(v, w string) string {
+			var b bytes.Buffer
+			b.WriteString(v)
+			b.Reset()
+			for range v {
+				b.WriteByte('.')
+			}
+			b.WriteString(w)
+			return b.String()
+		}, strings.Repeat(".", len(v)) + w, []taintedPart{fromHeader(w)}},
+		{"strings-join-tainted-separator", func(v, w string) string { return strings.Join([]string{"first", w, "last"}, v[:4]) },
+			"first" + v[:4] + w + v[:4] + "last", []taintedPart{fromQuery(v[:4]), fromHeader(w), fromQuery(v[:4])}},
+		{"bytes-join-tainted-separator", func(v, w string) string {
+			return string(bytes.Join([][]byte{[]byte("first"), []byte(w), []byte("last")}, []byte(v[:4])))
+		}, "first" + v[:4] + w + v[:4] + "last", []taintedPart{fromQuery(v[:4]), fromHeader(w), fromQuery(v[:4])}},
+		{"strings-upper-ascii", func(v, _ string) string { return strings.ToUpper("id=" + v) }, "ID=" + strings.ToUpper(v), []taintedPart{fromQuery(strings.ToUpper(v))}},
+		{"strings-lower-ascii", func(v, _ string) string { return strings.ToLower(v + ";END") }, strings.ToLower(v) + ";end", []taintedPart{fromQuery(strings.ToLower(v))}},
+		{"strings-upper-unicode", func(_, w string) string { return strings.ToUpper("é=" + w) }, "É=" + strings.ToUpper(w), []taintedPart{fromHeader(strings.ToUpper(w))}},
+		{"bytes-upper-ascii", func(v, _ string) string { return string(bytes.ToUpper([]byte("id=" + v))) }, "ID=" + strings.ToUpper(v), []taintedPart{fromQuery(strings.ToUpper(v))}},
+		{"bytes-lower-unicode", func(v, w string) string { return string(bytes.ToLower([]byte(v[:8] + "É" + strings.ToUpper(w)))) },
+			strings.ToLower(v[:8]) + "é" + strings.ToLower(strings.ToUpper(w)), []taintedPart{fromQuery(v[:8]), fromHeader(strings.ToLower(strings.ToUpper(w)))}},
+		// The mapping function changes nothing: the result is the value itself.
+		{"strings-map-identity", func(v, _ string) string { return strings.Map(func(r rune) rune { return r }, v) }, v, []taintedPart{fromQuery(v)}},
+		// Go copies the 25 bytes before the first change. The mapping function made the later bytes: they name no
+		// source, and the report does not show them.
+		{"strings-map-copied-prefix", func(v, _ string) string {
+			return strings.Map(func(r rune) rune {
+				if r == 'z' {
+					return '!'
+				}
+				return r
+			}, v)
+		}, v[:25], []taintedPart{fromQuery(v[:25])}},
+		// The result of a replacer names no source, and the report does not show it: the finding comes from the
+		// other value.
+		{"strings-replacer", func(v, w string) string { return strings.NewReplacer("a", "<a>", "z", "<z>").Replace(v) + "|" + w },
+			"|" + w, []taintedPart{fromHeader(w)}},
 	}
 	db := sourcesDB(t)
 	mux := http.NewServeMux()

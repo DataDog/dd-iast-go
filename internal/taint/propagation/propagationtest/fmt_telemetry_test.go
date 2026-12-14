@@ -36,7 +36,8 @@ func formatRounds(rounds int, value string) uint64 {
 // TestFmtTelemetry checks the 2 propagation counts of the telemetry: the number of hooked functions of the
 // build, and the number of fmt calls in the requests that are analyzed.
 func TestFmtTelemetry(t *testing.T) {
-	const hookedFunctions = 6
+	// The build hooks 6 functions of fmt, 8 of strings and 12 of bytes.
+	const hookedFunctions = 6 + 8 + 12
 	if !runChild(t) {
 		// Taint tracking is off in this process: the build still has its hooks, and no call is counted.
 		mock := mocktracer.Start()
