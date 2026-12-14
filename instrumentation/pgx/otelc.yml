@@ -34,4 +34,4 @@ pgconn_escape_string:
     recv: "*PgConn"
   do:
     - inject_code:
-        raw: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(124) { __dd_iast_value, __dd_iast_err := {{ .Receiver }}.EscapeString({{ .FuncArgument 0 }}); __dd_iast_sql_escaped({{ .FuncArgument 0 }}, __dd_iast_value, __dd_iast_err); return __dd_iast_value, __dd_iast_err }
+        raw: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(124) { __dd_iast_value, __dd_iast_err := {{ .Receiver }}.EscapeString({{ .FuncArgument 0 }}); if __dd_iast_copy, __dd_iast_ok := __dd_iast_sql_escaped({{ .FuncArgument 0 }}, __dd_iast_value, __dd_iast_err); __dd_iast_ok { __dd_iast_value = __dd_iast_copy }; return __dd_iast_value, __dd_iast_err }

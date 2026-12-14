@@ -15,8 +15,9 @@ import (
 
 // The tests replace these functions.
 var (
-	anyTaint = heapranges.Any
-	addMark  = heapranges.Mark
+	anyTaint   = heapranges.Any
+	addMark    = heapranges.Mark
+	copyRanges = heapranges.Copy
 )
 
 //go:linkname noescape runtime.noescape
@@ -83,10 +84,31 @@ func SQLStrings(in []string, out string) {
 }
 
 // SQLEscaped marks out, the result of a SQL sanitizer for the input in, when the sanitizer returned no error.
-func SQLEscaped(in, out string, err error) {
-	if err == nil {
-		SQLString(in, out)
+//
+// A sanitizer can return its input when it has nothing to change. A mark on that memory would mark the raw
+// value, so SQLEscaped then returns a marked copy of a tainted output, and true: the hook returns this copy in
+// place of the output. The copy is always new memory, never one of the arguments.
+func SQLEscaped(in, out string, err error) (string, bool) {
+	if err != nil || len(out) == 0 {
+		return "", false
 	}
+	p := unsafe.Pointer(unsafe.StringData(out))                                 //nolint:gosec // The string stays live through the call.
+	if !overlaps(p, len(out), unsafe.Pointer(unsafe.StringData(in)), len(in)) { //nolint:gosec // The string stays live through the call.
+		mark(p, len(out))
+		return "", false
+	}
+	n := uintptr(len(out))
+	if !anyTaint(noescape(p), n) {
+		return "", false
+	}
+	// A plain copy of the bytes: the ranges must come from the Copy below only.
+	bytes := make([]byte, len(out))
+	copy(bytes, out)
+	q := unsafe.Pointer(unsafe.SliceData(bytes)) //nolint:gosec // The slice stays live through the call.
+	if !copyRanges(q, noescape(p), n, heapranges.Immutable, heapranges.GoroutineOwner()) || !addMark(q, n, heapranges.SQLInjectionMark) {
+		return "", false
+	}
+	return unsafe.String(unsafe.SliceData(bytes), len(bytes)), true //nolint:gosec // No other reference to the bytes exists.
 }
 
 // SQLBuffer marks appended, the bytes that a SQL sanitizer added to a buffer for the input in.
