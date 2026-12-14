@@ -32,6 +32,16 @@ var (
 	// ProbeFmt runs the self-test of the fmt wrappers again, with no log line. It returns the name of the hook
 	// that does not work, or "".
 	ProbeFmt func() string
+
+	// StrconvReady reports whether the strconv wrappers are on.
+	StrconvReady func() bool
+	// RestartStrconv runs the start checks of the strconv wrappers again. A failure of "minor" gives an
+	// unsupported Go version, and another value that is not empty makes the self-test of that hook fail.
+	RestartStrconv func(failure string)
+	// URLReady reports whether the net/url wrappers are on.
+	URLReady func() bool
+	// RestartURL is RestartStrconv for the net/url wrappers.
+	RestartURL func(failure string)
 )
 
 var (

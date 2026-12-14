@@ -153,9 +153,9 @@ func (m *mapping) finish(complete bool) {
 	}
 }
 
-// quotedWidth returns the number of bytes that strconv.AppendQuote (or AppendQuoteToASCII) writes for the rune
-// r, which takes width bytes in the input.
-func quotedWidth(r rune, width int, ascii bool) int {
+// quotedWidth returns the number of bytes that strconv.AppendQuote (or AppendQuoteToASCII, or
+// AppendQuoteToGraphic) writes for the rune r, which takes width bytes in the input.
+func quotedWidth(r rune, width int, ascii, graphic bool) int {
 	switch {
 	case width == 1 && r == utf8.RuneError:
 		return 4
@@ -163,7 +163,7 @@ func quotedWidth(r rune, width int, ascii bool) int {
 		return 2
 	case ascii && r < utf8.RuneSelf && strconv.IsPrint(r):
 		return 1
-	case !ascii && strconv.IsPrint(r):
+	case !ascii && (strconv.IsPrint(r) || graphic && strconv.IsGraphic(r)):
 		return utf8.RuneLen(r)
 	}
 	switch r {
@@ -188,7 +188,7 @@ type quoteScan struct {
 
 // mapQuoted adds the segments of the double-quoted form of s[:limit runes]: the opening quote, the bytes of
 // each rune, and the closing quote.
-func mapQuoted(m *mapping, s string, limit int, ascii bool) quoteScan {
+func mapQuoted(m *mapping, s string, limit int, ascii, graphic bool) quoteScan {
 	scan := quoteScan{bytes: 1, runes: 1, complete: true}
 	m.constant(1)
 	// The scan reads no byte after the budget: a rune that the budget cuts is not read.
@@ -202,7 +202,7 @@ func mapQuoted(m *mapping, s string, limit int, ascii bool) quoteScan {
 			break
 		}
 		r, width := utf8.DecodeRuneInString(s[offset:])
-		out := quotedWidth(r, width, ascii)
+		out := quotedWidth(r, width, ascii, graphic)
 		m.from(out, offset, width)
 		scan.bytes += out
 		// A rune that the quoted form keeps is 1 rune of output; an escape is ASCII.

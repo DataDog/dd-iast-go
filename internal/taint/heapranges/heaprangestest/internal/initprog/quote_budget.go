@@ -39,9 +39,10 @@ func exerciseQuoteBudget() string {
 	if quoted != strconv.Quote(text) {
 		return "the text is not the text of strconv.Quote"
 	}
-	// The budget ends after the first 4 runes of a unit: the next rune has 2 bytes.
-	if scanned != budget {
-		return fmt.Sprintf("the wrapper read %d bytes of the value again, want %d", scanned, budget)
+	// The budget ends after the first 4 runes of a unit: the next rune has 2 bytes. 2 wrappers read the value: the
+	// wrapper of strconv.AppendQuote, which fmt calls, and the wrapper of fmt.
+	if scanned != 2*budget {
+		return fmt.Sprintf("the wrappers read %d bytes of the value again, want %d", scanned, 2*budget)
 	}
 	mapped := uint32(1 + budget/len(unit)*quotedUnit + 1 + 2 + 2 + 4)
 	covered := uint32(1)
