@@ -33,6 +33,9 @@ var (
 	// that does not work, or "".
 	ProbeFmt func() string
 
+	// FmtHookPoints, StringsHookPoints, BytesHookPoints, StrconvHookPoints and URLHookPoints are the numbers of
+	// functions that the rules hook in each package.
+	FmtHookPoints, StringsHookPoints, BytesHookPoints, StrconvHookPoints, URLHookPoints uint64
 	// StrconvReady reports whether the strconv wrappers are on.
 	StrconvReady func() bool
 	// RestartStrconv runs the start checks of the strconv wrappers again. A failure of "minor" gives an

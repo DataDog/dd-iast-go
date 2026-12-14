@@ -27,9 +27,12 @@ func setURLReady(ready bool) {
 	heapranges.SetURLReady(ready)
 }
 
+// urlHookPoints is the number of functions of net/url that the rules hook.
+const urlHookPoints = 2
+
 // EnterURL reports whether a net/url hook wraps the current call. It returns false in the call that the wrapper
 // itself makes to the original function.
-func EnterURL(token uint8) bool { return EnterFmt(token) }
+func EnterURL(token uint8) bool { return enterCounted(token) }
 
 // URLUnescaped runs after net/url made out from the escaped text s. When out is s itself, it already has its
 // ranges. In a new output, each byte gets the range of the byte, or of the 3 bytes of the escape, that made it.
@@ -120,6 +123,10 @@ func mapEscaped(m *mapping, s, out string) bool {
 }
 
 func init() {
+	if urlWoven {
+		telemetry.InstrumentedPropagation.Add(urlHookPoints)
+	}
+	knobs.URLHookPoints = urlHookPoints
 	knobs.URLReady = urlReady.Load
 	knobs.RestartURL = func(failure string) {
 		setURLReady(false)

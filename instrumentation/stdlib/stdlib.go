@@ -19,8 +19,8 @@
 //	50 to 59    fmt         50 to 54
 //	60 to 69    strings     60 to 67
 //	70 to 79    bytes       70 to 78
-//	80 to 89    strconv     reserved
-//	90 to 99    net/url     reserved
+//	80 to 89    strconv     80 to 84
+//	90 to 99    net/url     90 to 91
 //	100 to 109  bufio       reserved
 //	110 to 119  io readers  reserved
 package stdlib
