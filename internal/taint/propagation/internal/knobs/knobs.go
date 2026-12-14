@@ -33,9 +33,10 @@ var (
 	// that does not work, or "".
 	ProbeFmt func() string
 
-	// FmtHookPoints, StringsHookPoints, BytesHookPoints, StrconvHookPoints and URLHookPoints are the numbers of
-	// functions that the rules hook in each package.
-	FmtHookPoints, StringsHookPoints, BytesHookPoints, StrconvHookPoints, URLHookPoints uint64
+	// FmtHookPoints, StringsHookPoints, BytesHookPoints, StrconvHookPoints, URLHookPoints and ReaderHookPoints
+	// are the numbers of functions that the rules hook in each package. The readers of bufio, of bytes and of
+	// strings have 1 number.
+	FmtHookPoints, StringsHookPoints, BytesHookPoints, StrconvHookPoints, URLHookPoints, ReaderHookPoints uint64
 	// StrconvReady reports whether the strconv wrappers are on.
 	StrconvReady func() bool
 	// RestartStrconv runs the start checks of the strconv wrappers again. A failure of "minor" gives an
@@ -45,6 +46,16 @@ var (
 	URLReady func() bool
 	// RestartURL is RestartStrconv for the net/url wrappers.
 	RestartURL func(failure string)
+	// ReadersReady reports whether the reader wrappers of bufio, of bytes and of strings are on.
+	ReadersReady func() (bufio, bytes, strings bool)
+	// RestartReaders runs the start checks of the reader wrappers again. A failure of "layout" makes the layout
+	// checks fail, "minor" gives an unsupported Go version, and another value that is not empty makes the
+	// self-test of that hook fail.
+	RestartReaders func(failure string)
+	// FailReaderAnalysis makes the range work of the reader wrappers panic at its n-th next call. 0 stops it.
+	FailReaderAnalysis func(n int64)
+	// PendingReaderFailure returns the number of calls that remain before the failure of FailReaderAnalysis.
+	PendingReaderFailure func() int64
 )
 
 var (

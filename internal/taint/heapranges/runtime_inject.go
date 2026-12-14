@@ -775,6 +775,24 @@ func ddiastSetURLReady(ready bool) {
 	}
 }
 
+var ddiastReaderReady ddheapatomic.Uint32
+
+// ddiastReaderIsReady is the guard of the woven hooks of the bufio, bytes and strings readers. The flag is in
+// the runtime for the same reason as the io.ReadAll flag.
+//
+//go:linkname ddiastReaderIsReady
+//go:nosplit
+func ddiastReaderIsReady() bool { return ddiastReaderReady.Load() != 0 }
+
+//go:linkname ddiastSetReaderReady github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetReaderReady
+func ddiastSetReaderReady(ready bool) {
+	if ready {
+		ddiastReaderReady.Store(1)
+	} else {
+		ddiastReaderReady.Store(0)
+	}
+}
+
 //go:linkname ddiastHeapRangesGate github.com/DataDog/dd-iast-go/internal/taint/heapranges.runtimeGate
 func ddiastHeapRangesGate() uint32 {
 	return ddiastHeapGate.Load()

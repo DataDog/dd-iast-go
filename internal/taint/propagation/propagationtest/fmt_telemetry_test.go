@@ -20,7 +20,8 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/propagation/internal/knobs"
 )
 
-var hookedFunctions = knobs.FmtHookPoints + knobs.StringsHookPoints + knobs.BytesHookPoints + knobs.StrconvHookPoints + knobs.URLHookPoints
+var hookedFunctions = knobs.FmtHookPoints + knobs.StringsHookPoints + knobs.BytesHookPoints + knobs.StrconvHookPoints + knobs.URLHookPoints +
+	knobs.ReaderHookPoints
 
 var errFormatted = errors.New("failed")
 
