@@ -30,6 +30,37 @@ Many of the functionality provided by this module relies on taint tracking:
   query execution function), and no corresponding safety _mark_ has been placed,
   a _vulnerability_ is reported.
 
+### SQL Sanitizers
+
+A request value that goes through one of these functions gets the SQL injection
+_mark_, and a query that contains only marked request data reports no SQL
+injection:
+
+Package | Function
+---|---
+`github.com/lib/pq` | `QuoteIdentifier`, `QuoteLiteral`, `BufferQuoteIdentifier`
+`github.com/jackc/pgx/v5` | `Identifier.Sanitize`
+`github.com/jackc/pgx/v5/pgconn` | `(*PgConn).EscapeString`
+
+These functions are tested with `lib/pq` `v1.12.3` and `pgx` `v5.13.0`. Known
+limits:
+
+- The mark follows exact copies only (concatenation, `fmt` with `%s`,
+  `strings.Builder`, `bytes.Buffer`). A function that changes the bytes of a
+  sanitized value (for example `strings.ToUpper`) removes the mark, and the
+  query can report a finding that is not a vulnerability.
+- The SQL context is not checked. An identifier sanitizer that is used for a
+  string literal, or the result of `EscapeString` that is used outside quotes,
+  is treated as safe: a vulnerability can be missed.
+- `EscapeString` returns its argument itself when the argument contains no
+  quote. This result gets no mark, because the raw value would get the mark
+  too: the query can report a finding that is not a vulnerability.
+- When the mark cannot be written (for example when the taint memory is full),
+  the sanitized value loses its taint: a vulnerability on that value can be
+  missed.
+- With otelc, a driver release that changes the signature of one of these
+  functions needs a new release of this module.
+
 ## Cost Control
 
 Taint tracking has non-trivial associated cost; both in terms of memory and
