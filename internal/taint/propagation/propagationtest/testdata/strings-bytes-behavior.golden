@@ -1,0 +1,1768 @@
+strings.ToUpper	["a\"é\n\x00😀z"]	"A\"É\n\x00😀Z"	0
+bytes.ToUpper	["a\"é\n\x00😀z"]	"A\"É\n\x00😀Z"	0
+strings.ToLower	["a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+bytes.ToLower	["a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+strings.Title	["a\"é\n\x00😀z"]	"A\"É\n\x00😀z"	0
+bytes.Title	["a\"é\n\x00😀z"]	"A\"É\n\x00😀z"	0
+strings.Map	["identity" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	7
+bytes.Map	["identity" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	7
+strings.Map	["upper" "a\"é\n\x00😀z"]	"A\"É\n\x00😀Z"	7
+bytes.Map	["upper" "a\"é\n\x00😀z"]	"A\"É\n\x00😀Z"	7
+strings.Map	["drop spaces" "a\"é\n\x00😀z"]	"a\"é\x00😀z"	7
+bytes.Map	["drop spaces" "a\"é\n\x00😀z"]	"a\"é\x00😀z"	7
+strings.Map	["invalid rune" "a\"é\n\x00😀z"]	"�\"é\n\x00😀z"	7
+bytes.Map	["invalid rune" "a\"é\n\x00😀z"]	"�\"é\n\x00😀z"	7
+strings.Map	["longer rune" "a\"é\n\x00😀z"]	"😀😀x😀😀x😀"	7
+bytes.Map	["longer rune" "a\"é\n\x00😀z"]	"😀😀x😀😀x😀"	7
+strings.Map	["panic at the third call" "a\"é\n\x00😀z"]	"panic: the callback panics"	3
+bytes.Map	["panic at the third call" "a\"é\n\x00😀z"]	"panic: the callback panics"	3
+strings.Repeat	["a\"é\n\x00😀z" '�']	"panic: strings: negative Repeat count"	0
+bytes.Repeat	["a\"é\n\x00😀z" '�']	"panic: bytes: negative Repeat count"	0
+strings.Repeat	["a\"é\n\x00😀z" '\x00']	""	0
+bytes.Repeat	["a\"é\n\x00😀z" '\x00']	""	0
+strings.Repeat	["a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z"	0
+bytes.Repeat	["a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z"	0
+strings.Repeat	["a\"é\n\x00😀z" '\x03']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Repeat	["a\"é\n\x00😀z" '\x03']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join	["a\"é\n\x00😀z" ""]	"a\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Join	["a\"é\n\x00😀z" ""]	"a\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join of 1	["a\"é\n\x00😀z" ""]	"a\"é\n\x00😀z"	0
+bytes.Join of 1	["a\"é\n\x00😀z" ""]	"a\"é\n\x00😀z"	0
+strings.Join	["a\"é\n\x00😀z" ","]	"a\"é\n\x00😀z,,a\"é\n\x00😀z"	0
+bytes.Join	["a\"é\n\x00😀z" ","]	"a\"é\n\x00😀z,,a\"é\n\x00😀z"	0
+strings.Join of 1	["a\"é\n\x00😀z" ","]	"a\"é\n\x00😀z"	0
+bytes.Join of 1	["a\"é\n\x00😀z" ","]	"a\"é\n\x00😀z"	0
+strings.Join	["a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Join	["a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join of 1	["a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+bytes.Join of 1	["a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "" "" '�']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "" "" '�']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "" "" '\x02']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "" "" '\x02']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "" ""]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "" ""]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "" "+" '\x01']	"+a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "" "+" '\x01']	"+a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "" "+"]	"+a+\"+é+\n+\x00+😀+z+"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "" "+"]	"+a+\"+é+\n+\x00+😀+z+"	0
+strings.Replace	["a\"é\n\x00😀z" "" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "" "<new>" '�']	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+bytes.Replace	["a\"é\n\x00😀z" "" "<new>" '�']	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+strings.Replace	["a\"é\n\x00😀z" "" "<new>" '\x02']	"<new>a<new>\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "" "<new>" '\x02']	"<new>a<new>\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "" "<new>"]	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "" "<new>"]	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+strings.Replace	["a\"é\n\x00😀z" "-" "" '\x01']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "-" "" '\x01']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "-" ""]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "-" ""]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "-" "+" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "-" "+" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "-" "+" 'd']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "-" "+" 'd']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "-" "+"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "-" "+"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '�']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '�']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '\x02']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '\x02']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "-" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "-" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "-" "<new>" '\x01']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "-" "<new>" '\x01']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "-" "<new>"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "-" "<new>"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "--" "" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "--" "" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "--" "" 'd']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "--" "" 'd']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "--" ""]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "--" ""]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "--" "+" '�']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "--" "+" '�']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "--" "+" '\x02']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "--" "+" '\x02']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "--" "+"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "--" "+"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "--" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "--" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "--" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "--" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "--" "<new>" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "--" "<new>" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "--" "<new>" 'd']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "--" "<new>" 'd']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "--" "<new>"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "--" "<new>"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a" "" '�']	"\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a" "" '�']	"\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a" "" '\x02']	"\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a" "" '\x02']	"\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "a" ""]	"\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "a" ""]	"\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a" "+" '\x01']	"+\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a" "+" '\x01']	"+\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "a" "+"]	"+\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "a" "+"]	"+\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a" "<new>" '�']	"<new>\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a" "<new>" '�']	"<new>\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a" "<new>" '\x02']	"<new>\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a" "<new>" '\x02']	"<new>\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "a" "<new>"]	"<new>\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "a" "<new>"]	"<new>\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "\n\x00" "" '\x01']	"a\"é😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "\n\x00" "" '\x01']	"a\"é😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "\n\x00" ""]	"a\"é😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "\n\x00" ""]	"a\"é😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "\n\x00" "+" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "\n\x00" "+" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "\n\x00" "+" 'd']	"a\"é+😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "\n\x00" "+" 'd']	"a\"é+😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "\n\x00" "+"]	"a\"é+😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "\n\x00" "+"]	"a\"é+😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '�']	"a\"éa\"é\n\x00😀z😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '�']	"a\"éa\"é\n\x00😀z😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a\"éa\"é\n\x00😀z😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a\"éa\"é\n\x00😀z😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z"]	"a\"éa\"é\n\x00😀z😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z"]	"a\"éa\"é\n\x00😀z😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "\n\x00" "<new>" '\x01']	"a\"é<new>😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "\n\x00" "<new>" '\x01']	"a\"é<new>😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "\n\x00" "<new>"]	"a\"é<new>😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "\n\x00" "<new>"]	"a\"é<new>😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "" 'd']	""	0
+bytes.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "" 'd']	""	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "a\"é\n\x00😀z" ""]	""	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "a\"é\n\x00😀z" ""]	""	0
+strings.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '�']	"+"	0
+bytes.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '�']	"+"	0
+strings.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '\x02']	"+"	0
+bytes.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '\x02']	"+"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "+"]	"+"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "+"]	"+"	0
+strings.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" 'd']	"<new>"	0
+bytes.Replace	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" 'd']	"<new>"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>"]	"<new>"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>"]	"<new>"	0
+strings.Replace	["a\"é\n\x00😀z" "none" "" '�']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "none" "" '�']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "none" "" '\x02']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "none" "" '\x02']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "none" ""]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "none" ""]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "none" "+" '\x01']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "none" "+" '\x01']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "none" "+"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "none" "+"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "none" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "none" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "none" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "none" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "none" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "none" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "none" "<new>" '�']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "none" "<new>" '�']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "none" "<new>" '\x02']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "none" "<new>" '\x02']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "none" "<new>"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "none" "<new>"]	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "é" "" '\x01']	"a\"\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "é" "" '\x01']	"a\"\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "é" ""]	"a\"\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "é" ""]	"a\"\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "é" "+" '\x00']	"a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "é" "+" '\x00']	"a\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "é" "+" 'd']	"a\"+\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "é" "+" 'd']	"a\"+\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "é" "+"]	"a\"+\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "é" "+"]	"a\"+\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '�']	"a\"a\"é\n\x00😀z\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '�']	"a\"a\"é\n\x00😀z\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '\x02']	"a\"a\"é\n\x00😀z\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '\x02']	"a\"a\"é\n\x00😀z\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "é" "a\"é\n\x00😀z"]	"a\"a\"é\n\x00😀z\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "é" "a\"é\n\x00😀z"]	"a\"a\"é\n\x00😀z\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z" "é" "<new>" '\x01']	"a\"<new>\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z" "é" "<new>" '\x01']	"a\"<new>\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z" "é" "<new>"]	"a\"<new>\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z" "é" "<new>"]	"a\"<new>\n\x00😀z"	0
+Replacer.Replace	[["a" "b"] "a\"é\n\x00😀z"]	"b\"é\n\x00😀z"	0
+Replacer.WriteString	[["a" "b"] "a\"é\n\x00😀z"]	"11 <nil> 11 b\"é\n\x00😀z b\"é\n\x00😀z"	0
+Replacer.Replace	[["a" "bb" "-" ""] "a\"é\n\x00😀z"]	"bb\"é\n\x00😀z"	0
+Replacer.WriteString	[["a" "bb" "-" ""] "a\"é\n\x00😀z"]	"12 <nil> 12 bb\"é\n\x00😀z bb\"é\n\x00😀z"	0
+Replacer.Replace	[["--" "a\"é\n\x00😀z"] "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+Replacer.WriteString	[["--" "a\"é\n\x00😀z"] "a\"é\n\x00😀z"]	"11 <nil> 11 a\"é\n\x00😀z a\"é\n\x00😀z"	0
+Replacer.Replace	[["a" "1" "é" "2" "\n\x00" "3"] "a\"é\n\x00😀z"]	"1\"23😀z"	0
+Replacer.WriteString	[["a" "1" "é" "2" "\n\x00" "3"] "a\"é\n\x00😀z"]	"9 <nil> 9 1\"23😀z 1\"23😀z"	0
+Replacer.Replace	[["" "+"] "a\"é\n\x00😀z"]	"+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+"	0
+Replacer.WriteString	[["" "+"] "a\"é\n\x00😀z"]	"23 <nil> 23 +a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+ +a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+"	0
+Builder	["a\"é\n\x00😀z"]	"11 <nil> 11 50 a\"é\n\x00😀za\"é\n\x00😀z|éa\"é\n\x00😀za\"é\n\x00😀z|é"	0
+Buffer	["a\"é\n\x00😀z"]	"11 <nil> 11 a\"\xc3 11 51 \xa9\n\x00😀za\"é\n\x00😀z|\xa9\n\x00\xf0\x9fé end"	0
+Buffer.Truncate out of range	["a\"é\n\x00😀z"]	"panic: bytes.Buffer: truncation out of range"	0
+strings.ToUpper	[""]	""	0
+bytes.ToUpper	[""]	""	0
+strings.ToLower	[""]	""	0
+bytes.ToLower	[""]	""	0
+strings.Title	[""]	""	0
+bytes.Title	[""]	""	0
+strings.Map	["identity" ""]	""	0
+bytes.Map	["identity" ""]	""	0
+strings.Map	["upper" ""]	""	0
+bytes.Map	["upper" ""]	""	0
+strings.Map	["drop spaces" ""]	""	0
+bytes.Map	["drop spaces" ""]	""	0
+strings.Map	["invalid rune" ""]	""	0
+bytes.Map	["invalid rune" ""]	""	0
+strings.Map	["longer rune" ""]	""	0
+bytes.Map	["longer rune" ""]	""	0
+strings.Map	["panic at the third call" ""]	""	0
+bytes.Map	["panic at the third call" ""]	""	0
+strings.Repeat	["" '�']	"panic: strings: negative Repeat count"	0
+bytes.Repeat	["" '�']	"panic: bytes: negative Repeat count"	0
+strings.Repeat	["" '\x00']	""	0
+bytes.Repeat	["" '\x00']	""	0
+strings.Repeat	["" '\x01']	""	0
+bytes.Repeat	["" '\x01']	""	0
+strings.Repeat	["" '\x03']	""	0
+bytes.Repeat	["" '\x03']	""	0
+strings.Join	["" ""]	""	0
+bytes.Join	["" ""]	""	0
+strings.Join of 1	["" ""]	""	0
+bytes.Join of 1	["" ""]	""	0
+strings.Join	["" ","]	",,"	0
+bytes.Join	["" ","]	",,"	0
+strings.Join of 1	["" ","]	""	0
+bytes.Join of 1	["" ","]	""	0
+strings.Join	["" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Join	["" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join of 1	["" "a\"é\n\x00😀z"]	""	0
+bytes.Join of 1	["" "a\"é\n\x00😀z"]	""	0
+strings.Replace	["" "" "" '�']	""	0
+bytes.Replace	["" "" "" '�']	""	0
+strings.Replace	["" "" "" '\x02']	""	0
+bytes.Replace	["" "" "" '\x02']	""	0
+strings.ReplaceAll	["" "" ""]	""	0
+bytes.ReplaceAll	["" "" ""]	""	0
+strings.Replace	["" "" "+" '\x01']	"+"	0
+bytes.Replace	["" "" "+" '\x01']	"+"	0
+strings.ReplaceAll	["" "" "+"]	"+"	0
+bytes.ReplaceAll	["" "" "+"]	"+"	0
+strings.Replace	["" "" "a\"é\n\x00😀z" '\x00']	""	0
+bytes.Replace	["" "" "a\"é\n\x00😀z" '\x00']	""	0
+strings.Replace	["" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z"	0
+bytes.Replace	["" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z"	0
+strings.ReplaceAll	["" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z"	0
+strings.Replace	["" "" "<new>" '�']	"<new>"	0
+bytes.Replace	["" "" "<new>" '�']	"<new>"	0
+strings.Replace	["" "" "<new>" '\x02']	"<new>"	0
+bytes.Replace	["" "" "<new>" '\x02']	"<new>"	0
+strings.ReplaceAll	["" "" "<new>"]	"<new>"	0
+bytes.ReplaceAll	["" "" "<new>"]	"<new>"	0
+strings.Replace	["" "-" "" '\x01']	""	0
+bytes.Replace	["" "-" "" '\x01']	""	0
+strings.ReplaceAll	["" "-" ""]	""	0
+bytes.ReplaceAll	["" "-" ""]	""	0
+strings.Replace	["" "-" "+" '\x00']	""	0
+bytes.Replace	["" "-" "+" '\x00']	""	0
+strings.Replace	["" "-" "+" 'd']	""	0
+bytes.Replace	["" "-" "+" 'd']	""	0
+strings.ReplaceAll	["" "-" "+"]	""	0
+bytes.ReplaceAll	["" "-" "+"]	""	0
+strings.Replace	["" "-" "a\"é\n\x00😀z" '�']	""	0
+bytes.Replace	["" "-" "a\"é\n\x00😀z" '�']	""	0
+strings.Replace	["" "-" "a\"é\n\x00😀z" '\x02']	""	0
+bytes.Replace	["" "-" "a\"é\n\x00😀z" '\x02']	""	0
+strings.ReplaceAll	["" "-" "a\"é\n\x00😀z"]	""	0
+bytes.ReplaceAll	["" "-" "a\"é\n\x00😀z"]	""	0
+strings.Replace	["" "-" "<new>" '\x01']	""	0
+bytes.Replace	["" "-" "<new>" '\x01']	""	0
+strings.ReplaceAll	["" "-" "<new>"]	""	0
+bytes.ReplaceAll	["" "-" "<new>"]	""	0
+strings.Replace	["" "--" "" '\x00']	""	0
+bytes.Replace	["" "--" "" '\x00']	""	0
+strings.Replace	["" "--" "" 'd']	""	0
+bytes.Replace	["" "--" "" 'd']	""	0
+strings.ReplaceAll	["" "--" ""]	""	0
+bytes.ReplaceAll	["" "--" ""]	""	0
+strings.Replace	["" "--" "+" '�']	""	0
+bytes.Replace	["" "--" "+" '�']	""	0
+strings.Replace	["" "--" "+" '\x02']	""	0
+bytes.Replace	["" "--" "+" '\x02']	""	0
+strings.ReplaceAll	["" "--" "+"]	""	0
+bytes.ReplaceAll	["" "--" "+"]	""	0
+strings.Replace	["" "--" "a\"é\n\x00😀z" '\x01']	""	0
+bytes.Replace	["" "--" "a\"é\n\x00😀z" '\x01']	""	0
+strings.ReplaceAll	["" "--" "a\"é\n\x00😀z"]	""	0
+bytes.ReplaceAll	["" "--" "a\"é\n\x00😀z"]	""	0
+strings.Replace	["" "--" "<new>" '\x00']	""	0
+bytes.Replace	["" "--" "<new>" '\x00']	""	0
+strings.Replace	["" "--" "<new>" 'd']	""	0
+bytes.Replace	["" "--" "<new>" 'd']	""	0
+strings.ReplaceAll	["" "--" "<new>"]	""	0
+bytes.ReplaceAll	["" "--" "<new>"]	""	0
+strings.Replace	["" "a" "" '�']	""	0
+bytes.Replace	["" "a" "" '�']	""	0
+strings.Replace	["" "a" "" '\x02']	""	0
+bytes.Replace	["" "a" "" '\x02']	""	0
+strings.ReplaceAll	["" "a" ""]	""	0
+bytes.ReplaceAll	["" "a" ""]	""	0
+strings.Replace	["" "a" "+" '\x01']	""	0
+bytes.Replace	["" "a" "+" '\x01']	""	0
+strings.ReplaceAll	["" "a" "+"]	""	0
+bytes.ReplaceAll	["" "a" "+"]	""	0
+strings.Replace	["" "a" "a\"é\n\x00😀z" '\x00']	""	0
+bytes.Replace	["" "a" "a\"é\n\x00😀z" '\x00']	""	0
+strings.Replace	["" "a" "a\"é\n\x00😀z" 'd']	""	0
+bytes.Replace	["" "a" "a\"é\n\x00😀z" 'd']	""	0
+strings.ReplaceAll	["" "a" "a\"é\n\x00😀z"]	""	0
+bytes.ReplaceAll	["" "a" "a\"é\n\x00😀z"]	""	0
+strings.Replace	["" "a" "<new>" '�']	""	0
+bytes.Replace	["" "a" "<new>" '�']	""	0
+strings.Replace	["" "a" "<new>" '\x02']	""	0
+bytes.Replace	["" "a" "<new>" '\x02']	""	0
+strings.ReplaceAll	["" "a" "<new>"]	""	0
+bytes.ReplaceAll	["" "a" "<new>"]	""	0
+strings.Replace	["" "\n\x00" "" '\x01']	""	0
+bytes.Replace	["" "\n\x00" "" '\x01']	""	0
+strings.ReplaceAll	["" "\n\x00" ""]	""	0
+bytes.ReplaceAll	["" "\n\x00" ""]	""	0
+strings.Replace	["" "\n\x00" "+" '\x00']	""	0
+bytes.Replace	["" "\n\x00" "+" '\x00']	""	0
+strings.Replace	["" "\n\x00" "+" 'd']	""	0
+bytes.Replace	["" "\n\x00" "+" 'd']	""	0
+strings.ReplaceAll	["" "\n\x00" "+"]	""	0
+bytes.ReplaceAll	["" "\n\x00" "+"]	""	0
+strings.Replace	["" "\n\x00" "a\"é\n\x00😀z" '�']	""	0
+bytes.Replace	["" "\n\x00" "a\"é\n\x00😀z" '�']	""	0
+strings.Replace	["" "\n\x00" "a\"é\n\x00😀z" '\x02']	""	0
+bytes.Replace	["" "\n\x00" "a\"é\n\x00😀z" '\x02']	""	0
+strings.ReplaceAll	["" "\n\x00" "a\"é\n\x00😀z"]	""	0
+bytes.ReplaceAll	["" "\n\x00" "a\"é\n\x00😀z"]	""	0
+strings.Replace	["" "\n\x00" "<new>" '\x01']	""	0
+bytes.Replace	["" "\n\x00" "<new>" '\x01']	""	0
+strings.ReplaceAll	["" "\n\x00" "<new>"]	""	0
+bytes.ReplaceAll	["" "\n\x00" "<new>"]	""	0
+strings.Replace	["" "a\"é\n\x00😀z" "" '\x00']	""	0
+bytes.Replace	["" "a\"é\n\x00😀z" "" '\x00']	""	0
+strings.Replace	["" "a\"é\n\x00😀z" "" 'd']	""	0
+bytes.Replace	["" "a\"é\n\x00😀z" "" 'd']	""	0
+strings.ReplaceAll	["" "a\"é\n\x00😀z" ""]	""	0
+bytes.ReplaceAll	["" "a\"é\n\x00😀z" ""]	""	0
+strings.Replace	["" "a\"é\n\x00😀z" "+" '�']	""	0
+bytes.Replace	["" "a\"é\n\x00😀z" "+" '�']	""	0
+strings.Replace	["" "a\"é\n\x00😀z" "+" '\x02']	""	0
+bytes.Replace	["" "a\"é\n\x00😀z" "+" '\x02']	""	0
+strings.ReplaceAll	["" "a\"é\n\x00😀z" "+"]	""	0
+bytes.ReplaceAll	["" "a\"é\n\x00😀z" "+"]	""	0
+strings.Replace	["" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	""	0
+bytes.Replace	["" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	""	0
+strings.ReplaceAll	["" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	""	0
+bytes.ReplaceAll	["" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	""	0
+strings.Replace	["" "a\"é\n\x00😀z" "<new>" '\x00']	""	0
+bytes.Replace	["" "a\"é\n\x00😀z" "<new>" '\x00']	""	0
+strings.Replace	["" "a\"é\n\x00😀z" "<new>" 'd']	""	0
+bytes.Replace	["" "a\"é\n\x00😀z" "<new>" 'd']	""	0
+strings.ReplaceAll	["" "a\"é\n\x00😀z" "<new>"]	""	0
+bytes.ReplaceAll	["" "a\"é\n\x00😀z" "<new>"]	""	0
+strings.Replace	["" "none" "" '�']	""	0
+bytes.Replace	["" "none" "" '�']	""	0
+strings.Replace	["" "none" "" '\x02']	""	0
+bytes.Replace	["" "none" "" '\x02']	""	0
+strings.ReplaceAll	["" "none" ""]	""	0
+bytes.ReplaceAll	["" "none" ""]	""	0
+strings.Replace	["" "none" "+" '\x01']	""	0
+bytes.Replace	["" "none" "+" '\x01']	""	0
+strings.ReplaceAll	["" "none" "+"]	""	0
+bytes.ReplaceAll	["" "none" "+"]	""	0
+strings.Replace	["" "none" "a\"é\n\x00😀z" '\x00']	""	0
+bytes.Replace	["" "none" "a\"é\n\x00😀z" '\x00']	""	0
+strings.Replace	["" "none" "a\"é\n\x00😀z" 'd']	""	0
+bytes.Replace	["" "none" "a\"é\n\x00😀z" 'd']	""	0
+strings.ReplaceAll	["" "none" "a\"é\n\x00😀z"]	""	0
+bytes.ReplaceAll	["" "none" "a\"é\n\x00😀z"]	""	0
+strings.Replace	["" "none" "<new>" '�']	""	0
+bytes.Replace	["" "none" "<new>" '�']	""	0
+strings.Replace	["" "none" "<new>" '\x02']	""	0
+bytes.Replace	["" "none" "<new>" '\x02']	""	0
+strings.ReplaceAll	["" "none" "<new>"]	""	0
+bytes.ReplaceAll	["" "none" "<new>"]	""	0
+strings.Replace	["" "é" "" '\x01']	""	0
+bytes.Replace	["" "é" "" '\x01']	""	0
+strings.ReplaceAll	["" "é" ""]	""	0
+bytes.ReplaceAll	["" "é" ""]	""	0
+strings.Replace	["" "é" "+" '\x00']	""	0
+bytes.Replace	["" "é" "+" '\x00']	""	0
+strings.Replace	["" "é" "+" 'd']	""	0
+bytes.Replace	["" "é" "+" 'd']	""	0
+strings.ReplaceAll	["" "é" "+"]	""	0
+bytes.ReplaceAll	["" "é" "+"]	""	0
+strings.Replace	["" "é" "a\"é\n\x00😀z" '�']	""	0
+bytes.Replace	["" "é" "a\"é\n\x00😀z" '�']	""	0
+strings.Replace	["" "é" "a\"é\n\x00😀z" '\x02']	""	0
+bytes.Replace	["" "é" "a\"é\n\x00😀z" '\x02']	""	0
+strings.ReplaceAll	["" "é" "a\"é\n\x00😀z"]	""	0
+bytes.ReplaceAll	["" "é" "a\"é\n\x00😀z"]	""	0
+strings.Replace	["" "é" "<new>" '\x01']	""	0
+bytes.Replace	["" "é" "<new>" '\x01']	""	0
+strings.ReplaceAll	["" "é" "<new>"]	""	0
+bytes.ReplaceAll	["" "é" "<new>"]	""	0
+Replacer.Replace	[["a" "b"] ""]	""	0
+Replacer.WriteString	[["a" "b"] ""]	"0 <nil> 0  "	0
+Replacer.Replace	[["a" "bb" "-" ""] ""]	""	0
+Replacer.WriteString	[["a" "bb" "-" ""] ""]	"0 <nil> 0  "	0
+Replacer.Replace	[["--" "a\"é\n\x00😀z"] ""]	""	0
+Replacer.WriteString	[["--" "a\"é\n\x00😀z"] ""]	"0 <nil> 0  "	0
+Replacer.Replace	[["a" "1" "é" "2" "\n\x00" "3"] ""]	""	0
+Replacer.WriteString	[["a" "1" "é" "2" "\n\x00" "3"] ""]	"0 <nil> 0  "	0
+Replacer.Replace	[["" "+"] ""]	"+"	0
+Replacer.WriteString	[["" "+"] ""]	"1 <nil> 1 + +"	0
+Builder	[""]	"0 <nil> 0 6 |é|é"	0
+Buffer	[""]	"0 <nil> 0 | 0 0 é end"	0
+Buffer.Truncate out of range	[""]	"panic: bytes.Buffer: truncation out of range"	0
+strings.ToUpper	["a clean text"]	"A CLEAN TEXT"	0
+bytes.ToUpper	["a clean text"]	"A CLEAN TEXT"	0
+strings.ToLower	["a clean text"]	"a clean text"	0
+bytes.ToLower	["a clean text"]	"a clean text"	0
+strings.Title	["a clean text"]	"A Clean Text"	0
+bytes.Title	["a clean text"]	"A Clean Text"	0
+strings.Map	["identity" "a clean text"]	"a clean text"	12
+bytes.Map	["identity" "a clean text"]	"a clean text"	12
+strings.Map	["upper" "a clean text"]	"A CLEAN TEXT"	12
+bytes.Map	["upper" "a clean text"]	"A CLEAN TEXT"	12
+strings.Map	["drop spaces" "a clean text"]	"acleantext"	12
+bytes.Map	["drop spaces" "a clean text"]	"acleantext"	12
+strings.Map	["invalid rune" "a clean text"]	"� cle�n text"	12
+bytes.Map	["invalid rune" "a clean text"]	"� cle�n text"	12
+strings.Map	["longer rune" "a clean text"]	"😀😀😀😀😀😀😀😀😀😀😀😀"	12
+bytes.Map	["longer rune" "a clean text"]	"😀😀😀😀😀😀😀😀😀😀😀😀"	12
+strings.Map	["panic at the third call" "a clean text"]	"panic: the callback panics"	3
+bytes.Map	["panic at the third call" "a clean text"]	"panic: the callback panics"	3
+strings.Repeat	["a clean text" '�']	"panic: strings: negative Repeat count"	0
+bytes.Repeat	["a clean text" '�']	"panic: bytes: negative Repeat count"	0
+strings.Repeat	["a clean text" '\x00']	""	0
+bytes.Repeat	["a clean text" '\x00']	""	0
+strings.Repeat	["a clean text" '\x01']	"a clean text"	0
+bytes.Repeat	["a clean text" '\x01']	"a clean text"	0
+strings.Repeat	["a clean text" '\x03']	"a clean texta clean texta clean text"	0
+bytes.Repeat	["a clean text" '\x03']	"a clean texta clean texta clean text"	0
+strings.Join	["a clean text" ""]	"a clean texta clean text"	0
+bytes.Join	["a clean text" ""]	"a clean texta clean text"	0
+strings.Join of 1	["a clean text" ""]	"a clean text"	0
+bytes.Join of 1	["a clean text" ""]	"a clean text"	0
+strings.Join	["a clean text" ","]	"a clean text,,a clean text"	0
+bytes.Join	["a clean text" ","]	"a clean text,,a clean text"	0
+strings.Join of 1	["a clean text" ","]	"a clean text"	0
+bytes.Join of 1	["a clean text" ","]	"a clean text"	0
+strings.Join	["a clean text" "a\"é\n\x00😀z"]	"a clean texta\"é\n\x00😀za\"é\n\x00😀za clean text"	0
+bytes.Join	["a clean text" "a\"é\n\x00😀z"]	"a clean texta\"é\n\x00😀za\"é\n\x00😀za clean text"	0
+strings.Join of 1	["a clean text" "a\"é\n\x00😀z"]	"a clean text"	0
+bytes.Join of 1	["a clean text" "a\"é\n\x00😀z"]	"a clean text"	0
+strings.Replace	["a clean text" "" "" '�']	"a clean text"	0
+bytes.Replace	["a clean text" "" "" '�']	"a clean text"	0
+strings.Replace	["a clean text" "" "" '\x02']	"a clean text"	0
+bytes.Replace	["a clean text" "" "" '\x02']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "" ""]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "" ""]	"a clean text"	0
+strings.Replace	["a clean text" "" "+" '\x01']	"+a clean text"	0
+bytes.Replace	["a clean text" "" "+" '\x01']	"+a clean text"	0
+strings.ReplaceAll	["a clean text" "" "+"]	"+a+ +c+l+e+a+n+ +t+e+x+t+"	0
+bytes.ReplaceAll	["a clean text" "" "+"]	"+a+ +c+l+e+a+n+ +t+e+x+t+"	0
+strings.Replace	["a clean text" "" "a\"é\n\x00😀z" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "" "a\"é\n\x00😀z" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z a\"é\n\x00😀zca\"é\n\x00😀zla\"é\n\x00😀zea\"é\n\x00😀zaa\"é\n\x00😀zna\"é\n\x00😀z a\"é\n\x00😀zta\"é\n\x00😀zea\"é\n\x00😀zxa\"é\n\x00😀zta\"é\n\x00😀z"	0
+bytes.Replace	["a clean text" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z a\"é\n\x00😀zca\"é\n\x00😀zla\"é\n\x00😀zea\"é\n\x00😀zaa\"é\n\x00😀zna\"é\n\x00😀z a\"é\n\x00😀zta\"é\n\x00😀zea\"é\n\x00😀zxa\"é\n\x00😀zta\"é\n\x00😀z"	0
+strings.ReplaceAll	["a clean text" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z a\"é\n\x00😀zca\"é\n\x00😀zla\"é\n\x00😀zea\"é\n\x00😀zaa\"é\n\x00😀zna\"é\n\x00😀z a\"é\n\x00😀zta\"é\n\x00😀zea\"é\n\x00😀zxa\"é\n\x00😀zta\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a clean text" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z a\"é\n\x00😀zca\"é\n\x00😀zla\"é\n\x00😀zea\"é\n\x00😀zaa\"é\n\x00😀zna\"é\n\x00😀z a\"é\n\x00😀zta\"é\n\x00😀zea\"é\n\x00😀zxa\"é\n\x00😀zta\"é\n\x00😀z"	0
+strings.Replace	["a clean text" "" "<new>" '�']	"<new>a<new> <new>c<new>l<new>e<new>a<new>n<new> <new>t<new>e<new>x<new>t<new>"	0
+bytes.Replace	["a clean text" "" "<new>" '�']	"<new>a<new> <new>c<new>l<new>e<new>a<new>n<new> <new>t<new>e<new>x<new>t<new>"	0
+strings.Replace	["a clean text" "" "<new>" '\x02']	"<new>a<new> clean text"	0
+bytes.Replace	["a clean text" "" "<new>" '\x02']	"<new>a<new> clean text"	0
+strings.ReplaceAll	["a clean text" "" "<new>"]	"<new>a<new> <new>c<new>l<new>e<new>a<new>n<new> <new>t<new>e<new>x<new>t<new>"	0
+bytes.ReplaceAll	["a clean text" "" "<new>"]	"<new>a<new> <new>c<new>l<new>e<new>a<new>n<new> <new>t<new>e<new>x<new>t<new>"	0
+strings.Replace	["a clean text" "-" "" '\x01']	"a clean text"	0
+bytes.Replace	["a clean text" "-" "" '\x01']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "-" ""]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "-" ""]	"a clean text"	0
+strings.Replace	["a clean text" "-" "+" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "-" "+" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "-" "+" 'd']	"a clean text"	0
+bytes.Replace	["a clean text" "-" "+" 'd']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "-" "+"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "-" "+"]	"a clean text"	0
+strings.Replace	["a clean text" "-" "a\"é\n\x00😀z" '�']	"a clean text"	0
+bytes.Replace	["a clean text" "-" "a\"é\n\x00😀z" '�']	"a clean text"	0
+strings.Replace	["a clean text" "-" "a\"é\n\x00😀z" '\x02']	"a clean text"	0
+bytes.Replace	["a clean text" "-" "a\"é\n\x00😀z" '\x02']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "-" "a\"é\n\x00😀z"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "-" "a\"é\n\x00😀z"]	"a clean text"	0
+strings.Replace	["a clean text" "-" "<new>" '\x01']	"a clean text"	0
+bytes.Replace	["a clean text" "-" "<new>" '\x01']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "-" "<new>"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "-" "<new>"]	"a clean text"	0
+strings.Replace	["a clean text" "--" "" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "--" "" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "--" "" 'd']	"a clean text"	0
+bytes.Replace	["a clean text" "--" "" 'd']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "--" ""]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "--" ""]	"a clean text"	0
+strings.Replace	["a clean text" "--" "+" '�']	"a clean text"	0
+bytes.Replace	["a clean text" "--" "+" '�']	"a clean text"	0
+strings.Replace	["a clean text" "--" "+" '\x02']	"a clean text"	0
+bytes.Replace	["a clean text" "--" "+" '\x02']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "--" "+"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "--" "+"]	"a clean text"	0
+strings.Replace	["a clean text" "--" "a\"é\n\x00😀z" '\x01']	"a clean text"	0
+bytes.Replace	["a clean text" "--" "a\"é\n\x00😀z" '\x01']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "--" "a\"é\n\x00😀z"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "--" "a\"é\n\x00😀z"]	"a clean text"	0
+strings.Replace	["a clean text" "--" "<new>" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "--" "<new>" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "--" "<new>" 'd']	"a clean text"	0
+bytes.Replace	["a clean text" "--" "<new>" 'd']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "--" "<new>"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "--" "<new>"]	"a clean text"	0
+strings.Replace	["a clean text" "a" "" '�']	" clen text"	0
+bytes.Replace	["a clean text" "a" "" '�']	" clen text"	0
+strings.Replace	["a clean text" "a" "" '\x02']	" clen text"	0
+bytes.Replace	["a clean text" "a" "" '\x02']	" clen text"	0
+strings.ReplaceAll	["a clean text" "a" ""]	" clen text"	0
+bytes.ReplaceAll	["a clean text" "a" ""]	" clen text"	0
+strings.Replace	["a clean text" "a" "+" '\x01']	"+ clean text"	0
+bytes.Replace	["a clean text" "a" "+" '\x01']	"+ clean text"	0
+strings.ReplaceAll	["a clean text" "a" "+"]	"+ cle+n text"	0
+bytes.ReplaceAll	["a clean text" "a" "+"]	"+ cle+n text"	0
+strings.Replace	["a clean text" "a" "a\"é\n\x00😀z" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "a" "a\"é\n\x00😀z" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z clea\"é\n\x00😀zn text"	0
+bytes.Replace	["a clean text" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z clea\"é\n\x00😀zn text"	0
+strings.ReplaceAll	["a clean text" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z clea\"é\n\x00😀zn text"	0
+bytes.ReplaceAll	["a clean text" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z clea\"é\n\x00😀zn text"	0
+strings.Replace	["a clean text" "a" "<new>" '�']	"<new> cle<new>n text"	0
+bytes.Replace	["a clean text" "a" "<new>" '�']	"<new> cle<new>n text"	0
+strings.Replace	["a clean text" "a" "<new>" '\x02']	"<new> cle<new>n text"	0
+bytes.Replace	["a clean text" "a" "<new>" '\x02']	"<new> cle<new>n text"	0
+strings.ReplaceAll	["a clean text" "a" "<new>"]	"<new> cle<new>n text"	0
+bytes.ReplaceAll	["a clean text" "a" "<new>"]	"<new> cle<new>n text"	0
+strings.Replace	["a clean text" "\n\x00" "" '\x01']	"a clean text"	0
+bytes.Replace	["a clean text" "\n\x00" "" '\x01']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "\n\x00" ""]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "\n\x00" ""]	"a clean text"	0
+strings.Replace	["a clean text" "\n\x00" "+" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "\n\x00" "+" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "\n\x00" "+" 'd']	"a clean text"	0
+bytes.Replace	["a clean text" "\n\x00" "+" 'd']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "\n\x00" "+"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "\n\x00" "+"]	"a clean text"	0
+strings.Replace	["a clean text" "\n\x00" "a\"é\n\x00😀z" '�']	"a clean text"	0
+bytes.Replace	["a clean text" "\n\x00" "a\"é\n\x00😀z" '�']	"a clean text"	0
+strings.Replace	["a clean text" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a clean text"	0
+bytes.Replace	["a clean text" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "\n\x00" "a\"é\n\x00😀z"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "\n\x00" "a\"é\n\x00😀z"]	"a clean text"	0
+strings.Replace	["a clean text" "\n\x00" "<new>" '\x01']	"a clean text"	0
+bytes.Replace	["a clean text" "\n\x00" "<new>" '\x01']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "\n\x00" "<new>"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "\n\x00" "<new>"]	"a clean text"	0
+strings.Replace	["a clean text" "a\"é\n\x00😀z" "" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "a\"é\n\x00😀z" "" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "a\"é\n\x00😀z" "" 'd']	"a clean text"	0
+bytes.Replace	["a clean text" "a\"é\n\x00😀z" "" 'd']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "a\"é\n\x00😀z" ""]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "a\"é\n\x00😀z" ""]	"a clean text"	0
+strings.Replace	["a clean text" "a\"é\n\x00😀z" "+" '�']	"a clean text"	0
+bytes.Replace	["a clean text" "a\"é\n\x00😀z" "+" '�']	"a clean text"	0
+strings.Replace	["a clean text" "a\"é\n\x00😀z" "+" '\x02']	"a clean text"	0
+bytes.Replace	["a clean text" "a\"é\n\x00😀z" "+" '\x02']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "a\"é\n\x00😀z" "+"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "a\"é\n\x00😀z" "+"]	"a clean text"	0
+strings.Replace	["a clean text" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a clean text"	0
+bytes.Replace	["a clean text" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a clean text"	0
+strings.Replace	["a clean text" "a\"é\n\x00😀z" "<new>" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "a\"é\n\x00😀z" "<new>" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "a\"é\n\x00😀z" "<new>" 'd']	"a clean text"	0
+bytes.Replace	["a clean text" "a\"é\n\x00😀z" "<new>" 'd']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "a\"é\n\x00😀z" "<new>"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "a\"é\n\x00😀z" "<new>"]	"a clean text"	0
+strings.Replace	["a clean text" "none" "" '�']	"a clean text"	0
+bytes.Replace	["a clean text" "none" "" '�']	"a clean text"	0
+strings.Replace	["a clean text" "none" "" '\x02']	"a clean text"	0
+bytes.Replace	["a clean text" "none" "" '\x02']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "none" ""]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "none" ""]	"a clean text"	0
+strings.Replace	["a clean text" "none" "+" '\x01']	"a clean text"	0
+bytes.Replace	["a clean text" "none" "+" '\x01']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "none" "+"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "none" "+"]	"a clean text"	0
+strings.Replace	["a clean text" "none" "a\"é\n\x00😀z" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "none" "a\"é\n\x00😀z" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "none" "a\"é\n\x00😀z" 'd']	"a clean text"	0
+bytes.Replace	["a clean text" "none" "a\"é\n\x00😀z" 'd']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "none" "a\"é\n\x00😀z"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "none" "a\"é\n\x00😀z"]	"a clean text"	0
+strings.Replace	["a clean text" "none" "<new>" '�']	"a clean text"	0
+bytes.Replace	["a clean text" "none" "<new>" '�']	"a clean text"	0
+strings.Replace	["a clean text" "none" "<new>" '\x02']	"a clean text"	0
+bytes.Replace	["a clean text" "none" "<new>" '\x02']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "none" "<new>"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "none" "<new>"]	"a clean text"	0
+strings.Replace	["a clean text" "é" "" '\x01']	"a clean text"	0
+bytes.Replace	["a clean text" "é" "" '\x01']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "é" ""]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "é" ""]	"a clean text"	0
+strings.Replace	["a clean text" "é" "+" '\x00']	"a clean text"	0
+bytes.Replace	["a clean text" "é" "+" '\x00']	"a clean text"	0
+strings.Replace	["a clean text" "é" "+" 'd']	"a clean text"	0
+bytes.Replace	["a clean text" "é" "+" 'd']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "é" "+"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "é" "+"]	"a clean text"	0
+strings.Replace	["a clean text" "é" "a\"é\n\x00😀z" '�']	"a clean text"	0
+bytes.Replace	["a clean text" "é" "a\"é\n\x00😀z" '�']	"a clean text"	0
+strings.Replace	["a clean text" "é" "a\"é\n\x00😀z" '\x02']	"a clean text"	0
+bytes.Replace	["a clean text" "é" "a\"é\n\x00😀z" '\x02']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "é" "a\"é\n\x00😀z"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "é" "a\"é\n\x00😀z"]	"a clean text"	0
+strings.Replace	["a clean text" "é" "<new>" '\x01']	"a clean text"	0
+bytes.Replace	["a clean text" "é" "<new>" '\x01']	"a clean text"	0
+strings.ReplaceAll	["a clean text" "é" "<new>"]	"a clean text"	0
+bytes.ReplaceAll	["a clean text" "é" "<new>"]	"a clean text"	0
+Replacer.Replace	[["a" "b"] "a clean text"]	"b clebn text"	0
+Replacer.WriteString	[["a" "b"] "a clean text"]	"12 <nil> 12 b clebn text b clebn text"	0
+Replacer.Replace	[["a" "bb" "-" ""] "a clean text"]	"bb clebbn text"	0
+Replacer.WriteString	[["a" "bb" "-" ""] "a clean text"]	"14 <nil> 14 bb clebbn text bb clebbn text"	0
+Replacer.Replace	[["--" "a\"é\n\x00😀z"] "a clean text"]	"a clean text"	0
+Replacer.WriteString	[["--" "a\"é\n\x00😀z"] "a clean text"]	"12 <nil> 12 a clean text a clean text"	0
+Replacer.Replace	[["a" "1" "é" "2" "\n\x00" "3"] "a clean text"]	"1 cle1n text"	0
+Replacer.WriteString	[["a" "1" "é" "2" "\n\x00" "3"] "a clean text"]	"12 <nil> 12 1 cle1n text 1 cle1n text"	0
+Replacer.Replace	[["" "+"] "a clean text"]	"+a+ +c+l+e+a+n+ +t+e+x+t+"	0
+Replacer.WriteString	[["" "+"] "a clean text"]	"25 <nil> 25 +a+ +c+l+e+a+n+ +t+e+x+t+ +a+ +c+l+e+a+n+ +t+e+x+t+"	0
+Builder	["a clean text"]	"12 <nil> 12 54 a clean texta clean text|éa clean texta clean text|é"	0
+Buffer	["a clean text"]	"12 <nil> 12 a c 12 56 lean texta clean text|lean té end"	0
+Buffer.Truncate out of range	["a clean text"]	"panic: bytes.Buffer: truncation out of range"	0
+strings.ToUpper	["MiXeD Case ÉÀ ıſK"]	"MIXED CASE ÉÀ ISK"	0
+bytes.ToUpper	["MiXeD Case ÉÀ ıſK"]	"MIXED CASE ÉÀ ISK"	0
+strings.ToLower	["MiXeD Case ÉÀ ıſK"]	"mixed case éà ıſk"	0
+bytes.ToLower	["MiXeD Case ÉÀ ıſK"]	"mixed case éà ıſk"	0
+strings.Title	["MiXeD Case ÉÀ ıſK"]	"MiXeD Case ÉÀ IſK"	0
+bytes.Title	["MiXeD Case ÉÀ ıſK"]	"MiXeD Case ÉÀ IſK"	0
+strings.Map	["identity" "MiXeD Case ÉÀ ıſK"]	"MiXeD Case ÉÀ ıſK"	17
+bytes.Map	["identity" "MiXeD Case ÉÀ ıſK"]	"MiXeD Case ÉÀ ıſK"	17
+strings.Map	["upper" "MiXeD Case ÉÀ ıſK"]	"MIXED CASE ÉÀ ISK"	17
+bytes.Map	["upper" "MiXeD Case ÉÀ ıſK"]	"MIXED CASE ÉÀ ISK"	17
+strings.Map	["drop spaces" "MiXeD Case ÉÀ ıſK"]	"MiXeDCaseÉÀıſK"	17
+bytes.Map	["drop spaces" "MiXeD Case ÉÀ ıſK"]	"MiXeDCaseÉÀıſK"	17
+strings.Map	["invalid rune" "MiXeD Case ÉÀ ıſK"]	"MiXeD C�se ÉÀ ıſK"	17
+bytes.Map	["invalid rune" "MiXeD Case ÉÀ ıſK"]	"MiXeD C�se ÉÀ ıſK"	17
+strings.Map	["longer rune" "MiXeD Case ÉÀ ıſK"]	"😀😀😀😀😀😀😀😀😀😀😀xx😀xxx"	17
+bytes.Map	["longer rune" "MiXeD Case ÉÀ ıſK"]	"😀😀😀😀😀😀😀😀😀😀😀xx😀xxx"	17
+strings.Map	["panic at the third call" "MiXeD Case ÉÀ ıſK"]	"panic: the callback panics"	3
+bytes.Map	["panic at the third call" "MiXeD Case ÉÀ ıſK"]	"panic: the callback panics"	3
+strings.Repeat	["MiXeD Case ÉÀ ıſK" '�']	"panic: strings: negative Repeat count"	0
+bytes.Repeat	["MiXeD Case ÉÀ ıſK" '�']	"panic: bytes: negative Repeat count"	0
+strings.Repeat	["MiXeD Case ÉÀ ıſK" '\x00']	""	0
+bytes.Repeat	["MiXeD Case ÉÀ ıſK" '\x00']	""	0
+strings.Repeat	["MiXeD Case ÉÀ ıſK" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Repeat	["MiXeD Case ÉÀ ıſK" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.Repeat	["MiXeD Case ÉÀ ıſK" '\x03']	"MiXeD Case ÉÀ ıſKMiXeD Case ÉÀ ıſKMiXeD Case ÉÀ ıſK"	0
+bytes.Repeat	["MiXeD Case ÉÀ ıſK" '\x03']	"MiXeD Case ÉÀ ıſKMiXeD Case ÉÀ ıſKMiXeD Case ÉÀ ıſK"	0
+strings.Join	["MiXeD Case ÉÀ ıſK" ""]	"MiXeD Case ÉÀ ıſKMiXeD Case ÉÀ ıſK"	0
+bytes.Join	["MiXeD Case ÉÀ ıſK" ""]	"MiXeD Case ÉÀ ıſKMiXeD Case ÉÀ ıſK"	0
+strings.Join of 1	["MiXeD Case ÉÀ ıſK" ""]	"MiXeD Case ÉÀ ıſK"	0
+bytes.Join of 1	["MiXeD Case ÉÀ ıſK" ""]	"MiXeD Case ÉÀ ıſK"	0
+strings.Join	["MiXeD Case ÉÀ ıſK" ","]	"MiXeD Case ÉÀ ıſK,,MiXeD Case ÉÀ ıſK"	0
+bytes.Join	["MiXeD Case ÉÀ ıſK" ","]	"MiXeD Case ÉÀ ıſK,,MiXeD Case ÉÀ ıſK"	0
+strings.Join of 1	["MiXeD Case ÉÀ ıſK" ","]	"MiXeD Case ÉÀ ıſK"	0
+bytes.Join of 1	["MiXeD Case ÉÀ ıſK" ","]	"MiXeD Case ÉÀ ıſK"	0
+strings.Join	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſKa\"é\n\x00😀za\"é\n\x00😀zMiXeD Case ÉÀ ıſK"	0
+bytes.Join	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſKa\"é\n\x00😀za\"é\n\x00😀zMiXeD Case ÉÀ ıſK"	0
+strings.Join of 1	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.Join of 1	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "" "" '�']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "" "" '�']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "" "" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "" "" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "" ""]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "" ""]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "" "+" '\x01']	"+MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "" "+" '\x01']	"+MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "" "+"]	"+M+i+X+e+D+ +C+a+s+e+ +É+À+ +ı+ſ+K+"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "" "+"]	"+M+i+X+e+D+ +C+a+s+e+ +É+À+ +ı+ſ+K+"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "" "a\"é\n\x00😀z" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "" "a\"é\n\x00😀z" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zMa\"é\n\x00😀zia\"é\n\x00😀zXa\"é\n\x00😀zea\"é\n\x00😀zDa\"é\n\x00😀z a\"é\n\x00😀zCa\"é\n\x00😀zaa\"é\n\x00😀zsa\"é\n\x00😀zea\"é\n\x00😀z a\"é\n\x00😀zÉa\"é\n\x00😀zÀa\"é\n\x00😀z a\"é\n\x00😀zıa\"é\n\x00😀zſa\"é\n\x00😀zKa\"é\n\x00😀z"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zMa\"é\n\x00😀zia\"é\n\x00😀zXa\"é\n\x00😀zea\"é\n\x00😀zDa\"é\n\x00😀z a\"é\n\x00😀zCa\"é\n\x00😀zaa\"é\n\x00😀zsa\"é\n\x00😀zea\"é\n\x00😀z a\"é\n\x00😀zÉa\"é\n\x00😀zÀa\"é\n\x00😀z a\"é\n\x00😀zıa\"é\n\x00😀zſa\"é\n\x00😀zKa\"é\n\x00😀z"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zMa\"é\n\x00😀zia\"é\n\x00😀zXa\"é\n\x00😀zea\"é\n\x00😀zDa\"é\n\x00😀z a\"é\n\x00😀zCa\"é\n\x00😀zaa\"é\n\x00😀zsa\"é\n\x00😀zea\"é\n\x00😀z a\"é\n\x00😀zÉa\"é\n\x00😀zÀa\"é\n\x00😀z a\"é\n\x00😀zıa\"é\n\x00😀zſa\"é\n\x00😀zKa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zMa\"é\n\x00😀zia\"é\n\x00😀zXa\"é\n\x00😀zea\"é\n\x00😀zDa\"é\n\x00😀z a\"é\n\x00😀zCa\"é\n\x00😀zaa\"é\n\x00😀zsa\"é\n\x00😀zea\"é\n\x00😀z a\"é\n\x00😀zÉa\"é\n\x00😀zÀa\"é\n\x00😀z a\"é\n\x00😀zıa\"é\n\x00😀zſa\"é\n\x00😀zKa\"é\n\x00😀z"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "" "<new>" '�']	"<new>M<new>i<new>X<new>e<new>D<new> <new>C<new>a<new>s<new>e<new> <new>É<new>À<new> <new>ı<new>ſ<new>K<new>"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "" "<new>" '�']	"<new>M<new>i<new>X<new>e<new>D<new> <new>C<new>a<new>s<new>e<new> <new>É<new>À<new> <new>ı<new>ſ<new>K<new>"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "" "<new>" '\x02']	"<new>M<new>iXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "" "<new>" '\x02']	"<new>M<new>iXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "" "<new>"]	"<new>M<new>i<new>X<new>e<new>D<new> <new>C<new>a<new>s<new>e<new> <new>É<new>À<new> <new>ı<new>ſ<new>K<new>"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "" "<new>"]	"<new>M<new>i<new>X<new>e<new>D<new> <new>C<new>a<new>s<new>e<new> <new>É<new>À<new> <new>ı<new>ſ<new>K<new>"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "-" "" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "-" "" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "-" ""]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "-" ""]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "-" "+" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "-" "+" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "-" "+" 'd']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "-" "+" 'd']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "-" "+"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "-" "+"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "-" "a\"é\n\x00😀z" '�']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "-" "a\"é\n\x00😀z" '�']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "-" "a\"é\n\x00😀z" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "-" "a\"é\n\x00😀z" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "-" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "-" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "-" "<new>" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "-" "<new>" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "-" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "-" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "--" "" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "--" "" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "--" "" 'd']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "--" "" 'd']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "--" ""]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "--" ""]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "--" "+" '�']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "--" "+" '�']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "--" "+" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "--" "+" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "--" "+"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "--" "+"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "--" "a\"é\n\x00😀z" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "--" "a\"é\n\x00😀z" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "--" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "--" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "--" "<new>" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "--" "<new>" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "--" "<new>" 'd']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "--" "<new>" 'd']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "--" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "--" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a" "" '�']	"MiXeD Cse ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a" "" '�']	"MiXeD Cse ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a" "" '\x02']	"MiXeD Cse ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a" "" '\x02']	"MiXeD Cse ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a" ""]	"MiXeD Cse ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a" ""]	"MiXeD Cse ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a" "+" '\x01']	"MiXeD C+se ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a" "+" '\x01']	"MiXeD C+se ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a" "+"]	"MiXeD C+se ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a" "+"]	"MiXeD C+se ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a" "a\"é\n\x00😀z" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a" "a\"é\n\x00😀z" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a" "a\"é\n\x00😀z" 'd']	"MiXeD Ca\"é\n\x00😀zse ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a" "a\"é\n\x00😀z" 'd']	"MiXeD Ca\"é\n\x00😀zse ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a" "a\"é\n\x00😀z"]	"MiXeD Ca\"é\n\x00😀zse ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a" "a\"é\n\x00😀z"]	"MiXeD Ca\"é\n\x00😀zse ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a" "<new>" '�']	"MiXeD C<new>se ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a" "<new>" '�']	"MiXeD C<new>se ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a" "<new>" '\x02']	"MiXeD C<new>se ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a" "<new>" '\x02']	"MiXeD C<new>se ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a" "<new>"]	"MiXeD C<new>se ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a" "<new>"]	"MiXeD C<new>se ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "\n\x00" ""]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "\n\x00" ""]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "+" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "+" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "+" 'd']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "+" 'd']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "\n\x00" "+"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "\n\x00" "+"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "a\"é\n\x00😀z" '�']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "a\"é\n\x00😀z" '�']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "a\"é\n\x00😀z" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "a\"é\n\x00😀z" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "\n\x00" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "\n\x00" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "<new>" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "\n\x00" "<new>" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "\n\x00" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "\n\x00" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "" 'd']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "" 'd']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" ""]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" ""]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "+" '�']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "+" '�']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "+" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "+" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "+"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "+"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "<new>" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "<new>" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "<new>" 'd']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "<new>" 'd']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "a\"é\n\x00😀z" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "none" "" '�']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "none" "" '�']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "none" "" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "none" "" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "none" ""]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "none" ""]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "none" "+" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "none" "+" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "none" "+"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "none" "+"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "none" "a\"é\n\x00😀z" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "none" "a\"é\n\x00😀z" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "none" "a\"é\n\x00😀z" 'd']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "none" "a\"é\n\x00😀z" 'd']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "none" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "none" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "none" "<new>" '�']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "none" "<new>" '�']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "none" "<new>" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "none" "<new>" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "none" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "none" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "é" "" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "é" "" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "é" ""]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "é" ""]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "é" "+" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "é" "+" '\x00']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "é" "+" 'd']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "é" "+" 'd']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "é" "+"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "é" "+"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "é" "a\"é\n\x00😀z" '�']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "é" "a\"é\n\x00😀z" '�']	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "é" "a\"é\n\x00😀z" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "é" "a\"é\n\x00😀z" '\x02']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "é" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "é" "a\"é\n\x00😀z"]	"MiXeD Case ÉÀ ıſK"	0
+strings.Replace	["MiXeD Case ÉÀ ıſK" "é" "<new>" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+bytes.Replace	["MiXeD Case ÉÀ ıſK" "é" "<new>" '\x01']	"MiXeD Case ÉÀ ıſK"	0
+strings.ReplaceAll	["MiXeD Case ÉÀ ıſK" "é" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+bytes.ReplaceAll	["MiXeD Case ÉÀ ıſK" "é" "<new>"]	"MiXeD Case ÉÀ ıſK"	0
+Replacer.Replace	[["a" "b"] "MiXeD Case ÉÀ ıſK"]	"MiXeD Cbse ÉÀ ıſK"	0
+Replacer.WriteString	[["a" "b"] "MiXeD Case ÉÀ ıſK"]	"23 <nil> 23 MiXeD Cbse ÉÀ ıſK MiXeD Cbse ÉÀ ıſK"	0
+Replacer.Replace	[["a" "bb" "-" ""] "MiXeD Case ÉÀ ıſK"]	"MiXeD Cbbse ÉÀ ıſK"	0
+Replacer.WriteString	[["a" "bb" "-" ""] "MiXeD Case ÉÀ ıſK"]	"24 <nil> 24 MiXeD Cbbse ÉÀ ıſK MiXeD Cbbse ÉÀ ıſK"	0
+Replacer.Replace	[["--" "a\"é\n\x00😀z"] "MiXeD Case ÉÀ ıſK"]	"MiXeD Case ÉÀ ıſK"	0
+Replacer.WriteString	[["--" "a\"é\n\x00😀z"] "MiXeD Case ÉÀ ıſK"]	"23 <nil> 23 MiXeD Case ÉÀ ıſK MiXeD Case ÉÀ ıſK"	0
+Replacer.Replace	[["a" "1" "é" "2" "\n\x00" "3"] "MiXeD Case ÉÀ ıſK"]	"MiXeD C1se ÉÀ ıſK"	0
+Replacer.WriteString	[["a" "1" "é" "2" "\n\x00" "3"] "MiXeD Case ÉÀ ıſK"]	"23 <nil> 23 MiXeD C1se ÉÀ ıſK MiXeD C1se ÉÀ ıſK"	0
+Replacer.Replace	[["" "+"] "MiXeD Case ÉÀ ıſK"]	"+M+i+X+e+D+ +C+a+s+e+ +\xc3+\x89+\xc3+\x80+ +\xc4+\xb1+\xc5+\xbf+\xe2+\x84+\xaa+"	0
+Replacer.WriteString	[["" "+"] "MiXeD Case ÉÀ ıſK"]	"47 <nil> 47 +M+i+X+e+D+ +C+a+s+e+ +\xc3+\x89+\xc3+\x80+ +\xc4+\xb1+\xc5+\xbf+\xe2+\x84+\xaa+ +M+i+X+e+D+ +C+a+s+e+ +\xc3+\x89+\xc3+\x80+ +\xc4+\xb1+\xc5+\xbf+\xe2+\x84+\xaa+"	0
+Builder	["MiXeD Case ÉÀ ıſK"]	"23 <nil> 23 98 MiXeD Case ÉÀ ıſKMiXeD Case ÉÀ ıſK|éMiXeD Case ÉÀ ıſKMiXeD Case ÉÀ ıſK|é"	0
+Buffer	["MiXeD Case ÉÀ ıſK"]	"23 <nil> 23 MiX 23 111 eD Case ÉÀ ıſKMiXeD Case ÉÀ ıſK|eD Case É\xc3é end"	0
+Buffer.Truncate out of range	["MiXeD Case ÉÀ ıſK"]	"panic: bytes.Buffer: truncation out of range"	0
+strings.ToUpper	["a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"A\"É\n\x00😀Z�A\"É\n\x00😀Z"	0
+bytes.ToUpper	["a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"A\"É\n\x00😀Z�A\"É\n\x00😀Z"	0
+strings.ToLower	["a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"a\"é\n\x00😀z�a\"é\n\x00😀z"	0
+bytes.ToLower	["a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"a\"é\n\x00😀z�a\"é\n\x00😀z"	0
+strings.Title	["a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"A\"É\n\x00😀z�a\"É\n\x00😀z"	0
+bytes.Title	["a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"A\"É\n\x00😀z�a\"É\n\x00😀z"	0
+strings.Map	["identity" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"a\"é\n\x00😀z�a\"é\n\x00😀z"	15
+bytes.Map	["identity" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"a\"é\n\x00😀z�a\"é\n\x00😀z"	15
+strings.Map	["upper" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"A\"É\n\x00😀Z�A\"É\n\x00😀Z"	15
+bytes.Map	["upper" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"A\"É\n\x00😀Z�A\"É\n\x00😀Z"	15
+strings.Map	["drop spaces" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"a\"é\x00😀z�a\"é\x00😀z"	15
+bytes.Map	["drop spaces" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"a\"é\x00😀z�a\"é\x00😀z"	15
+strings.Map	["invalid rune" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"�\"é\n\x00😀z��\"é\n\x00😀z"	15
+bytes.Map	["invalid rune" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"�\"é\n\x00😀z��\"é\n\x00😀z"	15
+strings.Map	["longer rune" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"😀😀x😀😀x😀x😀😀x😀😀x😀"	15
+bytes.Map	["longer rune" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"😀😀x😀😀x😀x😀😀x😀😀x😀"	15
+strings.Map	["panic at the third call" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"panic: the callback panics"	3
+bytes.Map	["panic at the third call" "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"panic: the callback panics"	3
+strings.Repeat	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" '�']	"panic: strings: negative Repeat count"	0
+bytes.Repeat	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" '�']	"panic: bytes: negative Repeat count"	0
+strings.Repeat	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" '\x00']	""	0
+bytes.Repeat	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" '\x00']	""	0
+strings.Repeat	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Repeat	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Repeat	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" '\x03']	"a\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Repeat	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" '\x03']	"a\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Join	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Join	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Join of 1	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Join of 1	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Join	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" ","]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z,,a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Join	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" ","]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z,,a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Join of 1	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" ","]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Join of 1	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" ","]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Join	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Join	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Join of 1	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Join of 1	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "+" '\x01']	"+a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "+" '\x01']	"+a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "+"]	"+a+\"+é+\n+\x00+😀+z+\xff+a+\"+é+\n+\x00+😀+z+"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "+"]	"+a+\"+é+\n+\x00+😀+z+\xff+a+\"+é+\n+\x00+😀+z+"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z\xffa\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z\xffa\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z\xffa\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z\xffa\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "<new>" '�']	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>\xff<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "<new>" '�']	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>\xff<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "<new>" '\x02']	"<new>a<new>\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "<new>" '\x02']	"<new>a<new>\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "<new>"]	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>\xff<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "" "<new>"]	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>\xff<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "+" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "+" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "+" 'd']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "+" 'd']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "+"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "+"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "<new>" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "<new>" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "<new>"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "-" "<new>"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "" 'd']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "" 'd']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "+" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "+" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "+" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "+" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "+"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "+"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "<new>" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "<new>" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "<new>" 'd']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "<new>" 'd']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "<new>"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "--" "<new>"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "" '�']	"\"é\n\x00😀z\xff\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "" '�']	"\"é\n\x00😀z\xff\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "" '\x02']	"\"é\n\x00😀z\xff\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "" '\x02']	"\"é\n\x00😀z\xff\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" ""]	"\"é\n\x00😀z\xff\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" ""]	"\"é\n\x00😀z\xff\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "+" '\x01']	"+\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "+" '\x01']	"+\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "+"]	"+\"é\n\x00😀z\xff+\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "+"]	"+\"é\n\x00😀z\xff+\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\"é\n\x00😀z\xffa\"é\n\x00😀z\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\"é\n\x00😀z\xffa\"é\n\x00😀z\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\"é\n\x00😀z\xffa\"é\n\x00😀z\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\"é\n\x00😀z\xffa\"é\n\x00😀z\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "<new>" '�']	"<new>\"é\n\x00😀z\xff<new>\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "<new>" '�']	"<new>\"é\n\x00😀z\xff<new>\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "<new>" '\x02']	"<new>\"é\n\x00😀z\xff<new>\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "<new>" '\x02']	"<new>\"é\n\x00😀z\xff<new>\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "<new>"]	"<new>\"é\n\x00😀z\xff<new>\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a" "<new>"]	"<new>\"é\n\x00😀z\xff<new>\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "" '\x01']	"a\"é😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "" '\x01']	"a\"é😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" ""]	"a\"é😀z\xffa\"é😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" ""]	"a\"é😀z\xffa\"é😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "+" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "+" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "+" 'd']	"a\"é+😀z\xffa\"é+😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "+" 'd']	"a\"é+😀z\xffa\"é+😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "+"]	"a\"é+😀z\xffa\"é+😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "+"]	"a\"é+😀z\xffa\"é+😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '�']	"a\"éa\"é\n\x00😀z😀z\xffa\"éa\"é\n\x00😀z😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '�']	"a\"éa\"é\n\x00😀z😀z\xffa\"éa\"é\n\x00😀z😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a\"éa\"é\n\x00😀z😀z\xffa\"éa\"é\n\x00😀z😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a\"éa\"é\n\x00😀z😀z\xffa\"éa\"é\n\x00😀z😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z"]	"a\"éa\"é\n\x00😀z😀z\xffa\"éa\"é\n\x00😀z😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z"]	"a\"éa\"é\n\x00😀z😀z\xffa\"éa\"é\n\x00😀z😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "<new>" '\x01']	"a\"é<new>😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "<new>" '\x01']	"a\"é<new>😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "<new>"]	"a\"é<new>😀z\xffa\"é<new>😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "\n\x00" "<new>"]	"a\"é<new>😀z\xffa\"é<new>😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "" 'd']	"\xff"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "" 'd']	"\xff"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" ""]	"\xff"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" ""]	"\xff"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '�']	"+\xff+"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '�']	"+\xff+"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '\x02']	"+\xff+"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '\x02']	"+\xff+"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "+"]	"+\xff+"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "+"]	"+\xff+"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" 'd']	"<new>\xff<new>"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" 'd']	"<new>\xff<new>"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>"]	"<new>\xff<new>"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>"]	"<new>\xff<new>"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" ""]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "+" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "+" '\x01']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "+"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "+"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "<new>" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "<new>" '�']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "<new>" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "<new>" '\x02']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "<new>"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "none" "<new>"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "" '\x01']	"a\"\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "" '\x01']	"a\"\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" ""]	"a\"\n\x00😀z\xffa\"\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" ""]	"a\"\n\x00😀z\xffa\"\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "+" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "+" '\x00']	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "+" 'd']	"a\"+\n\x00😀z\xffa\"+\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "+" 'd']	"a\"+\n\x00😀z\xffa\"+\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "+"]	"a\"+\n\x00😀z\xffa\"+\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "+"]	"a\"+\n\x00😀z\xffa\"+\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '�']	"a\"a\"é\n\x00😀z\n\x00😀z\xffa\"a\"é\n\x00😀z\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '�']	"a\"a\"é\n\x00😀z\n\x00😀z\xffa\"a\"é\n\x00😀z\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '\x02']	"a\"a\"é\n\x00😀z\n\x00😀z\xffa\"a\"é\n\x00😀z\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '\x02']	"a\"a\"é\n\x00😀z\n\x00😀z\xffa\"a\"é\n\x00😀z\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "a\"é\n\x00😀z"]	"a\"a\"é\n\x00😀z\n\x00😀z\xffa\"a\"é\n\x00😀z\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "a\"é\n\x00😀z"]	"a\"a\"é\n\x00😀z\n\x00😀z\xffa\"a\"é\n\x00😀z\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "<new>" '\x01']	"a\"<new>\n\x00😀z\xffa\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "<new>" '\x01']	"a\"<new>\n\x00😀z\xffa\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "<new>"]	"a\"<new>\n\x00😀z\xffa\"<new>\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀z\xffa\"é\n\x00😀z" "é" "<new>"]	"a\"<new>\n\x00😀z\xffa\"<new>\n\x00😀z"	0
+Replacer.Replace	[["a" "b"] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"b\"é\n\x00😀z\xffb\"é\n\x00😀z"	0
+Replacer.WriteString	[["a" "b"] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"23 <nil> 23 b\"é\n\x00😀z\xffb\"é\n\x00😀z b\"é\n\x00😀z\xffb\"é\n\x00😀z"	0
+Replacer.Replace	[["a" "bb" "-" ""] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"bb\"é\n\x00😀z\xffbb\"é\n\x00😀z"	0
+Replacer.WriteString	[["a" "bb" "-" ""] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"25 <nil> 25 bb\"é\n\x00😀z\xffbb\"é\n\x00😀z bb\"é\n\x00😀z\xffbb\"é\n\x00😀z"	0
+Replacer.Replace	[["--" "a\"é\n\x00😀z"] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+Replacer.WriteString	[["--" "a\"é\n\x00😀z"] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"23 <nil> 23 a\"é\n\x00😀z\xffa\"é\n\x00😀z a\"é\n\x00😀z\xffa\"é\n\x00😀z"	0
+Replacer.Replace	[["a" "1" "é" "2" "\n\x00" "3"] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"1\"23😀z\xff1\"23😀z"	0
+Replacer.WriteString	[["a" "1" "é" "2" "\n\x00" "3"] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"19 <nil> 19 1\"23😀z\xff1\"23😀z 1\"23😀z\xff1\"23😀z"	0
+Replacer.Replace	[["" "+"] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+\xff+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+"	0
+Replacer.WriteString	[["" "+"] "a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"47 <nil> 47 +a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+\xff+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+ +a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+\xff+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+"	0
+Builder	["a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"23 <nil> 23 98 a\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀z|éa\"é\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀z|é"	0
+Buffer	["a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"23 <nil> 23 a\"\xc3 23 111 \xa9\n\x00😀z\xffa\"é\n\x00😀za\"é\n\x00😀z\xffa\"é\n\x00😀z|\xa9\n\x00😀z\xffa\"é end"	0
+Buffer.Truncate out of range	["a\"é\n\x00😀z\xffa\"é\n\x00😀z"]	"panic: bytes.Buffer: truncation out of range"	0
+strings.ToUpper	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"A\"É\n\x00😀ZA\"É\n\x00😀ZA\"É\n\x00😀Z"	0
+bytes.ToUpper	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"A\"É\n\x00😀ZA\"É\n\x00😀ZA\"É\n\x00😀Z"	0
+strings.ToLower	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ToLower	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Title	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"A\"É\n\x00😀za\"É\n\x00😀za\"É\n\x00😀z"	0
+bytes.Title	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"A\"É\n\x00😀za\"É\n\x00😀za\"É\n\x00😀z"	0
+strings.Map	["identity" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	21
+bytes.Map	["identity" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	21
+strings.Map	["upper" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"A\"É\n\x00😀ZA\"É\n\x00😀ZA\"É\n\x00😀Z"	21
+bytes.Map	["upper" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"A\"É\n\x00😀ZA\"É\n\x00😀ZA\"É\n\x00😀Z"	21
+strings.Map	["drop spaces" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"a\"é\x00😀za\"é\x00😀za\"é\x00😀z"	21
+bytes.Map	["drop spaces" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"a\"é\x00😀za\"é\x00😀za\"é\x00😀z"	21
+strings.Map	["invalid rune" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"�\"é\n\x00😀z�\"é\n\x00😀z�\"é\n\x00😀z"	21
+bytes.Map	["invalid rune" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"�\"é\n\x00😀z�\"é\n\x00😀z�\"é\n\x00😀z"	21
+strings.Map	["longer rune" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"😀😀x😀😀x😀😀😀x😀😀x😀😀😀x😀😀x😀"	21
+bytes.Map	["longer rune" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"😀😀x😀😀x😀😀😀x😀😀x😀😀😀x😀😀x😀"	21
+strings.Map	["panic at the third call" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"panic: the callback panics"	3
+bytes.Map	["panic at the third call" "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"panic: the callback panics"	3
+strings.Repeat	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" '�']	"panic: strings: negative Repeat count"	0
+bytes.Repeat	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" '�']	"panic: bytes: negative Repeat count"	0
+strings.Repeat	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" '\x00']	""	0
+bytes.Repeat	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" '\x00']	""	0
+strings.Repeat	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Repeat	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Repeat	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" '\x03']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Repeat	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" '\x03']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Join	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join of 1	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Join of 1	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" ","]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z,,a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Join	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" ","]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z,,a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join of 1	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" ","]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Join of 1	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" ","]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Join	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Join of 1	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Join of 1	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "+" '\x01']	"+a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "+" '\x01']	"+a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "+"]	"+a+\"+é+\n+\x00+😀+z+a+\"+é+\n+\x00+😀+z+a+\"+é+\n+\x00+😀+z+"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "+"]	"+a+\"+é+\n+\x00+😀+z+a+\"+é+\n+\x00+😀+z+a+\"+é+\n+\x00+😀+z+"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀zaa\"é\n\x00😀z\"a\"é\n\x00😀zéa\"é\n\x00😀z\na\"é\n\x00😀z\x00a\"é\n\x00😀z😀a\"é\n\x00😀zza\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "<new>" '�']	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "<new>" '�']	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "<new>" '\x02']	"<new>a<new>\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "<new>" '\x02']	"<new>a<new>\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "<new>"]	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "" "<new>"]	"<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>a<new>\"<new>é<new>\n<new>\x00<new>😀<new>z<new>"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "+" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "+" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "+" 'd']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "+" 'd']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "+"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "+"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "a\"é\n\x00😀z" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "<new>" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "<new>" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "<new>"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "-" "<new>"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "" 'd']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "" 'd']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "+" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "+" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "+" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "+" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "+"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "+"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "<new>" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "<new>" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "<new>" 'd']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "<new>" 'd']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "<new>"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "--" "<new>"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "" '�']	"\"é\n\x00😀z\"é\n\x00😀z\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "" '�']	"\"é\n\x00😀z\"é\n\x00😀z\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "" '\x02']	"\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "" '\x02']	"\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" ""]	"\"é\n\x00😀z\"é\n\x00😀z\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" ""]	"\"é\n\x00😀z\"é\n\x00😀z\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "+" '\x01']	"+\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "+" '\x01']	"+\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "+"]	"+\"é\n\x00😀z+\"é\n\x00😀z+\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "+"]	"+\"é\n\x00😀z+\"é\n\x00😀z+\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z\"é\n\x00😀za\"é\n\x00😀z\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "<new>" '�']	"<new>\"é\n\x00😀z<new>\"é\n\x00😀z<new>\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "<new>" '�']	"<new>\"é\n\x00😀z<new>\"é\n\x00😀z<new>\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "<new>" '\x02']	"<new>\"é\n\x00😀z<new>\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "<new>" '\x02']	"<new>\"é\n\x00😀z<new>\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "<new>"]	"<new>\"é\n\x00😀z<new>\"é\n\x00😀z<new>\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a" "<new>"]	"<new>\"é\n\x00😀z<new>\"é\n\x00😀z<new>\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "" '\x01']	"a\"é😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "" '\x01']	"a\"é😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" ""]	"a\"é😀za\"é😀za\"é😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" ""]	"a\"é😀za\"é😀za\"é😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "+" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "+" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "+" 'd']	"a\"é+😀za\"é+😀za\"é+😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "+" 'd']	"a\"é+😀za\"é+😀za\"é+😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "+"]	"a\"é+😀za\"é+😀za\"é+😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "+"]	"a\"é+😀za\"é+😀za\"é+😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '�']	"a\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '�']	"a\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z"]	"a\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "a\"é\n\x00😀z"]	"a\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀za\"éa\"é\n\x00😀z😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "<new>" '\x01']	"a\"é<new>😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "<new>" '\x01']	"a\"é<new>😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "<new>"]	"a\"é<new>😀za\"é<new>😀za\"é<new>😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "\n\x00" "<new>"]	"a\"é<new>😀za\"é<new>😀za\"é<new>😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "" 'd']	""	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "" 'd']	""	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" ""]	""	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" ""]	""	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '�']	"+++"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '�']	"+++"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '\x02']	"++a\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "+" '\x02']	"++a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "+"]	"+++"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "+"]	"+++"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" 'd']	"<new><new><new>"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>" 'd']	"<new><new><new>"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>"]	"<new><new><new>"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "a\"é\n\x00😀z" "<new>"]	"<new><new><new>"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" ""]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "+" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "+" '\x01']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "+"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "+"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "a\"é\n\x00😀z" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "a\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "<new>" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "<new>" '�']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "<new>" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "<new>" '\x02']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "<new>"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "none" "<new>"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "" '\x01']	"a\"\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "" '\x01']	"a\"\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" ""]	"a\"\n\x00😀za\"\n\x00😀za\"\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" ""]	"a\"\n\x00😀za\"\n\x00😀za\"\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "+" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "+" '\x00']	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "+" 'd']	"a\"+\n\x00😀za\"+\n\x00😀za\"+\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "+" 'd']	"a\"+\n\x00😀za\"+\n\x00😀za\"+\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "+"]	"a\"+\n\x00😀za\"+\n\x00😀za\"+\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "+"]	"a\"+\n\x00😀za\"+\n\x00😀za\"+\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '�']	"a\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '�']	"a\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '\x02']	"a\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "a\"é\n\x00😀z" '\x02']	"a\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "a\"é\n\x00😀z"]	"a\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "a\"é\n\x00😀z"]	"a\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀za\"a\"é\n\x00😀z\n\x00😀z"	0
+strings.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "<new>" '\x01']	"a\"<new>\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "<new>" '\x01']	"a\"<new>\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "<new>"]	"a\"<new>\n\x00😀za\"<new>\n\x00😀za\"<new>\n\x00😀z"	0
+bytes.ReplaceAll	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z" "é" "<new>"]	"a\"<new>\n\x00😀za\"<new>\n\x00😀za\"<new>\n\x00😀z"	0
+Replacer.Replace	[["a" "b"] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"b\"é\n\x00😀zb\"é\n\x00😀zb\"é\n\x00😀z"	0
+Replacer.WriteString	[["a" "b"] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"33 <nil> 33 b\"é\n\x00😀zb\"é\n\x00😀zb\"é\n\x00😀z b\"é\n\x00😀zb\"é\n\x00😀zb\"é\n\x00😀z"	0
+Replacer.Replace	[["a" "bb" "-" ""] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"bb\"é\n\x00😀zbb\"é\n\x00😀zbb\"é\n\x00😀z"	0
+Replacer.WriteString	[["a" "bb" "-" ""] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"36 <nil> 36 bb\"é\n\x00😀zbb\"é\n\x00😀zbb\"é\n\x00😀z bb\"é\n\x00😀zbb\"é\n\x00😀zbb\"é\n\x00😀z"	0
+Replacer.Replace	[["--" "a\"é\n\x00😀z"] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+Replacer.WriteString	[["--" "a\"é\n\x00😀z"] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"33 <nil> 33 a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+Replacer.Replace	[["a" "1" "é" "2" "\n\x00" "3"] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"1\"23😀z1\"23😀z1\"23😀z"	0
+Replacer.WriteString	[["a" "1" "é" "2" "\n\x00" "3"] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"27 <nil> 27 1\"23😀z1\"23😀z1\"23😀z 1\"23😀z1\"23😀z1\"23😀z"	0
+Replacer.Replace	[["" "+"] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+"	0
+Replacer.WriteString	[["" "+"] "a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"67 <nil> 67 +a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+ +a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+a+\"+\xc3+\xa9+\n+\x00+\xf0+\x9f+\x98+\x80+z+"	0
+Builder	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"33 <nil> 33 138 a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z|éa\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z|é"	0
+Buffer	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"33 <nil> 33 a\"\xc3 33 161 \xa9\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z|\xa9\n\x00😀za\"é\n\x00\xf0\x9fé end"	0
+Buffer.Truncate out of range	["a\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"]	"panic: bytes.Buffer: truncation out of range"	0
+strings.ToUpper	["a-b--c---"]	"A-B--C---"	0
+bytes.ToUpper	["a-b--c---"]	"A-B--C---"	0
+strings.ToLower	["a-b--c---"]	"a-b--c---"	0
+bytes.ToLower	["a-b--c---"]	"a-b--c---"	0
+strings.Title	["a-b--c---"]	"A-B--C---"	0
+bytes.Title	["a-b--c---"]	"A-B--C---"	0
+strings.Map	["identity" "a-b--c---"]	"a-b--c---"	9
+bytes.Map	["identity" "a-b--c---"]	"a-b--c---"	9
+strings.Map	["upper" "a-b--c---"]	"A-B--C---"	9
+bytes.Map	["upper" "a-b--c---"]	"A-B--C---"	9
+strings.Map	["drop spaces" "a-b--c---"]	"a-b--c---"	9
+bytes.Map	["drop spaces" "a-b--c---"]	"a-b--c---"	9
+strings.Map	["invalid rune" "a-b--c---"]	"�-b--c---"	9
+bytes.Map	["invalid rune" "a-b--c---"]	"�-b--c---"	9
+strings.Map	["longer rune" "a-b--c---"]	"😀😀😀😀😀😀😀😀😀"	9
+bytes.Map	["longer rune" "a-b--c---"]	"😀😀😀😀😀😀😀😀😀"	9
+strings.Map	["panic at the third call" "a-b--c---"]	"panic: the callback panics"	3
+bytes.Map	["panic at the third call" "a-b--c---"]	"panic: the callback panics"	3
+strings.Repeat	["a-b--c---" '�']	"panic: strings: negative Repeat count"	0
+bytes.Repeat	["a-b--c---" '�']	"panic: bytes: negative Repeat count"	0
+strings.Repeat	["a-b--c---" '\x00']	""	0
+bytes.Repeat	["a-b--c---" '\x00']	""	0
+strings.Repeat	["a-b--c---" '\x01']	"a-b--c---"	0
+bytes.Repeat	["a-b--c---" '\x01']	"a-b--c---"	0
+strings.Repeat	["a-b--c---" '\x03']	"a-b--c---a-b--c---a-b--c---"	0
+bytes.Repeat	["a-b--c---" '\x03']	"a-b--c---a-b--c---a-b--c---"	0
+strings.Join	["a-b--c---" ""]	"a-b--c---a-b--c---"	0
+bytes.Join	["a-b--c---" ""]	"a-b--c---a-b--c---"	0
+strings.Join of 1	["a-b--c---" ""]	"a-b--c---"	0
+bytes.Join of 1	["a-b--c---" ""]	"a-b--c---"	0
+strings.Join	["a-b--c---" ","]	"a-b--c---,,a-b--c---"	0
+bytes.Join	["a-b--c---" ","]	"a-b--c---,,a-b--c---"	0
+strings.Join of 1	["a-b--c---" ","]	"a-b--c---"	0
+bytes.Join of 1	["a-b--c---" ","]	"a-b--c---"	0
+strings.Join	["a-b--c---" "a\"é\n\x00😀z"]	"a-b--c---a\"é\n\x00😀za\"é\n\x00😀za-b--c---"	0
+bytes.Join	["a-b--c---" "a\"é\n\x00😀z"]	"a-b--c---a\"é\n\x00😀za\"é\n\x00😀za-b--c---"	0
+strings.Join of 1	["a-b--c---" "a\"é\n\x00😀z"]	"a-b--c---"	0
+bytes.Join of 1	["a-b--c---" "a\"é\n\x00😀z"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "" "" '�']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "" "" '�']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "" "" '\x02']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "" "" '\x02']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "" ""]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "" ""]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "" "+" '\x01']	"+a-b--c---"	0
+bytes.Replace	["a-b--c---" "" "+" '\x01']	"+a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "" "+"]	"+a+-+b+-+-+c+-+-+-+"	0
+bytes.ReplaceAll	["a-b--c---" "" "+"]	"+a+-+b+-+-+c+-+-+-+"	0
+strings.Replace	["a-b--c---" "" "a\"é\n\x00😀z" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "" "a\"é\n\x00😀z" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z-a\"é\n\x00😀zba\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀zca\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀z"	0
+bytes.Replace	["a-b--c---" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀zaa\"é\n\x00😀z-a\"é\n\x00😀zba\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀zca\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀z"	0
+strings.ReplaceAll	["a-b--c---" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z-a\"é\n\x00😀zba\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀zca\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a-b--c---" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀zaa\"é\n\x00😀z-a\"é\n\x00😀zba\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀zca\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀z-a\"é\n\x00😀z"	0
+strings.Replace	["a-b--c---" "" "<new>" '�']	"<new>a<new>-<new>b<new>-<new>-<new>c<new>-<new>-<new>-<new>"	0
+bytes.Replace	["a-b--c---" "" "<new>" '�']	"<new>a<new>-<new>b<new>-<new>-<new>c<new>-<new>-<new>-<new>"	0
+strings.Replace	["a-b--c---" "" "<new>" '\x02']	"<new>a<new>-b--c---"	0
+bytes.Replace	["a-b--c---" "" "<new>" '\x02']	"<new>a<new>-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "" "<new>"]	"<new>a<new>-<new>b<new>-<new>-<new>c<new>-<new>-<new>-<new>"	0
+bytes.ReplaceAll	["a-b--c---" "" "<new>"]	"<new>a<new>-<new>b<new>-<new>-<new>c<new>-<new>-<new>-<new>"	0
+strings.Replace	["a-b--c---" "-" "" '\x01']	"ab--c---"	0
+bytes.Replace	["a-b--c---" "-" "" '\x01']	"ab--c---"	0
+strings.ReplaceAll	["a-b--c---" "-" ""]	"abc"	0
+bytes.ReplaceAll	["a-b--c---" "-" ""]	"abc"	0
+strings.Replace	["a-b--c---" "-" "+" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "-" "+" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "-" "+" 'd']	"a+b++c+++"	0
+bytes.Replace	["a-b--c---" "-" "+" 'd']	"a+b++c+++"	0
+strings.ReplaceAll	["a-b--c---" "-" "+"]	"a+b++c+++"	0
+bytes.ReplaceAll	["a-b--c---" "-" "+"]	"a+b++c+++"	0
+strings.Replace	["a-b--c---" "-" "a\"é\n\x00😀z" '�']	"aa\"é\n\x00😀zba\"é\n\x00😀za\"é\n\x00😀zca\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.Replace	["a-b--c---" "-" "a\"é\n\x00😀z" '�']	"aa\"é\n\x00😀zba\"é\n\x00😀za\"é\n\x00😀zca\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a-b--c---" "-" "a\"é\n\x00😀z" '\x02']	"aa\"é\n\x00😀zba\"é\n\x00😀z-c---"	0
+bytes.Replace	["a-b--c---" "-" "a\"é\n\x00😀z" '\x02']	"aa\"é\n\x00😀zba\"é\n\x00😀z-c---"	0
+strings.ReplaceAll	["a-b--c---" "-" "a\"é\n\x00😀z"]	"aa\"é\n\x00😀zba\"é\n\x00😀za\"é\n\x00😀zca\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+bytes.ReplaceAll	["a-b--c---" "-" "a\"é\n\x00😀z"]	"aa\"é\n\x00😀zba\"é\n\x00😀za\"é\n\x00😀zca\"é\n\x00😀za\"é\n\x00😀za\"é\n\x00😀z"	0
+strings.Replace	["a-b--c---" "-" "<new>" '\x01']	"a<new>b--c---"	0
+bytes.Replace	["a-b--c---" "-" "<new>" '\x01']	"a<new>b--c---"	0
+strings.ReplaceAll	["a-b--c---" "-" "<new>"]	"a<new>b<new><new>c<new><new><new>"	0
+bytes.ReplaceAll	["a-b--c---" "-" "<new>"]	"a<new>b<new><new>c<new><new><new>"	0
+strings.Replace	["a-b--c---" "--" "" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "--" "" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "--" "" 'd']	"a-bc-"	0
+bytes.Replace	["a-b--c---" "--" "" 'd']	"a-bc-"	0
+strings.ReplaceAll	["a-b--c---" "--" ""]	"a-bc-"	0
+bytes.ReplaceAll	["a-b--c---" "--" ""]	"a-bc-"	0
+strings.Replace	["a-b--c---" "--" "+" '�']	"a-b+c+-"	0
+bytes.Replace	["a-b--c---" "--" "+" '�']	"a-b+c+-"	0
+strings.Replace	["a-b--c---" "--" "+" '\x02']	"a-b+c+-"	0
+bytes.Replace	["a-b--c---" "--" "+" '\x02']	"a-b+c+-"	0
+strings.ReplaceAll	["a-b--c---" "--" "+"]	"a-b+c+-"	0
+bytes.ReplaceAll	["a-b--c---" "--" "+"]	"a-b+c+-"	0
+strings.Replace	["a-b--c---" "--" "a\"é\n\x00😀z" '\x01']	"a-ba\"é\n\x00😀zc---"	0
+bytes.Replace	["a-b--c---" "--" "a\"é\n\x00😀z" '\x01']	"a-ba\"é\n\x00😀zc---"	0
+strings.ReplaceAll	["a-b--c---" "--" "a\"é\n\x00😀z"]	"a-ba\"é\n\x00😀zca\"é\n\x00😀z-"	0
+bytes.ReplaceAll	["a-b--c---" "--" "a\"é\n\x00😀z"]	"a-ba\"é\n\x00😀zca\"é\n\x00😀z-"	0
+strings.Replace	["a-b--c---" "--" "<new>" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "--" "<new>" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "--" "<new>" 'd']	"a-b<new>c<new>-"	0
+bytes.Replace	["a-b--c---" "--" "<new>" 'd']	"a-b<new>c<new>-"	0
+strings.ReplaceAll	["a-b--c---" "--" "<new>"]	"a-b<new>c<new>-"	0
+bytes.ReplaceAll	["a-b--c---" "--" "<new>"]	"a-b<new>c<new>-"	0
+strings.Replace	["a-b--c---" "a" "" '�']	"-b--c---"	0
+bytes.Replace	["a-b--c---" "a" "" '�']	"-b--c---"	0
+strings.Replace	["a-b--c---" "a" "" '\x02']	"-b--c---"	0
+bytes.Replace	["a-b--c---" "a" "" '\x02']	"-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "a" ""]	"-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "a" ""]	"-b--c---"	0
+strings.Replace	["a-b--c---" "a" "+" '\x01']	"+-b--c---"	0
+bytes.Replace	["a-b--c---" "a" "+" '\x01']	"+-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "a" "+"]	"+-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "a" "+"]	"+-b--c---"	0
+strings.Replace	["a-b--c---" "a" "a\"é\n\x00😀z" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "a" "a\"é\n\x00😀z" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z-b--c---"	0
+bytes.Replace	["a-b--c---" "a" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "a" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z-b--c---"	0
+strings.Replace	["a-b--c---" "a" "<new>" '�']	"<new>-b--c---"	0
+bytes.Replace	["a-b--c---" "a" "<new>" '�']	"<new>-b--c---"	0
+strings.Replace	["a-b--c---" "a" "<new>" '\x02']	"<new>-b--c---"	0
+bytes.Replace	["a-b--c---" "a" "<new>" '\x02']	"<new>-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "a" "<new>"]	"<new>-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "a" "<new>"]	"<new>-b--c---"	0
+strings.Replace	["a-b--c---" "\n\x00" "" '\x01']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "\n\x00" "" '\x01']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "\n\x00" ""]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "\n\x00" ""]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "\n\x00" "+" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "\n\x00" "+" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "\n\x00" "+" 'd']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "\n\x00" "+" 'd']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "\n\x00" "+"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "\n\x00" "+"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "\n\x00" "a\"é\n\x00😀z" '�']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "\n\x00" "a\"é\n\x00😀z" '�']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "\n\x00" "a\"é\n\x00😀z" '\x02']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "\n\x00" "a\"é\n\x00😀z"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "\n\x00" "a\"é\n\x00😀z"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "\n\x00" "<new>" '\x01']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "\n\x00" "<new>" '\x01']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "\n\x00" "<new>"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "\n\x00" "<new>"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "a\"é\n\x00😀z" "" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "a\"é\n\x00😀z" "" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "a\"é\n\x00😀z" "" 'd']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "a\"é\n\x00😀z" "" 'd']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "a\"é\n\x00😀z" ""]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "a\"é\n\x00😀z" ""]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "a\"é\n\x00😀z" "+" '�']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "a\"é\n\x00😀z" "+" '�']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "a\"é\n\x00😀z" "+" '\x02']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "a\"é\n\x00😀z" "+" '\x02']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "a\"é\n\x00😀z" "+"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "a\"é\n\x00😀z" "+"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "a\"é\n\x00😀z" "<new>" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "a\"é\n\x00😀z" "<new>" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "a\"é\n\x00😀z" "<new>" 'd']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "a\"é\n\x00😀z" "<new>" 'd']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "a\"é\n\x00😀z" "<new>"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "a\"é\n\x00😀z" "<new>"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "none" "" '�']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "none" "" '�']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "none" "" '\x02']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "none" "" '\x02']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "none" ""]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "none" ""]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "none" "+" '\x01']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "none" "+" '\x01']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "none" "+"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "none" "+"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "none" "a\"é\n\x00😀z" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "none" "a\"é\n\x00😀z" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "none" "a\"é\n\x00😀z" 'd']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "none" "a\"é\n\x00😀z" 'd']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "none" "a\"é\n\x00😀z"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "none" "a\"é\n\x00😀z"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "none" "<new>" '�']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "none" "<new>" '�']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "none" "<new>" '\x02']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "none" "<new>" '\x02']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "none" "<new>"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "none" "<new>"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "é" "" '\x01']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "é" "" '\x01']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "é" ""]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "é" ""]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "é" "+" '\x00']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "é" "+" '\x00']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "é" "+" 'd']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "é" "+" 'd']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "é" "+"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "é" "+"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "é" "a\"é\n\x00😀z" '�']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "é" "a\"é\n\x00😀z" '�']	"a-b--c---"	0
+strings.Replace	["a-b--c---" "é" "a\"é\n\x00😀z" '\x02']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "é" "a\"é\n\x00😀z" '\x02']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "é" "a\"é\n\x00😀z"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "é" "a\"é\n\x00😀z"]	"a-b--c---"	0
+strings.Replace	["a-b--c---" "é" "<new>" '\x01']	"a-b--c---"	0
+bytes.Replace	["a-b--c---" "é" "<new>" '\x01']	"a-b--c---"	0
+strings.ReplaceAll	["a-b--c---" "é" "<new>"]	"a-b--c---"	0
+bytes.ReplaceAll	["a-b--c---" "é" "<new>"]	"a-b--c---"	0
+Replacer.Replace	[["a" "b"] "a-b--c---"]	"b-b--c---"	0
+Replacer.WriteString	[["a" "b"] "a-b--c---"]	"9 <nil> 9 b-b--c--- b-b--c---"	0
+Replacer.Replace	[["a" "bb" "-" ""] "a-b--c---"]	"bbbc"	0
+Replacer.WriteString	[["a" "bb" "-" ""] "a-b--c---"]	"4 <nil> 4 bbbc bbbc"	0
+Replacer.Replace	[["--" "a\"é\n\x00😀z"] "a-b--c---"]	"a-ba\"é\n\x00😀zca\"é\n\x00😀z-"	0
+Replacer.WriteString	[["--" "a\"é\n\x00😀z"] "a-b--c---"]	"27 <nil> 27 a-ba\"é\n\x00😀zca\"é\n\x00😀z- a-ba\"é\n\x00😀zca\"é\n\x00😀z-"	0
+Replacer.Replace	[["a" "1" "é" "2" "\n\x00" "3"] "a-b--c---"]	"1-b--c---"	0
+Replacer.WriteString	[["a" "1" "é" "2" "\n\x00" "3"] "a-b--c---"]	"9 <nil> 9 1-b--c--- 1-b--c---"	0
+Replacer.Replace	[["" "+"] "a-b--c---"]	"+a+-+b+-+-+c+-+-+-+"	0
+Replacer.WriteString	[["" "+"] "a-b--c---"]	"19 <nil> 19 +a+-+b+-+-+c+-+-+-+ +a+-+b+-+-+c+-+-+-+"	0
+Builder	["a-b--c---"]	"9 <nil> 9 42 a-b--c---a-b--c---|éa-b--c---a-b--c---|é"	0
+Buffer	["a-b--c---"]	"9 <nil> 9 a-b 9 41 --c---a-b--c---|--c-é end"	0
+Buffer.Truncate out of range	["a-b--c---"]	"panic: bytes.Buffer: truncation out of range"	0
+strings.ToUpper	["\xc3"]	"�"	0
+bytes.ToUpper	["\xc3"]	"�"	0
+strings.ToLower	["\xc3"]	"�"	0
+bytes.ToLower	["\xc3"]	"�"	0
+strings.Title	["\xc3"]	"�"	0
+bytes.Title	["\xc3"]	"�"	0
+strings.Map	["identity" "\xc3"]	"�"	1
+bytes.Map	["identity" "\xc3"]	"�"	1
+strings.Map	["upper" "\xc3"]	"�"	1
+bytes.Map	["upper" "\xc3"]	"�"	1
+strings.Map	["drop spaces" "\xc3"]	"�"	1
+bytes.Map	["drop spaces" "\xc3"]	"�"	1
+strings.Map	["invalid rune" "\xc3"]	"�"	1
+bytes.Map	["invalid rune" "\xc3"]	"�"	1
+strings.Map	["longer rune" "\xc3"]	"x"	1
+bytes.Map	["longer rune" "\xc3"]	"x"	1
+strings.Map	["panic at the third call" "\xc3"]	"\ufffe"	1
+bytes.Map	["panic at the third call" "\xc3"]	"\ufffe"	1
+strings.Repeat	["\xc3" '�']	"panic: strings: negative Repeat count"	0
+bytes.Repeat	["\xc3" '�']	"panic: bytes: negative Repeat count"	0
+strings.Repeat	["\xc3" '\x00']	""	0
+bytes.Repeat	["\xc3" '\x00']	""	0
+strings.Repeat	["\xc3" '\x01']	"\xc3"	0
+bytes.Repeat	["\xc3" '\x01']	"\xc3"	0
+strings.Repeat	["\xc3" '\x03']	"\xc3\xc3\xc3"	0
+bytes.Repeat	["\xc3" '\x03']	"\xc3\xc3\xc3"	0
+strings.Join	["\xc3" ""]	"\xc3\xc3"	0
+bytes.Join	["\xc3" ""]	"\xc3\xc3"	0
+strings.Join of 1	["\xc3" ""]	"\xc3"	0
+bytes.Join of 1	["\xc3" ""]	"\xc3"	0
+strings.Join	["\xc3" ","]	"\xc3,,\xc3"	0
+bytes.Join	["\xc3" ","]	"\xc3,,\xc3"	0
+strings.Join of 1	["\xc3" ","]	"\xc3"	0
+bytes.Join of 1	["\xc3" ","]	"\xc3"	0
+strings.Join	["\xc3" "a\"é\n\x00😀z"]	"\xc3a\"é\n\x00😀za\"é\n\x00😀z\xc3"	0
+bytes.Join	["\xc3" "a\"é\n\x00😀z"]	"\xc3a\"é\n\x00😀za\"é\n\x00😀z\xc3"	0
+strings.Join of 1	["\xc3" "a\"é\n\x00😀z"]	"\xc3"	0
+bytes.Join of 1	["\xc3" "a\"é\n\x00😀z"]	"\xc3"	0
+strings.Replace	["\xc3" "" "" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "" "" '�']	"\xc3"	0
+strings.Replace	["\xc3" "" "" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "" "" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "" ""]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "" ""]	"\xc3"	0
+strings.Replace	["\xc3" "" "+" '\x01']	"+\xc3"	0
+bytes.Replace	["\xc3" "" "+" '\x01']	"+\xc3"	0
+strings.ReplaceAll	["\xc3" "" "+"]	"+\xc3+"	0
+bytes.ReplaceAll	["\xc3" "" "+"]	"+\xc3+"	0
+strings.Replace	["\xc3" "" "a\"é\n\x00😀z" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "" "a\"é\n\x00😀z" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\xc3a\"é\n\x00😀z"	0
+bytes.Replace	["\xc3" "" "a\"é\n\x00😀z" 'd']	"a\"é\n\x00😀z\xc3a\"é\n\x00😀z"	0
+strings.ReplaceAll	["\xc3" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xc3a\"é\n\x00😀z"	0
+bytes.ReplaceAll	["\xc3" "" "a\"é\n\x00😀z"]	"a\"é\n\x00😀z\xc3a\"é\n\x00😀z"	0
+strings.Replace	["\xc3" "" "<new>" '�']	"<new>\xc3<new>"	0
+bytes.Replace	["\xc3" "" "<new>" '�']	"<new>\xc3<new>"	0
+strings.Replace	["\xc3" "" "<new>" '\x02']	"<new>\xc3<new>"	0
+bytes.Replace	["\xc3" "" "<new>" '\x02']	"<new>\xc3<new>"	0
+strings.ReplaceAll	["\xc3" "" "<new>"]	"<new>\xc3<new>"	0
+bytes.ReplaceAll	["\xc3" "" "<new>"]	"<new>\xc3<new>"	0
+strings.Replace	["\xc3" "-" "" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "-" "" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "-" ""]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "-" ""]	"\xc3"	0
+strings.Replace	["\xc3" "-" "+" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "-" "+" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "-" "+" 'd']	"\xc3"	0
+bytes.Replace	["\xc3" "-" "+" 'd']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "-" "+"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "-" "+"]	"\xc3"	0
+strings.Replace	["\xc3" "-" "a\"é\n\x00😀z" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "-" "a\"é\n\x00😀z" '�']	"\xc3"	0
+strings.Replace	["\xc3" "-" "a\"é\n\x00😀z" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "-" "a\"é\n\x00😀z" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "-" "a\"é\n\x00😀z"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "-" "a\"é\n\x00😀z"]	"\xc3"	0
+strings.Replace	["\xc3" "-" "<new>" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "-" "<new>" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "-" "<new>"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "-" "<new>"]	"\xc3"	0
+strings.Replace	["\xc3" "--" "" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "--" "" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "--" "" 'd']	"\xc3"	0
+bytes.Replace	["\xc3" "--" "" 'd']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "--" ""]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "--" ""]	"\xc3"	0
+strings.Replace	["\xc3" "--" "+" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "--" "+" '�']	"\xc3"	0
+strings.Replace	["\xc3" "--" "+" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "--" "+" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "--" "+"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "--" "+"]	"\xc3"	0
+strings.Replace	["\xc3" "--" "a\"é\n\x00😀z" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "--" "a\"é\n\x00😀z" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "--" "a\"é\n\x00😀z"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "--" "a\"é\n\x00😀z"]	"\xc3"	0
+strings.Replace	["\xc3" "--" "<new>" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "--" "<new>" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "--" "<new>" 'd']	"\xc3"	0
+bytes.Replace	["\xc3" "--" "<new>" 'd']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "--" "<new>"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "--" "<new>"]	"\xc3"	0
+strings.Replace	["\xc3" "a" "" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "a" "" '�']	"\xc3"	0
+strings.Replace	["\xc3" "a" "" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "a" "" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "a" ""]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "a" ""]	"\xc3"	0
+strings.Replace	["\xc3" "a" "+" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "a" "+" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "a" "+"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "a" "+"]	"\xc3"	0
+strings.Replace	["\xc3" "a" "a\"é\n\x00😀z" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "a" "a\"é\n\x00😀z" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "a" "a\"é\n\x00😀z" 'd']	"\xc3"	0
+bytes.Replace	["\xc3" "a" "a\"é\n\x00😀z" 'd']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "a" "a\"é\n\x00😀z"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "a" "a\"é\n\x00😀z"]	"\xc3"	0
+strings.Replace	["\xc3" "a" "<new>" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "a" "<new>" '�']	"\xc3"	0
+strings.Replace	["\xc3" "a" "<new>" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "a" "<new>" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "a" "<new>"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "a" "<new>"]	"\xc3"	0
+strings.Replace	["\xc3" "\n\x00" "" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "\n\x00" "" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "\n\x00" ""]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "\n\x00" ""]	"\xc3"	0
+strings.Replace	["\xc3" "\n\x00" "+" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "\n\x00" "+" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "\n\x00" "+" 'd']	"\xc3"	0
+bytes.Replace	["\xc3" "\n\x00" "+" 'd']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "\n\x00" "+"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "\n\x00" "+"]	"\xc3"	0
+strings.Replace	["\xc3" "\n\x00" "a\"é\n\x00😀z" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "\n\x00" "a\"é\n\x00😀z" '�']	"\xc3"	0
+strings.Replace	["\xc3" "\n\x00" "a\"é\n\x00😀z" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "\n\x00" "a\"é\n\x00😀z" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "\n\x00" "a\"é\n\x00😀z"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "\n\x00" "a\"é\n\x00😀z"]	"\xc3"	0
+strings.Replace	["\xc3" "\n\x00" "<new>" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "\n\x00" "<new>" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "\n\x00" "<new>"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "\n\x00" "<new>"]	"\xc3"	0
+strings.Replace	["\xc3" "a\"é\n\x00😀z" "" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "a\"é\n\x00😀z" "" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "a\"é\n\x00😀z" "" 'd']	"\xc3"	0
+bytes.Replace	["\xc3" "a\"é\n\x00😀z" "" 'd']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "a\"é\n\x00😀z" ""]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "a\"é\n\x00😀z" ""]	"\xc3"	0
+strings.Replace	["\xc3" "a\"é\n\x00😀z" "+" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "a\"é\n\x00😀z" "+" '�']	"\xc3"	0
+strings.Replace	["\xc3" "a\"é\n\x00😀z" "+" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "a\"é\n\x00😀z" "+" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "a\"é\n\x00😀z" "+"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "a\"é\n\x00😀z" "+"]	"\xc3"	0
+strings.Replace	["\xc3" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "a\"é\n\x00😀z" "a\"é\n\x00😀z" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "a\"é\n\x00😀z" "a\"é\n\x00😀z"]	"\xc3"	0
+strings.Replace	["\xc3" "a\"é\n\x00😀z" "<new>" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "a\"é\n\x00😀z" "<new>" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "a\"é\n\x00😀z" "<new>" 'd']	"\xc3"	0
+bytes.Replace	["\xc3" "a\"é\n\x00😀z" "<new>" 'd']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "a\"é\n\x00😀z" "<new>"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "a\"é\n\x00😀z" "<new>"]	"\xc3"	0
+strings.Replace	["\xc3" "none" "" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "none" "" '�']	"\xc3"	0
+strings.Replace	["\xc3" "none" "" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "none" "" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "none" ""]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "none" ""]	"\xc3"	0
+strings.Replace	["\xc3" "none" "+" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "none" "+" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "none" "+"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "none" "+"]	"\xc3"	0
+strings.Replace	["\xc3" "none" "a\"é\n\x00😀z" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "none" "a\"é\n\x00😀z" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "none" "a\"é\n\x00😀z" 'd']	"\xc3"	0
+bytes.Replace	["\xc3" "none" "a\"é\n\x00😀z" 'd']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "none" "a\"é\n\x00😀z"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "none" "a\"é\n\x00😀z"]	"\xc3"	0
+strings.Replace	["\xc3" "none" "<new>" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "none" "<new>" '�']	"\xc3"	0
+strings.Replace	["\xc3" "none" "<new>" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "none" "<new>" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "none" "<new>"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "none" "<new>"]	"\xc3"	0
+strings.Replace	["\xc3" "é" "" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "é" "" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "é" ""]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "é" ""]	"\xc3"	0
+strings.Replace	["\xc3" "é" "+" '\x00']	"\xc3"	0
+bytes.Replace	["\xc3" "é" "+" '\x00']	"\xc3"	0
+strings.Replace	["\xc3" "é" "+" 'd']	"\xc3"	0
+bytes.Replace	["\xc3" "é" "+" 'd']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "é" "+"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "é" "+"]	"\xc3"	0
+strings.Replace	["\xc3" "é" "a\"é\n\x00😀z" '�']	"\xc3"	0
+bytes.Replace	["\xc3" "é" "a\"é\n\x00😀z" '�']	"\xc3"	0
+strings.Replace	["\xc3" "é" "a\"é\n\x00😀z" '\x02']	"\xc3"	0
+bytes.Replace	["\xc3" "é" "a\"é\n\x00😀z" '\x02']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "é" "a\"é\n\x00😀z"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "é" "a\"é\n\x00😀z"]	"\xc3"	0
+strings.Replace	["\xc3" "é" "<new>" '\x01']	"\xc3"	0
+bytes.Replace	["\xc3" "é" "<new>" '\x01']	"\xc3"	0
+strings.ReplaceAll	["\xc3" "é" "<new>"]	"\xc3"	0
+bytes.ReplaceAll	["\xc3" "é" "<new>"]	"\xc3"	0
+Replacer.Replace	[["a" "b"] "\xc3"]	"\xc3"	0
+Replacer.WriteString	[["a" "b"] "\xc3"]	"1 <nil> 1 \xc3 \xc3"	0
+Replacer.Replace	[["a" "bb" "-" ""] "\xc3"]	"\xc3"	0
+Replacer.WriteString	[["a" "bb" "-" ""] "\xc3"]	"1 <nil> 1 \xc3 \xc3"	0
+Replacer.Replace	[["--" "a\"é\n\x00😀z"] "\xc3"]	"\xc3"	0
+Replacer.WriteString	[["--" "a\"é\n\x00😀z"] "\xc3"]	"1 <nil> 1 \xc3 \xc3"	0
+Replacer.Replace	[["a" "1" "é" "2" "\n\x00" "3"] "\xc3"]	"\xc3"	0
+Replacer.WriteString	[["a" "1" "é" "2" "\n\x00" "3"] "\xc3"]	"1 <nil> 1 \xc3 \xc3"	0
+Replacer.Replace	[["" "+"] "\xc3"]	"+\xc3+"	0
+Replacer.WriteString	[["" "+"] "\xc3"]	"3 <nil> 3 +\xc3+ +\xc3+"	0
+Builder	["\xc3"]	"1 <nil> 1 10 \xc3\xc3|é\xc3\xc3|é"	0
+Buffer	["\xc3"]	"1 <nil> 1 \xc3\xc3| 1 1 é end"	0
+Buffer.Truncate out of range	["\xc3"]	"panic: bytes.Buffer: truncation out of range"	0
