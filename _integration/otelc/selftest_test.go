@@ -6,6 +6,7 @@
 package otelc_test
 
 import (
+	"bufio"
 	"crypto/md5" //nolint:gosec // Deliberately exercise weak hash detection.
 	"fmt"
 	"net/http"
@@ -43,17 +44,21 @@ type missingHook struct {
 	orchestrion, otelc, function string
 	// logged is the log line that names the hook.
 	logged string
-	// trackingOn is true when only the wrapper is off, and false when taint tracking is off.
+	// trackingOn is true when only the wrappers of 1 package are off, and false when taint tracking is off.
 	trackingOn bool
+	// wrapper is the package whose wrappers are off, when trackingOn is true.
+	wrapper string
 }
 
 var missingHooks = []missingHook{
 	{name: "runtime-lowering", rules: "internal/taint/heapranges", orchestrion: "id: heap.lowering.concatstrings", otelc: "lowering_concatstrings:",
 		function: "concatstrings", logged: "heap taint tracking: off (lowering probe: concat)"},
 	{name: "fmt-wrapper", rules: "instrumentation/stdlib", orchestrion: "id: fmt-buffer-write-string", otelc: "fmt_buffer_write_string:",
-		function: "writeString", logged: "fmt taint propagation disabled: self-test: the hook of (*buffer).writeString does not work", trackingOn: true},
+		function: "writeString", logged: "fmt taint propagation disabled: self-test: the hook of (*buffer).writeString does not work", trackingOn: true, wrapper: "fmt"},
 	{name: "fmt-printer-free", rules: "instrumentation/stdlib", orchestrion: "id: fmt-printer-free", otelc: "fmt_printer_free:",
-		function: "free", logged: "fmt taint propagation disabled: self-test: the hook of (*pp).free does not work", trackingOn: true},
+		function: "free", logged: "fmt taint propagation disabled: self-test: the hook of (*pp).free does not work", trackingOn: true, wrapper: "fmt"},
+	{name: "bufio-reader-fill", rules: "instrumentation/stdlib", orchestrion: "id: bufio-reader-fill", otelc: "bufio_reader_fill:",
+		function: "fill", logged: "bufio taint propagation disabled: self-test: the hook of (*bufio.Reader).fill does not work", trackingOn: true, wrapper: "bufio"},
 	{name: "sink", rules: "iast/injection/sql", orchestrion: "id: sql-DB-ExecContext", otelc: "sql_db_execcontext:",
 		function: "ExecContext", logged: "heap taint tracking stopped: sink probe: DB.ExecContext"},
 	{name: "server-wrapper", rules: "instrumentation/httptrace", orchestrion: "id: request-owner-before-handle", otelc: "owner_before_handle:",
@@ -164,8 +169,14 @@ func checkMissingHook(t *testing.T, hook missingHook) {
 		tagCase(r, r.Header.Get("X-Case"))
 		_ = md5.Sum([]byte("weak")) //nolint:gosec // Deliberately exercise weak hash detection.
 		value := r.URL.Query().Get("v")
-		if r.PathValue("build") == "fmt" {
+		switch r.PathValue("build") {
+		case "fmt":
 			value = fmt.Sprintf("%s;", value)
+		case "bufio":
+			// The copy of a strings.Reader labels the buffer of the bufio.Reader, and the bufio.Reader copies it.
+			copied := make([]byte, len(value))
+			n, _ := bufio.NewReader(strings.NewReader(value)).Read(copied)
+			value = string(copied[:n])
 		}
 		runQuery(r.Context(), db, value)
 		_, _ = w.Write([]byte("answer"))
@@ -184,7 +195,7 @@ func checkMissingHook(t *testing.T, hook missingHook) {
 	a := startAgent(t, true)
 	var names []string
 	for _, tr := range transports(t, mux) {
-		for _, how := range []string{"concatenation", "fmt"} {
+		for _, how := range []string{"concatenation", "fmt", "bufio"} {
 			name := tr.name + "/" + how
 			if body := tr.do(t, request{method: http.MethodGet, target: "/" + how + "?v=" + v, headers: map[string]string{"X-Case": name}}); body != "answer" {
 				t.Errorf("%s: the application answered %q", name, body)
@@ -197,8 +208,12 @@ func checkMissingHook(t *testing.T, hook missingHook) {
 		t.Error("a command with no path started a process")
 	}
 	sent := a.finishedSpans(t)
-	if heapranges.Enabled() != hook.trackingOn || (hook.trackingOn && testcontrol.FmtReady()) {
-		t.Fatalf("taint tracking is on: %v, the fmt wrappers are on: %v", heapranges.Enabled(), testcontrol.FmtReady())
+	if heapranges.Enabled() != hook.trackingOn {
+		t.Fatalf("taint tracking is on: %v", heapranges.Enabled())
+	}
+	// Only the wrappers of the package that has the missing hook are off.
+	if hook.trackingOn && (testcontrol.FmtReady() != (hook.wrapper != "fmt") || testcontrol.ReadersReady() != (hook.wrapper != "bufio")) {
+		t.Fatalf("the wrappers of %s are off: the fmt wrappers are on: %v, the reader wrappers are on: %v", hook.wrapper, testcontrol.FmtReady(), testcontrol.ReadersReady())
 	}
 	for _, name := range names {
 		span := spanOf(t, sent, name)
@@ -206,12 +221,18 @@ func checkMissingHook(t *testing.T, hook missingHook) {
 		if findings := findingsOf(event, constants.VulnerabilityTypeWeakHash); len(findings) != 1 {
 			t.Errorf("%s: %d weak hash findings, want 1", name, len(findings))
 		}
-		if hook.trackingOn && strings.HasSuffix(name, "/concatenation") {
-			checkFinding(t, name, span, constants.VulnerabilityTypeSqlInjection, queryPrefix+v+querySuffix,
-				taintedPart{value: v, origin: constants.OriginHttpRequestParameter, name: "v", source: v})
+		// A wrapper that is off gives the text of the original function, with no range.
+		_, how, _ := strings.Cut(name, "/")
+		if !hook.trackingOn || how == hook.wrapper {
+			checkNoFinding(t, name, span, constants.VulnerabilityTypeSqlInjection)
 			continue
 		}
-		checkNoFinding(t, name, span, constants.VulnerabilityTypeSqlInjection)
+		text := v
+		if how == "fmt" {
+			text += ";"
+		}
+		checkFinding(t, name, span, constants.VulnerabilityTypeSqlInjection, queryPrefix+text+querySuffix,
+			taintedPart{value: v, origin: constants.OriginHttpRequestParameter, name: "v", source: v})
 	}
 }
 

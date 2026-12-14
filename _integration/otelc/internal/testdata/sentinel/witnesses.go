@@ -26,4 +26,5 @@ var witnesses = map[string]func() error{
 	"bytes_buffer_ranges":      bytesBufferRanges,
 	"url_unescape_ranges":      urlUnescapeRanges,
 	"sql_sanitizer_marks":      sqlSanitizerMarks,
+	"bufio_reader_ranges":      bufioReaderRanges,
 }
