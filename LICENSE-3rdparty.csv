@@ -56,7 +56,7 @@
 "github.com/json-iterator/go","https://github.com/json-iterator/go","['MIT']","['json-iterator']"
 "github.com/klauspost/compress","https://github.com/klauspost/compress","['Apache-2.0', 'BSD-3-Clause', 'MIT']","['Caleb Spare', 'Evan Huus', 'Klaus Post', 'Pierre Curto', 'The Go Authors', 'The New York Times Company', 'The Snappy-Go Authors', 'The filepathx Authors']"
 "github.com/klauspost/cpuid/v2","https://github.com/klauspost/cpuid","['MIT']","['Klaus Post']"
-"github.com/lib/pq","https://github.com/lib/pq","['MIT']","[""'pq' Contributors"", 'Blake Mizerany']"
+"github.com/lib/pq","https://github.com/lib/pq","['MIT']","['Blake Mizerany', 'pq Contributors']"
 "github.com/lucasb-eyer/go-colorful","https://github.com/lucasb-eyer/go-colorful","['MIT']","['Lucas Beyer']"
 "github.com/mattn/go-colorable","https://github.com/mattn/go-colorable","['MIT']","['Yasuhiro Matsumoto']"
 "github.com/mattn/go-isatty","https://github.com/mattn/go-isatty","['MIT']","['Yasuhiro MATSUMOTO']"
