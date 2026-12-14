@@ -174,6 +174,10 @@ func wovenRanges(ddheapunsafe.Pointer, uintptr, ddheapunsafe.Pointer) uint32
 //go:noescape
 func wovenClear(ddheapunsafe.Pointer, uintptr, ddheapunsafe.Pointer)
 
+//go:linkname wovenMark
+//go:noescape
+func wovenMark(ddheapunsafe.Pointer, uintptr, uint8, ddheapunsafe.Pointer) bool
+
 //go:linkname wovenSet
 //go:noescape
 func wovenSet(ddheapunsafe.Pointer, uintptr, Origin, Kind, ddheapunsafe.Pointer) uint8
@@ -286,6 +290,9 @@ func testRecordRange(uint32, uint32, uint32, uint32, uint64, uint8, uint8, uint3
 
 //go:linkname testClearFailures
 func testClearFailures(uint32)
+
+//go:linkname testMarkFailures
+func testMarkFailures(uint32)
 
 //go:linkname testSetFailures
 func testSetFailures(uint32)
@@ -541,6 +548,7 @@ var _ = func() bool {
 	runtimeAny = wovenAny
 	runtimeRanges = wovenRanges
 	runtimeClear = wovenClear
+	runtimeMark = wovenMark
 	runtimeSet = wovenSet
 	runtimeCopy = wovenCopy
 	runtimeMap = wovenMap
@@ -569,6 +577,7 @@ var _ = func() bool {
 	ddheapknobs.SpanPoison = testSpanPoison
 	ddheapknobs.SetRangeLimit = testRangeLimit
 	ddheapknobs.ClearFailures = testClearFailures
+	ddheapknobs.MarkFailures = testMarkFailures
 	ddheapknobs.SetFailures = testSetFailures
 	ddheapknobs.CopyFailures = testCopyFailures
 	ddheapknobs.MapFailures = testMapFailures
