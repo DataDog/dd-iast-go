@@ -33,3 +33,14 @@ var (
 	// that does not work, or "".
 	ProbeFmt func() string
 )
+
+var (
+	// StringsReady reports whether the strings wrappers are on.
+	StringsReady func() bool
+	// BytesReady reports whether the bytes wrappers are on.
+	BytesReady func() bool
+	// RestartStrings runs the start checks of the strings wrappers again, with the failure of RestartFmt.
+	RestartStrings func(failure string)
+	// RestartBytes runs the start checks of the bytes wrappers again, with the failure of RestartFmt.
+	RestartBytes func(failure string)
+)

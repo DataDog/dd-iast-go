@@ -204,3 +204,546 @@ aspects:
     advice:
       - prepend-statements:
           template: if __dd_iast_fmt_ready() { __dd_iast_fmt_free(p) }
+
+  - id: strings-builder-write
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - receiver: "*strings.Builder"
+              - name: Write
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          imports:
+            ddiastunsafe: unsafe
+            ddiastio: io
+          template: |-
+            //go:linkname __dd_iast_strings_ready runtime.ddiastStringsIsReady
+            func __dd_iast_strings_ready() bool
+
+            //go:linkname __dd_iast_strings_woven github.com/DataDog/dd-iast-go/internal/taint/propagation.stringsWoven
+            var __dd_iast_strings_woven bool
+
+            func init() { __dd_iast_strings_woven = true }
+
+            //go:linkname __dd_iast_strings_enter github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterText
+            func __dd_iast_strings_enter(uint8) bool
+
+            //go:linkname __dd_iast_strings_enter_builder github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterBuilder
+            //go:noescape
+            func __dd_iast_strings_enter_builder(uint8, ddiastunsafe.Pointer) (ddiastunsafe.Pointer, int, bool)
+
+            //go:linkname __dd_iast_strings_builder_wrote github.com/DataDog/dd-iast-go/internal/taint/propagation.BuilderWrote
+            //go:noescape
+            func __dd_iast_strings_builder_wrote(ddiastunsafe.Pointer, int, ddiastunsafe.Pointer, int)
+
+            //go:linkname __dd_iast_strings_builder_grew github.com/DataDog/dd-iast-go/internal/taint/propagation.BuilderGrew
+            //go:noescape
+            func __dd_iast_strings_builder_grew(ddiastunsafe.Pointer, ddiastunsafe.Pointer, int)
+
+            //go:linkname __dd_iast_strings_cased github.com/DataDog/dd-iast-go/internal/taint/propagation.StringsCased
+            //go:noescape
+            func __dd_iast_strings_cased(string, string, bool)
+
+            //go:linkname __dd_iast_strings_mapped github.com/DataDog/dd-iast-go/internal/taint/propagation.StringsMapped
+            //go:noescape
+            func __dd_iast_strings_mapped(string, string, int)
+
+            //go:linkname __dd_iast_strings_replaced github.com/DataDog/dd-iast-go/internal/taint/propagation.StringsReplaced
+            //go:noescape
+            func __dd_iast_strings_replaced(string, string)
+
+            //go:linkname __dd_iast_strings_replacer_wrote github.com/DataDog/dd-iast-go/internal/taint/propagation.ReplacerWrote
+            //go:noescape
+            func __dd_iast_strings_replacer_wrote(ddiastio.Writer, int, string)
+
+            // The 3 functions below are the hooked functions of this package. A direct call from a hook makes the function
+            // recursive for the compiler, which then moves each input string to the heap. The result can be the input: the
+            // caller of the hooked function keeps the input live for as long as the result.
+
+            //go:linkname __dd_iast_strings_original_to_upper strings.ToUpper
+            //go:noescape
+            func __dd_iast_strings_original_to_upper(string) string
+
+            //go:linkname __dd_iast_strings_original_to_lower strings.ToLower
+            //go:noescape
+            func __dd_iast_strings_original_to_lower(string) string
+
+            //go:linkname __dd_iast_strings_original_map strings.Map
+            //go:noescape
+            func __dd_iast_strings_original_map(func(rune) rune, string) string
+
+            //go:noinline
+            func __dd_iast_strings_write(token uint8, b *Builder, p []byte) (int, bool) {
+            	_, size, ok := __dd_iast_strings_enter_builder(token, ddiastunsafe.Pointer(b))
+            	if !ok {
+            		return 0, false
+            	}
+            	n, _ := b.Write(p)
+            	__dd_iast_strings_builder_wrote(ddiastunsafe.Pointer(b), size, ddiastunsafe.Pointer(ddiastunsafe.SliceData(p)), len(p))
+            	return n, true
+            }
+
+            //go:noinline
+            func __dd_iast_strings_write_string(token uint8, b *Builder, s string) (int, bool) {
+            	_, size, ok := __dd_iast_strings_enter_builder(token, ddiastunsafe.Pointer(b))
+            	if !ok {
+            		return 0, false
+            	}
+            	n, _ := b.WriteString(s)
+            	__dd_iast_strings_builder_wrote(ddiastunsafe.Pointer(b), size, ddiastunsafe.Pointer(ddiastunsafe.StringData(s)), len(s))
+            	return n, true
+            }
+
+            //go:noinline
+            func __dd_iast_strings_grow(token uint8, b *Builder, n int) bool {
+            	data, size, ok := __dd_iast_strings_enter_builder(token, ddiastunsafe.Pointer(b))
+            	if !ok {
+            		return false
+            	}
+            	b.grow(n)
+            	__dd_iast_strings_builder_grew(ddiastunsafe.Pointer(b), data, size)
+            	return true
+            }
+
+            //go:noinline
+            func __dd_iast_strings_to_upper(token uint8, s string) (string, bool) {
+            	if !__dd_iast_strings_enter(token) {
+            		return "", false
+            	}
+            	result := __dd_iast_strings_original_to_upper(s)
+            	__dd_iast_strings_cased(result, s, true)
+            	return result, true
+            }
+
+            //go:noinline
+            func __dd_iast_strings_to_lower(token uint8, s string) (string, bool) {
+            	if !__dd_iast_strings_enter(token) {
+            		return "", false
+            	}
+            	result := __dd_iast_strings_original_to_lower(s)
+            	__dd_iast_strings_cased(result, s, false)
+            	return result, true
+            }
+
+            //go:noinline
+            func __dd_iast_strings_map(token uint8, mapping func(rune) rune, s string) (string, bool) {
+            	if !__dd_iast_strings_enter(token) {
+            		return "", false
+            	}
+            	// first is the number of the first call that returns another rune than its input.
+            	calls, first := 0, -1
+            	result := __dd_iast_strings_original_map(func(c rune) rune {
+            		r := mapping(c)
+            		if first < 0 && r != c {
+            			first = calls
+            		}
+            		calls++
+            		return r
+            	}, s)
+            	__dd_iast_strings_mapped(result, s, first)
+            	return result, true
+            }
+
+            //go:noinline
+            func __dd_iast_strings_replace(token uint8, r *Replacer, s string) (string, bool) {
+            	if !__dd_iast_strings_enter(token) {
+            		return "", false
+            	}
+            	result := r.Replace(s)
+            	__dd_iast_strings_replaced(result, s)
+            	return result, true
+            }
+
+            //go:noinline
+            func __dd_iast_strings_replacer_write(token uint8, r *Replacer, w ddiastio.Writer, s string) (int, error, bool) {
+            	if !__dd_iast_strings_enter(token) {
+            		return 0, nil, false
+            	}
+            	n, err := r.WriteString(w, s)
+            	__dd_iast_strings_replacer_wrote(w, n, s)
+            	return n, err, true
+            }
+      - prepend-statements:
+          template: if __dd_iast_strings_ready() { if n, ok := __dd_iast_strings_write(60, b, p); ok { return n, nil } }
+
+  - id: strings-builder-write-string
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - receiver: "*strings.Builder"
+              - name: WriteString
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strings_ready() { if n, ok := __dd_iast_strings_write_string(61, b, s); ok { return n, nil } }
+
+  - id: strings-builder-grow
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - receiver: "*strings.Builder"
+              - name: grow
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strings_ready() { if __dd_iast_strings_grow(62, b, n) { return } }
+
+  - id: strings-to-upper
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - name: ToUpper
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strings_ready() { if result, ok := __dd_iast_strings_to_upper(63, s); ok { return result } }
+
+  - id: strings-to-lower
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - name: ToLower
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strings_ready() { if result, ok := __dd_iast_strings_to_lower(64, s); ok { return result } }
+
+  - id: strings-map
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - name: Map
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strings_ready() { if result, ok := __dd_iast_strings_map(65, mapping, s); ok { return result } }
+
+  - id: strings-replacer-replace
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - receiver: "*strings.Replacer"
+              - name: Replace
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strings_ready() { if result, ok := __dd_iast_strings_replace(66, r, s); ok { return result } }
+
+  - id: strings-replacer-write-string
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - receiver: "*strings.Replacer"
+              - name: WriteString
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strings_ready() { if count, failure, ok := __dd_iast_strings_replacer_write(67, r, w, s); ok { return count, failure } }
+
+  - id: bytes-buffer-write
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - receiver: "*bytes.Buffer"
+              - name: Write
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          imports:
+            ddiastunsafe: unsafe
+          template: |-
+            //go:linkname __dd_iast_bytes_ready runtime.ddiastBytesIsReady
+            func __dd_iast_bytes_ready() bool
+
+            //go:linkname __dd_iast_bytes_woven github.com/DataDog/dd-iast-go/internal/taint/propagation.bytesWoven
+            var __dd_iast_bytes_woven bool
+
+            func init() { __dd_iast_bytes_woven = true }
+
+            //go:linkname __dd_iast_bytes_enter github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterText
+            func __dd_iast_bytes_enter(uint8) bool
+
+            //go:linkname __dd_iast_bytes_enter_buffer github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterBuffer
+            //go:noescape
+            func __dd_iast_bytes_enter_buffer(uint8, ddiastunsafe.Pointer) (ddiastunsafe.Pointer, int, int, bool)
+
+            //go:linkname __dd_iast_bytes_buffer_wrote github.com/DataDog/dd-iast-go/internal/taint/propagation.BufferWrote
+            //go:noescape
+            func __dd_iast_bytes_buffer_wrote(ddiastunsafe.Pointer, int, ddiastunsafe.Pointer, int)
+
+            //go:linkname __dd_iast_bytes_buffer_grew github.com/DataDog/dd-iast-go/internal/taint/propagation.BufferGrew
+            //go:noescape
+            func __dd_iast_bytes_buffer_grew(ddiastunsafe.Pointer, ddiastunsafe.Pointer, int, int)
+
+            //go:linkname __dd_iast_bytes_buffer_reset github.com/DataDog/dd-iast-go/internal/taint/propagation.BufferReset
+            //go:noescape
+            func __dd_iast_bytes_buffer_reset(ddiastunsafe.Pointer)
+
+            //go:linkname __dd_iast_bytes_buffer_truncated github.com/DataDog/dd-iast-go/internal/taint/propagation.BufferTruncated
+            //go:noescape
+            func __dd_iast_bytes_buffer_truncated(ddiastunsafe.Pointer, int)
+
+            //go:linkname __dd_iast_bytes_buffer_read_from github.com/DataDog/dd-iast-go/internal/taint/propagation.BufferReadFrom
+            //go:noescape
+            func __dd_iast_bytes_buffer_read_from(ddiastunsafe.Pointer)
+
+            //go:linkname __dd_iast_bytes_joined github.com/DataDog/dd-iast-go/internal/taint/propagation.BytesJoined
+            //go:noescape
+            func __dd_iast_bytes_joined([]byte, [][]byte, []byte)
+
+            //go:linkname __dd_iast_bytes_repeated github.com/DataDog/dd-iast-go/internal/taint/propagation.BytesRepeated
+            //go:noescape
+            func __dd_iast_bytes_repeated([]byte, []byte)
+
+            //go:linkname __dd_iast_bytes_replaced github.com/DataDog/dd-iast-go/internal/taint/propagation.BytesReplaced
+            //go:noescape
+            func __dd_iast_bytes_replaced([]byte, []byte, []byte, []byte, int)
+
+            //go:linkname __dd_iast_bytes_cased github.com/DataDog/dd-iast-go/internal/taint/propagation.BytesCased
+            //go:noescape
+            func __dd_iast_bytes_cased([]byte, []byte, bool)
+
+            //go:linkname __dd_iast_bytes_mapped github.com/DataDog/dd-iast-go/internal/taint/propagation.BytesMapped
+            //go:noescape
+            func __dd_iast_bytes_mapped([]byte)
+
+            //go:noinline
+            func __dd_iast_bytes_write(token uint8, b *Buffer, p []byte) (int, error, bool) {
+            	if !__dd_iast_bytes_enter(token) {
+            		return 0, nil, false
+            	}
+            	n, err := b.Write(p)
+            	__dd_iast_bytes_buffer_wrote(ddiastunsafe.Pointer(b), n, ddiastunsafe.Pointer(ddiastunsafe.SliceData(p)), len(p))
+            	return n, err, true
+            }
+
+            //go:noinline
+            func __dd_iast_bytes_write_string(token uint8, b *Buffer, s string) (int, error, bool) {
+            	if !__dd_iast_bytes_enter(token) {
+            		return 0, nil, false
+            	}
+            	n, err := b.WriteString(s)
+            	__dd_iast_bytes_buffer_wrote(ddiastunsafe.Pointer(b), n, ddiastunsafe.Pointer(ddiastunsafe.StringData(s)), len(s))
+            	return n, err, true
+            }
+
+            //go:noinline
+            func __dd_iast_bytes_grow(token uint8, b *Buffer, n int) (int, bool) {
+            	data, off, size, ok := __dd_iast_bytes_enter_buffer(token, ddiastunsafe.Pointer(b))
+            	if !ok {
+            		return 0, false
+            	}
+            	m := b.grow(n)
+            	__dd_iast_bytes_buffer_grew(ddiastunsafe.Pointer(b), data, off, size)
+            	return m, true
+            }
+
+            func __dd_iast_bytes_reset(b *Buffer) { __dd_iast_bytes_buffer_reset(ddiastunsafe.Pointer(b)) }
+
+            func __dd_iast_bytes_truncate(b *Buffer, n int) {
+            	__dd_iast_bytes_buffer_truncated(ddiastunsafe.Pointer(b), n)
+            }
+
+            func __dd_iast_bytes_read_from(b *Buffer) { __dd_iast_bytes_buffer_read_from(ddiastunsafe.Pointer(b)) }
+
+            //go:noinline
+            func __dd_iast_bytes_join(token uint8, s [][]byte, sep []byte) ([]byte, bool) {
+            	if !__dd_iast_bytes_enter(token) {
+            		return nil, false
+            	}
+            	result := Join(s, sep)
+            	__dd_iast_bytes_joined(result, s, sep)
+            	return result, true
+            }
+
+            //go:noinline
+            func __dd_iast_bytes_repeat(token uint8, b []byte, count int) ([]byte, bool) {
+            	if !__dd_iast_bytes_enter(token) {
+            		return nil, false
+            	}
+            	result := Repeat(b, count)
+            	__dd_iast_bytes_repeated(result, b)
+            	return result, true
+            }
+
+            //go:noinline
+            func __dd_iast_bytes_replace(token uint8, s, old, replacement []byte, n int) ([]byte, bool) {
+            	if !__dd_iast_bytes_enter(token) {
+            		return nil, false
+            	}
+            	result := Replace(s, old, replacement, n)
+            	__dd_iast_bytes_replaced(result, s, old, replacement, n)
+            	return result, true
+            }
+
+            //go:noinline
+            func __dd_iast_bytes_to_upper(token uint8, s []byte) ([]byte, bool) {
+            	if !__dd_iast_bytes_enter(token) {
+            		return nil, false
+            	}
+            	result := ToUpper(s)
+            	__dd_iast_bytes_cased(result, s, true)
+            	return result, true
+            }
+
+            //go:noinline
+            func __dd_iast_bytes_to_lower(token uint8, s []byte) ([]byte, bool) {
+            	if !__dd_iast_bytes_enter(token) {
+            		return nil, false
+            	}
+            	result := ToLower(s)
+            	__dd_iast_bytes_cased(result, s, false)
+            	return result, true
+            }
+
+            //go:noinline
+            func __dd_iast_bytes_map(token uint8, mapping func(r rune) rune, s []byte) ([]byte, bool) {
+            	if !__dd_iast_bytes_enter(token) {
+            		return nil, false
+            	}
+            	result := Map(mapping, s)
+            	__dd_iast_bytes_mapped(result)
+            	return result, true
+            }
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { if count, failure, ok := __dd_iast_bytes_write(70, b, p); ok { return count, failure } }
+
+  - id: bytes-buffer-write-string
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - receiver: "*bytes.Buffer"
+              - name: WriteString
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { if count, failure, ok := __dd_iast_bytes_write_string(71, b, s); ok { return count, failure } }
+
+  - id: bytes-buffer-grow
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - receiver: "*bytes.Buffer"
+              - name: grow
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { if m, ok := __dd_iast_bytes_grow(72, b, n); ok { return m } }
+
+  - id: bytes-buffer-reset
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - receiver: "*bytes.Buffer"
+              - name: Reset
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { __dd_iast_bytes_reset(b) }
+
+  - id: bytes-buffer-truncate
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - receiver: "*bytes.Buffer"
+              - name: Truncate
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { __dd_iast_bytes_truncate(b, n) }
+
+  - id: bytes-buffer-read-from
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - receiver: "*bytes.Buffer"
+              - name: ReadFrom
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { __dd_iast_bytes_read_from(b) }
+
+  - id: bytes-join
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - name: Join
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_join(73, s, sep); ok { return result } }
+
+  - id: bytes-repeat
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - name: Repeat
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_repeat(74, b, count); ok { return result } }
+
+  - id: bytes-replace
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - name: Replace
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_replace(75, s, old, new, n); ok { return result } }
+
+  - id: bytes-to-upper
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - name: ToUpper
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_to_upper(76, s); ok { return result } }
+
+  - id: bytes-to-lower
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - name: ToLower
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_to_lower(77, s); ok { return result } }
+
+  - id: bytes-map
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - name: Map
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_map(78, mapping, s); ok { return result } }
