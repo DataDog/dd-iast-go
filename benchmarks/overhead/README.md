@@ -95,6 +95,12 @@ two tools:
   copy of a string, a padding, `%q` and `%x`). The hooks make
   `(*buffer).write` and `(*buffer).writeString` of `fmt` too large for the
   compiler to inline, so this workload shows a cost also with the gate off.
+- `StringsAndBytes` measures the calls that the `strings` and `bytes` hooks
+  handle (writes to a `strings.Builder` and to a `bytes.Buffer`, `strings.Join`,
+  `strings.ReplaceAll` and `strings.ToUpper`). The hooks make
+  `(*Builder).Write` and `(*Builder).WriteString` of `strings`, and
+  `(*Buffer).Reset` and `(*Buffer).Truncate` of `bytes`, too large for the
+  compiler to inline, so this workload shows a cost also with the gate off.
 
 Each workload reports `ns/op`, `B/op`, and `allocs/op`. The runner uses
 `benchstat` to compare distributions. Prefer its confidence intervals over a

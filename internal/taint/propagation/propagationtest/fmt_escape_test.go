@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,6 +23,13 @@ import (
 )
 
 const escapeProgram = "github.com/DataDog/dd-iast-go/internal/taint/propagation/propagationtest/internal/fmtprog"
+
+// hookedPackages are the standard library packages that the text hooks change.
+var hookedPackages = []string{"fmt", "strings", "bytes"}
+
+// resultName is the name of a result in a message of the compiler. A tool can give a name to a result that has
+// none in the source.
+var resultName = regexp.MustCompile(`to result \S+`)
 
 var decisionLine = regexp.MustCompile(`^(.+?):\d+(?::\d+)?: (.+)$`)
 
@@ -57,10 +65,10 @@ func escapeDecisions(output string, packages ...string) (map[string]int, error) 
 		file := filepath.Base(match[1])
 		// A tool also adds code to a main package, for example to start a tracer: only the file of the program
 		// counts there.
-		if current != "fmt" && file != "main.go" {
+		if !slices.Contains(hookedPackages, current) && file != "main.go" && file != "text.go" {
 			continue
 		}
-		decisions[file+": "+message]++
+		decisions[file+": "+resultName.ReplaceAllString(message, "to result")]++
 	}
 	for _, pkg := range packages {
 		if !seen[pkg] {
@@ -130,14 +138,18 @@ func TestEscapeComparisonFindsNewEscapes(t *testing.T) {
 	}
 }
 
-// buildEscapeProgram builds the program with the escape decisions of the compiler for fmt and for the program,
-// and returns the output of the compiler.
+// buildEscapeProgram builds the program with the escape decisions of the compiler for the hooked packages and
+// for the program, and returns the output of the compiler.
 func buildEscapeProgram(t *testing.T, tool string) string {
 	t.Helper()
 	dir := t.TempDir()
 	// Orchestrion reads the compiler flags: it accepts neither "-m=2" nor a list of packages in 1 flag.
-	args := []string{"build", "-gcflags=fmt=-m -m", "-gcflags=" + escapeProgram + "=-m -m", "-o", filepath.Join(dir, "program"), escapeProgram}
-	cmd := exec.Command("go", args...) //nolint:gosec // The arguments are fixed.
+	args := []string{"build"}
+	for _, pkg := range append(slices.Clone(hookedPackages), escapeProgram) {
+		args = append(args, "-gcflags="+pkg+"=-m -m")
+	}
+	args = append(args, "-o", filepath.Join(dir, "program"), escapeProgram)
+	cmd := exec.Command("go", args...)
 	// Each build has its own cache: the compiler prints its decisions only when it compiles a package.
 	cmd.Env = append(os.Environ(), "GOCACHE="+filepath.Join(dir, "cache"), "GOFLAGS=")
 	if tool != "" {
@@ -157,7 +169,8 @@ func buildEscapeProgram(t *testing.T, tool string) string {
 	return string(output)
 }
 
-// TestTextWrapperEscapes fails when a hook makes a value of fmt, or of a program that calls fmt, go to the heap.
+// TestTextWrapperEscapes fails when a hook makes a value of fmt, strings or bytes, or of a program that calls
+// them, go to the heap.
 // A value that escapes only with the hooks allocates in every call, also when taint tracking is off.
 func TestTextWrapperEscapes(t *testing.T) {
 	if !build.Instrumented() {
@@ -177,14 +190,17 @@ func TestTextWrapperEscapes(t *testing.T) {
 		}
 	}
 	plainOutput, wovenOutput := buildEscapeProgram(t, ""), buildEscapeProgram(t, build.Tool())
-	if !strings.Contains(wovenOutput, "__dd_iast_fmt_free") {
-		t.Fatal("the instrumented build has no fmt hook")
+	for _, hook := range []string{"__dd_iast_fmt_free", "__dd_iast_strings_write_string", "__dd_iast_bytes_write_string"} {
+		if !strings.Contains(wovenOutput, hook) {
+			t.Fatalf("the instrumented build has no hook %s", hook)
+		}
 	}
-	plain, err := escapeDecisions(plainOutput, "fmt", escapeProgram)
+	packages := append(slices.Clone(hookedPackages), escapeProgram)
+	plain, err := escapeDecisions(plainOutput, packages...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	woven, err := escapeDecisions(wovenOutput, "fmt", escapeProgram)
+	woven, err := escapeDecisions(wovenOutput, packages...)
 	if err != nil {
 		t.Fatal(err)
 	}
