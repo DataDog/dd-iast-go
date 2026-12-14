@@ -215,6 +215,14 @@ func (t *table) tryPin(owner heapranges.Owner) (*slot, *atomic.Uint64) {
 	return nil, &telemetry.TaintDropped[telemetry.OwnerBusy]
 }
 
+func (t *table) live(owner heapranges.Owner) bool {
+	if s, _ := t.tryPin(owner); s == nil {
+		return false
+	}
+	t.unpin(owner)
+	return true
+}
+
 func (t *table) finishSpan(span *tracer.Span, id uint64) {
 	if t == nil || span == nil || id == 0 {
 		return

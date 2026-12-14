@@ -30,6 +30,11 @@ func coarseOrigin(from, to constants.Origin) bool {
 // relabel counts the accessor call in the executed source metric for a live owner, before the checks on the
 // value: the count must not depend on the value. A value that cannot have a label adds to no drop counter.
 func (t *table) relabel(owner heapranges.Owner, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
+	t.relabelAfter(owner, heapranges.NoOwner, p, n, to, name)
+}
+
+// relabelAfter is relabel for a call that an inner accessor already counted if inner is a live owner.
+func (t *table) relabelAfter(owner, inner heapranges.Owner, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
 	s, dropped := t.tryPin(owner)
 	if s == nil {
 		if owner == heapranges.NoOwner {
@@ -41,7 +46,10 @@ func (t *table) relabel(owner heapranges.Owner, p unsafe.Pointer, n uintptr, to 
 		return
 	}
 	defer t.unpin(owner)
-	telemetry.ExecutedSource.Add(to)
+	// The pin shows that owner is live: only another owner needs its own check.
+	if inner == heapranges.NoOwner || (inner != owner && !t.live(inner)) {
+		telemetry.ExecutedSource.Add(to)
+	}
 	// Accessors such as url.Values.Get also run on values that the application built: most calls stop here.
 	if !labelSize(p, n) || !t.backend.mayHaveTaint(p, n) {
 		return

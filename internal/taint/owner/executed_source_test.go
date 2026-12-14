@@ -210,3 +210,46 @@ func TestBodyIsCountedOnceForEachRequest(t *testing.T) {
 	check("the next read", before, 1)
 	table.finish(3)
 }
+
+// A wrapper is the hook of a function that calls a second hooked accessor: that accessor counts the call when
+// the goroutine has a live owner.
+func TestWrapperCallIsCountedOnlyWhenTheInnerAccessorDidNotCount(t *testing.T) {
+	const origin = constants.OriginHttpRequestPathParameter
+	f := fake()
+	f.track(nil)
+	table := newTable(3, f.backend())
+	ended := table.start(1)
+	table.finish(1)
+	owner, other := table.start(2), table.start(3)
+	text := []byte("value")
+	p := bytesStart(text)
+	for _, tc := range []struct {
+		name         string
+		owner, inner heapranges.Owner
+		want         uint64
+	}{
+		{"the goroutine has the owner of the request", owner, owner, 0},
+		{"the goroutine has no owner", owner, heapranges.NoOwner, 1},
+		{"the goroutine has an owner that ended", owner, ended, 1},
+		{"the goroutine has the live owner of another request", owner, other, 0},
+		{"the request has no owner", heapranges.NoOwner, other, 0},
+		{"the request has an owner that ended", ended, heapranges.NoOwner, 0},
+	} {
+		before, dropped := executedSources(), droppedTaint()
+		table.relabelAfter(tc.owner, tc.inner, p, 5, origin, "key")
+		for candidate, count := range executedSources() {
+			want := uint64(0)
+			if candidate == origin {
+				want = tc.want
+			}
+			if count-before[candidate] != want {
+				t.Errorf("%s: the call added %d to the executed sources of %v, want %d", tc.name, count-before[candidate], candidate, want)
+			}
+		}
+		if got := droppedTaint(); got != dropped {
+			t.Errorf("%s: a call on a value with no label changed the drop counters from %v to %v", tc.name, dropped, got)
+		}
+	}
+	table.finish(2)
+	table.finish(3)
+}

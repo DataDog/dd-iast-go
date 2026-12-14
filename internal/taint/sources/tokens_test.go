@@ -256,8 +256,8 @@ func TestBypassTokensAreUnique(t *testing.T) {
 // arguments do not escape, so that a hook adds no heap allocation to the function that it wraps.
 func TestHookTargetsDoNotKeepPointers(t *testing.T) {
 	targets := map[string]map[string]bool{
-		"internal/taint/sources": {"BodyRead": true, "QueryValue": true, "RequestParameter": true, "CookieValue": true, "PathParameter": true},
-		"internal/taint/owner":   {"LabelBody": true, "Relabel": true},
+		"internal/taint/sources": {"BodyRead": true, "QueryValue": true, "RequestParameter": true, "CookieValue": true, "PathParameter": true, "WrappedPathParameter": true},
+		"internal/taint/owner":   {"LabelBody": true, "Relabel": true, "RelabelWrapper": true},
 	}
 	for dir, functions := range targets {
 		pkg := "github.com/DataDog/dd-iast-go/" + dir
