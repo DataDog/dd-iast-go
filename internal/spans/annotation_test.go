@@ -6,6 +6,7 @@
 package spans_test
 
 import (
+	"runtime/debug"
 	"sync/atomic"
 	"testing"
 
@@ -50,6 +51,19 @@ func TestAnnotationForReusesStoredAnnotation(t *testing.T) {
 	spans.Finished(span)
 }
 
+func asanBuild() bool {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return false
+	}
+	for _, setting := range info.Settings {
+		if setting.Key == "-asan" && setting.Value == "true" {
+			return true
+		}
+	}
+	return false
+}
+
 func TestRecordSinkWithFullStoreStoresNothing(t *testing.T) {
 	configure(t, 1, 100)
 
@@ -73,7 +87,9 @@ func TestRecordSinkWithFullStoreStoresNothing(t *testing.T) {
 			t.Fatal("RecordSink() refused a sampled request")
 		}
 	})
-	if allocations != 0 {
+	// With -asan, the lookup in the xsync map allocates 1 time (0 times in other
+	// builds): the allocation is in the instrumented map code, not in the lookup path.
+	if allocations != 0 && !asanBuild() {
 		t.Errorf("RecordSink() allocated %v times for each call with a full store", allocations)
 	}
 	if got := executed.Load(); got != 101 {
