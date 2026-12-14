@@ -236,6 +236,10 @@ aspects:
             //go:noescape
             func __dd_iast_strings_enter_builder(uint8, ddiastunsafe.Pointer) (ddiastunsafe.Pointer, int, bool)
 
+            //go:linkname __dd_iast_strings_enter_builder_grow github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterBuilderGrow
+            //go:noescape
+            func __dd_iast_strings_enter_builder_grow(uint8, ddiastunsafe.Pointer) (ddiastunsafe.Pointer, int, bool)
+
             //go:linkname __dd_iast_strings_builder_wrote github.com/DataDog/dd-iast-go/internal/taint/propagation.BuilderWrote
             //go:noescape
             func __dd_iast_strings_builder_wrote(ddiastunsafe.Pointer, int, ddiastunsafe.Pointer, int)
@@ -261,8 +265,9 @@ aspects:
             func __dd_iast_strings_replacer_wrote(ddiastio.Writer, int, string)
 
             // The 3 functions below are the hooked functions of this package. A direct call from a hook makes the function
-            // recursive for the compiler, which then moves each input string to the heap. The result can be the input: the
-            // caller of the hooked function keeps the input live for as long as the result.
+            // recursive for the compiler, which then moves each input string to the heap. The compiler does not see that the
+            // result can be the input: each hook returns its own input in that case, so that it has the escape summary of
+            // the hooked function.
 
             //go:linkname __dd_iast_strings_original_to_upper strings.ToUpper
             //go:noescape
@@ -300,7 +305,7 @@ aspects:
 
             //go:noinline
             func __dd_iast_strings_grow(token uint8, b *Builder, n int) bool {
-            	data, size, ok := __dd_iast_strings_enter_builder(token, ddiastunsafe.Pointer(b))
+            	data, size, ok := __dd_iast_strings_enter_builder_grow(token, ddiastunsafe.Pointer(b))
             	if !ok {
             		return false
             	}
@@ -316,6 +321,9 @@ aspects:
             	}
             	result := __dd_iast_strings_original_to_upper(s)
             	__dd_iast_strings_cased(result, s, true)
+            	if len(result) == len(s) && ddiastunsafe.StringData(result) == ddiastunsafe.StringData(s) {
+            		return s, true
+            	}
             	return result, true
             }
 
@@ -326,6 +334,9 @@ aspects:
             	}
             	result := __dd_iast_strings_original_to_lower(s)
             	__dd_iast_strings_cased(result, s, false)
+            	if len(result) == len(s) && ddiastunsafe.StringData(result) == ddiastunsafe.StringData(s) {
+            		return s, true
+            	}
             	return result, true
             }
 
@@ -345,6 +356,9 @@ aspects:
             		return r
             	}, s)
             	__dd_iast_strings_mapped(result, s, first)
+            	if len(result) == len(s) && ddiastunsafe.StringData(result) == ddiastunsafe.StringData(s) {
+            		return s, true
+            	}
             	return result, true
             }
 

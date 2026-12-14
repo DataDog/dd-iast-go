@@ -12,11 +12,19 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
 
-// EnterText is EnterFmt for the hooks of strings and bytes.
-func EnterText(token uint8) bool { return EnterFmt(token) }
+// EnterText is EnterFmt for the hooks of strings and bytes. It counts the call as a propagation, before the
+// original function runs: a call that panics has its count too.
+func EnterText(token uint8) bool {
+	if !EnterFmt(token) {
+		return false
+	}
+	executed()
+	return true
+}
 
 // executed counts 1 call of a hooked function of strings or bytes as a propagation, in a request that is
-// analyzed. The functions that only make room in a buffer are a step of a write: they have no count.
+// analyzed. A hook calls it before the original function runs. The functions that only make room in a buffer
+// are a step of a write: they have no count.
 func executed() {
 	if heapranges.GoroutineOwner() != heapranges.NoOwner && heapranges.Enabled() {
 		telemetry.ExecutedPropagation.Add(1)

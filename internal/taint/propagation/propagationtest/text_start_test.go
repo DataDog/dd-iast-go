@@ -135,14 +135,27 @@ func TestStringsAndBytesTelemetry(t *testing.T) {
 		{"strings.ToUpper through Map", func() { _ = strings.ToUpper(value + "é") }, 3},
 		{"strings.ToLower", func() { _ = strings.ToLower(value) }, 1},
 		{"strings.Map", func() { _ = strings.Map(func(r rune) rune { return r }, value) }, 1},
+		// A call has its count before the original function runs: a mapping function that panics does not lose it.
+		{"strings.Map with a panic", func() {
+			defer func() { _ = recover() }()
+			_ = strings.Map(func(rune) rune { panic("the callback panics") }, value)
+		}, 1},
+		{"bytes.Map with a panic", func() {
+			defer func() { _ = recover() }()
+			_ = bytes.Map(func(rune) rune { panic("the callback panics") }, []byte(value))
+		}, 1},
+		{"Buffer.Truncate out of range", func() {
+			defer func() { _ = recover() }()
+			buffer.Truncate(-1)
+		}, 1},
 		{"Replacer.Replace", func() { _ = replacer.Replace(value) }, 1},
 		{"Replacer.WriteString", func() { _, _ = replacer.WriteString(&builder, value) }, 2},
 		{"Buffer.Write", func() { buffer.Write([]byte(value)) }, 1},
 		{"Buffer.WriteString", func() { buffer.WriteString(value) }, 1},
 		{"Buffer.WriteByte and Grow", func() { buffer.WriteByte('x'); buffer.Grow(4096) }, 0},
 		{"Buffer.Truncate", func() { buffer.Truncate(3) }, 1},
-		// The buffer drops all its bytes through its Reset method.
-		{"Buffer.Truncate to 0", func() { buffer.Truncate(0) }, 1},
+		// The buffer drops all its bytes through its Reset method, which has its own count.
+		{"Buffer.Truncate to 0", func() { buffer.Truncate(0) }, 2},
 		{"Buffer.Reset", func() { buffer.Reset() }, 1},
 		{"Buffer.ReadFrom", func() { _, _ = buffer.ReadFrom(&plainReader{text: value, size: 4}) }, 1},
 		{"bytes.Join", func() { _ = bytes.Join([][]byte{[]byte(value), []byte(value)}, nil) }, 1},
