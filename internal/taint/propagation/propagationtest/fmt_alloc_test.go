@@ -6,6 +6,8 @@
 package propagationtest
 
 import (
+	"bufio"
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -30,7 +32,8 @@ var (
 	allocationSink  int
 )
 
-// fmtAllocations returns 1 line for each call shape of fmt, with the number of heap allocations of 1 call.
+// fmtAllocations returns 1 line for each call shape of fmt, and of the readers of bufio, bytes and strings, with
+// the number of heap allocations of 1 call.
 func fmtAllocations() string {
 	shapes := []struct {
 		name string
@@ -52,6 +55,47 @@ func fmtAllocations() string {
 			return n
 		}},
 	}
+	var buffer [64]byte
+	shapes = append(shapes, []struct {
+		name string
+		call func() int
+	}{
+		{"strings.Reader", func() int {
+			reader := strings.NewReader(allocationText)
+			n, _ := reader.Read(buffer[:])
+			at, _ := reader.ReadAt(buffer[:8], 4)
+			return n + at
+		}},
+		{"bytes.Reader", func() int {
+			reader := bytes.NewReader(allocationBytes)
+			n, _ := reader.Read(buffer[:])
+			at, _ := reader.ReadAt(buffer[:8], 4)
+			return n + at
+		}},
+		{"bufio.Reader, small reads", func() int {
+			reader := bufio.NewReaderSize(strings.NewReader(allocationText), 16)
+			n, _ := reader.Read(buffer[:4])
+			peeked, _ := reader.Peek(14)
+			more, _ := reader.Read(buffer[:8])
+			return n + len(peeked) + more
+		}},
+		{"bufio.Reader, large read", func() int {
+			reader := bufio.NewReaderSize(strings.NewReader(allocationText), 16)
+			n, _ := reader.Read(buffer[:])
+			return n
+		}},
+		{"bufio.Reader, ReadBytes", func() int {
+			reader := bufio.NewReaderSize(strings.NewReader(allocationText), 16)
+			short, _ := reader.ReadBytes(' ')
+			long, _ := reader.ReadBytes('\n')
+			return len(short) + len(long)
+		}},
+		{"bufio.Reader, ReadLine", func() int {
+			reader := bufio.NewReaderSize(strings.NewReader(allocationText), 16)
+			line, _, _ := reader.ReadLine()
+			return len(line)
+		}},
+	}...)
 	var lines strings.Builder
 	for _, shape := range shapes {
 		allocations := testing.AllocsPerRun(200, func() { allocationSink += shape.call() })
@@ -60,9 +104,9 @@ func fmtAllocations() string {
 	return lines.String()
 }
 
-// TestTextWrappersAllocateLikeUnwoven compares the heap allocations of fmt, strings and bytes, with taint
-// tracking off, with the numbers of a build with no instrumentation. A hook that makes a value escape adds an
-// allocation to each call.
+// TestTextWrappersAllocateLikeUnwoven compares the heap allocations of fmt, strings and bytes, and of the
+// readers of bufio, bytes and strings, with taint tracking off, with the numbers of a build with no
+// instrumentation. A hook that makes a value escape adds an allocation to each call.
 func TestTextWrappersAllocateLikeUnwoven(t *testing.T) {
 	compareAllocations(t, "fmt", fmtAllocations, *updateFmtAllocations)
 	compareAllocations(t, "strings-bytes", textAllocations, *updateFmtAllocations)
