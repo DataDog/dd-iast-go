@@ -93,7 +93,7 @@ func TestQuotedWidthIsTheWidthOfStrconv(t *testing.T) {
 			got := 2
 			for offset := 0; offset < len(text); {
 				r, width := utf8.DecodeRuneInString(text[offset:])
-				got += quotedWidth(r, width, ascii)
+				got += quotedWidth(r, width, ascii, false)
 				offset += width
 			}
 			if got != len(want) {
@@ -125,7 +125,7 @@ func TestQuotedSegmentsFollowTheOutput(t *testing.T) {
 		calls := record(t)
 		var m mapping
 		startMapping(t, &m, output, input)
-		scan := mapQuoted(&m, input, len(input), ascii)
+		scan := mapQuoted(&m, input, len(input), ascii, false)
 		m.finish(scan.complete)
 		if !scan.complete || scan.bytes != len(want) || scan.runes != utf8.RuneCountInString(want) {
 			t.Fatalf("scan %+v of %q, want %d bytes and %d runes", scan, want, len(want), utf8.RuneCountInString(want))
@@ -146,7 +146,7 @@ func TestQuotedScanStopsAtTheRuneLimitAndAtTheBudget(t *testing.T) {
 	record(t)
 	var m mapping
 	startMapping(t, &m, output, "héllo")
-	if scan := mapQuoted(&m, "héllo", 2, false); !scan.complete || scan.bytes != 5 || scan.runes != 4 {
+	if scan := mapQuoted(&m, "héllo", 2, false, false); !scan.complete || scan.bytes != 5 || scan.runes != 4 {
 		t.Fatalf("2 runes of %q: %+v", "héllo", scan)
 	}
 
@@ -156,7 +156,7 @@ func TestQuotedScanStopsAtTheRuneLimitAndAtTheBudget(t *testing.T) {
 	calls := record(t)
 	startMapping(t, &m, output, input)
 	before := scannedBytes.Load()
-	scan := mapQuoted(&m, input, len(input), false)
+	scan := mapQuoted(&m, input, len(input), false, false)
 	m.finish(scan.complete)
 	if scan.complete || scan.bytes != scanBudget || scannedBytes.Load()-before != scanBudget-1 {
 		t.Fatalf("scan %+v, %d bytes read", scan, scannedBytes.Load()-before)
@@ -185,7 +185,7 @@ func TestQuotedScanStopsAtTheRuneLimitAndAtTheBudget(t *testing.T) {
 	record(t)
 	startMapping(t, &m, output, input)
 	before = scannedBytes.Load()
-	scan = mapQuoted(&m, input, len(input), false)
+	scan = mapQuoted(&m, input, len(input), false, false)
 	m.finish(scan.complete)
 	if scan.complete || scan.bytes != scanBudget || scannedBytes.Load()-before != scanBudget-1 {
 		t.Fatalf("scan %+v, %d bytes read", scan, scannedBytes.Load()-before)

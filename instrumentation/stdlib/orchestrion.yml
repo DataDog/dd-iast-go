@@ -763,3 +763,128 @@ aspects:
     advice:
       - prepend-statements:
           template: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_map(78, mapping, s); ok { return result } }
+
+  - id: strconv-quote-with
+    join-point:
+      all-of:
+        - import-path: strconv
+        - function-body:
+            function:
+              - name: quoteWith
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          template: |-
+            //go:linkname __dd_iast_strconv_ready runtime.ddiastStrconvIsReady
+            func __dd_iast_strconv_ready() bool
+
+            //go:linkname __dd_iast_strconv_woven github.com/DataDog/dd-iast-go/internal/taint/propagation.strconvWoven
+            var __dd_iast_strconv_woven bool
+
+            func init() { __dd_iast_strconv_woven = true }
+
+            //go:linkname __dd_iast_strconv_enter github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterStrconv
+            func __dd_iast_strconv_enter(uint8) bool
+
+            //go:linkname __dd_iast_strconv_quoted github.com/DataDog/dd-iast-go/internal/taint/propagation.StrconvQuoted
+            //go:noescape
+            func __dd_iast_strconv_quoted(string, string, byte, bool, bool)
+
+            //go:linkname __dd_iast_strconv_unquoted github.com/DataDog/dd-iast-go/internal/taint/propagation.StrconvUnquoted
+            //go:noescape
+            func __dd_iast_strconv_unquoted(string, string)
+
+            //go:linkname __dd_iast_strconv_appended github.com/DataDog/dd-iast-go/internal/taint/propagation.StrconvAppended
+            //go:noescape
+            func __dd_iast_strconv_appended([]byte, []byte, string, bool, bool)
+      - prepend-statements:
+          template: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(80) { out := quoteWith(s, quote, ASCIIonly, graphicOnly); __dd_iast_strconv_quoted(out, s, quote, ASCIIonly, graphicOnly); return out }
+
+  - id: strconv-unquote
+    join-point:
+      all-of:
+        - import-path: strconv
+        - function-body:
+            function:
+              - name: unquote
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(81) { o, r, e := unquote(in, unescape); if unescape && e == nil { __dd_iast_strconv_unquoted(o, in) }; return o, r, e }
+
+  - id: strconv-append-quote
+    join-point:
+      all-of:
+        - import-path: strconv
+        - function-body:
+            function:
+              - name: AppendQuote
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(82) { out := AppendQuote(dst, s); __dd_iast_strconv_appended(out, dst, s, false, false); return out }
+
+  - id: strconv-append-quote-to-ascii
+    join-point:
+      all-of:
+        - import-path: strconv
+        - function-body:
+            function:
+              - name: AppendQuoteToASCII
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(83) { out := AppendQuoteToASCII(dst, s); __dd_iast_strconv_appended(out, dst, s, true, false); return out }
+
+  - id: strconv-append-quote-to-graphic
+    join-point:
+      all-of:
+        - import-path: strconv
+        - function-body:
+            function:
+              - name: AppendQuoteToGraphic
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(84) { out := AppendQuoteToGraphic(dst, s); __dd_iast_strconv_appended(out, dst, s, false, true); return out }
+
+  - id: url-unescape
+    join-point:
+      all-of:
+        - import-path: net/url
+        - function-body:
+            function:
+              - name: unescape
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          template: |-
+            //go:linkname __dd_iast_url_ready runtime.ddiastURLIsReady
+            func __dd_iast_url_ready() bool
+
+            //go:linkname __dd_iast_url_text_woven github.com/DataDog/dd-iast-go/internal/taint/propagation.urlWoven
+            var __dd_iast_url_text_woven bool
+
+            func init() { __dd_iast_url_text_woven = true }
+
+            //go:linkname __dd_iast_url_enter github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterURL
+            func __dd_iast_url_enter(uint8) bool
+
+            //go:linkname __dd_iast_url_unescaped github.com/DataDog/dd-iast-go/internal/taint/propagation.URLUnescaped
+            //go:noescape
+            func __dd_iast_url_unescaped(string, string)
+
+            //go:linkname __dd_iast_url_escaped github.com/DataDog/dd-iast-go/internal/taint/propagation.URLEscaped
+            //go:noescape
+            func __dd_iast_url_escaped(string, string)
+      - prepend-statements:
+          template: if __dd_iast_url_ready() && __dd_iast_url_enter(90) { out, err := unescape(s, mode); if err == nil { __dd_iast_url_unescaped(out, s) }; return out, err }
+
+  - id: url-escape
+    join-point:
+      all-of:
+        - import-path: net/url
+        - function-body:
+            function:
+              - name: escape
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_url_ready() && __dd_iast_url_enter(91) { out := escape(s, mode); __dd_iast_url_escaped(out, s); return out }

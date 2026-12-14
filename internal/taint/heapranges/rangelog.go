@@ -36,6 +36,8 @@ var (
 	runtimeSetFmtReady     func(bool)
 	runtimeSetStringsReady func(bool)
 	runtimeSetBytesReady   func(bool)
+	runtimeSetStrconvReady func(bool)
+	runtimeSetURLReady     func(bool)
 )
 
 // Reset empties the log.
@@ -109,5 +111,19 @@ func SetStringsReady(ready bool) {
 func SetBytesReady(ready bool) {
 	if runtimeSetBytesReady != nil {
 		runtimeSetBytesReady(ready)
+	}
+}
+
+// SetStrconvReady turns the woven strconv hooks on or off.
+func SetStrconvReady(ready bool) {
+	if runtimeSetStrconvReady != nil {
+		runtimeSetStrconvReady(ready)
+	}
+}
+
+// SetURLReady turns the woven net/url hooks on or off.
+func SetURLReady(ready bool) {
+	if runtimeSetURLReady != nil {
+		runtimeSetURLReady(ready)
 	}
 }
