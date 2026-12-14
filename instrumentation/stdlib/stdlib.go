@@ -21,8 +21,8 @@
 //	70 to 79    bytes       70 to 78
 //	80 to 89    strconv     80 to 84
 //	90 to 99    net/url     90 to 91
-//	100 to 109  bufio       reserved
-//	110 to 119  io readers  reserved
+//	100 to 109  bufio       100 to 102
+//	110 to 119  io readers  110 to 113 (the readers of bytes and of strings)
 package stdlib
 
 import _ "github.com/DataDog/dd-iast-go/internal/taint/propagation" // The hooks call into this package.

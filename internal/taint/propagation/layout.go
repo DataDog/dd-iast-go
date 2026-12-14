@@ -6,8 +6,11 @@
 package propagation
 
 import (
+	"bufio"
+	"bytes"
 	"fmt"
 	"reflect"
+	"strings"
 	"unsafe"
 )
 
@@ -118,4 +121,71 @@ func (f formatter) buffer() []byte {
 		return *b
 	}
 	return nil
+}
+
+// bufioLayout holds the offsets of the unexported fields of bufio.Reader that the wrappers read.
+type bufioLayout struct{ buf, r, w uintptr }
+
+// sliceReaderLayout holds the offsets of the unexported fields of bytes.Reader or strings.Reader.
+type sliceReaderLayout struct{ s, i uintptr }
+
+// probeBufioLayout finds the fields of bufio.Reader with reflect. It reports false when a field is missing or
+// has another type: the wrappers of bufio must then stay off.
+func probeBufioLayout() (layout bufioLayout, ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	if layoutFailure {
+		return layout, false
+	}
+	reader := reflect.TypeOf(bufio.Reader{})
+	buffer, found := fieldOf(reader, "buf", reflect.Slice)
+	if !found || !isBytes(buffer.Type) {
+		return layout, false
+	}
+	// The wrappers do not read the inner reader. Its field is a part of the shape that they rely on.
+	if _, found := fieldOf(reader, "rd", reflect.Interface); !found {
+		return layout, false
+	}
+	read, found := fieldOf(reader, "r", reflect.Int)
+	if !found {
+		return layout, false
+	}
+	written, found := fieldOf(reader, "w", reflect.Int)
+	if !found {
+		return layout, false
+	}
+	return bufioLayout{buf: buffer.Offset, r: read.Offset, w: written.Offset}, true
+}
+
+// probeSliceReaderLayout finds the content, which has the given kind, and the read offset of a bytes.Reader or
+// a strings.Reader.
+func probeSliceReaderLayout(reader reflect.Type, kind reflect.Kind) (layout sliceReaderLayout, ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	if layoutFailure {
+		return layout, false
+	}
+	content, found := fieldOf(reader, "s", kind)
+	if !found || (kind == reflect.Slice && !isBytes(content.Type)) {
+		return layout, false
+	}
+	index, found := fieldOf(reader, "i", reflect.Int64)
+	if !found {
+		return layout, false
+	}
+	return sliceReaderLayout{s: content.Offset, i: index.Offset}, true
+}
+
+func probeBytesReaderLayout() (sliceReaderLayout, bool) {
+	return probeSliceReaderLayout(reflect.TypeOf(bytes.Reader{}), reflect.Slice)
+}
+
+func probeStringsReaderLayout() (sliceReaderLayout, bool) {
+	return probeSliceReaderLayout(reflect.TypeOf(strings.Reader{}), reflect.String)
 }

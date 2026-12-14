@@ -888,3 +888,289 @@ aspects:
     advice:
       - prepend-statements:
           template: if __dd_iast_url_ready() && __dd_iast_url_enter(91) { out := escape(s, mode); __dd_iast_url_escaped(out, s); return out }
+
+  - id: bufio-reader-read
+    join-point:
+      all-of:
+        - import-path: bufio
+        - function-body:
+            function:
+              - receiver: "*bufio.Reader"
+              - name: Read
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          imports:
+            ddiastunsafe: unsafe
+          template: |-
+            //go:linkname __dd_iast_reader_ready runtime.ddiastReaderIsReady
+            func __dd_iast_reader_ready() bool
+
+            //go:linkname __dd_iast_bufio_woven github.com/DataDog/dd-iast-go/internal/taint/propagation.bufioWoven
+            var __dd_iast_bufio_woven bool
+
+            func init() { __dd_iast_bufio_woven = true }
+
+            //go:linkname __dd_iast_bufio_enter_fill github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterBufioFill
+            //go:noescape
+            func __dd_iast_bufio_enter_fill(uint8, ddiastunsafe.Pointer) bool
+
+            //go:linkname __dd_iast_bufio_fill_before github.com/DataDog/dd-iast-go/internal/taint/propagation.BufioFillBefore
+            //go:noescape
+            func __dd_iast_bufio_fill_before(ddiastunsafe.Pointer, ddiastunsafe.Pointer, uintptr) int
+
+            //go:linkname __dd_iast_bufio_fill_after github.com/DataDog/dd-iast-go/internal/taint/propagation.BufioFillAfter
+            //go:noescape
+            func __dd_iast_bufio_fill_after(ddiastunsafe.Pointer, ddiastunsafe.Pointer, int)
+
+            //go:linkname __dd_iast_bufio_enter_read github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterBufioRead
+            //go:noescape
+            func __dd_iast_bufio_enter_read(uint8, ddiastunsafe.Pointer, ddiastunsafe.Pointer, int) (int, uint8)
+
+            //go:linkname __dd_iast_bufio_read_after github.com/DataDog/dd-iast-go/internal/taint/propagation.BufioReadAfter
+            //go:noescape
+            func __dd_iast_bufio_read_after(ddiastunsafe.Pointer, ddiastunsafe.Pointer, int, int, uint8)
+
+            //go:linkname __dd_iast_bufio_direct_before github.com/DataDog/dd-iast-go/internal/taint/propagation.BufioDirectBefore
+            //go:noescape
+            func __dd_iast_bufio_direct_before(ddiastunsafe.Pointer, int, ddiastunsafe.Pointer, uintptr)
+
+            //go:linkname __dd_iast_bufio_direct_after github.com/DataDog/dd-iast-go/internal/taint/propagation.BufioDirectAfter
+            //go:noescape
+            func __dd_iast_bufio_direct_after(ddiastunsafe.Pointer, int, int, ddiastunsafe.Pointer, uintptr)
+
+            //go:linkname __dd_iast_bufio_enter_read_bytes github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterBufioReadBytes
+            func __dd_iast_bufio_enter_read_bytes(uint8) bool
+
+            //go:linkname __dd_iast_bufio_read_bytes_after github.com/DataDog/dd-iast-go/internal/taint/propagation.BufioReadBytesAfter
+            //go:noescape
+            func __dd_iast_bufio_read_bytes_after(ddiastunsafe.Pointer, ddiastunsafe.Pointer, int)
+
+            //go:noinline
+            func __dd_iast_bufio_fill(token uint8, b *Reader) bool {
+            	if !__dd_iast_bufio_enter_fill(token, ddiastunsafe.Pointer(b)) {
+            		return false
+            	}
+            	__dd_iast_bufio_fill_tainted(b)
+            	return true
+            }
+
+            // The saved ranges are on the stack of this function: a fill of a buffer that has no range does not pay for it.
+            //
+            //go:noinline
+            func __dd_iast_bufio_fill_tainted(b *Reader) {
+            	var log [202]uint64
+            	unread := __dd_iast_bufio_fill_before(ddiastunsafe.Pointer(b), ddiastunsafe.Pointer(&log), ddiastunsafe.Sizeof(log))
+            	b.fill()
+            	__dd_iast_bufio_fill_after(ddiastunsafe.Pointer(b), ddiastunsafe.Pointer(&log), unread)
+            }
+
+            //go:noinline
+            func __dd_iast_bufio_read(token uint8, b *Reader, p []byte) (int, error, bool) {
+            	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(p))
+            	r, path := __dd_iast_bufio_enter_read(token, ddiastunsafe.Pointer(b), data, len(p))
+            	switch path {
+            	case 0:
+            		return 0, nil, false
+            	case 3:
+            		n, err := __dd_iast_bufio_read_direct(b, p)
+            		return n, err, true
+            	}
+            	n, err := b.Read(p)
+            	__dd_iast_bufio_read_after(ddiastunsafe.Pointer(b), data, n, r, path)
+            	return n, err, true
+            }
+
+            // The saved ranges are on the stack of this function: only a direct read into a destination that has a range
+            // pays for it.
+            //
+            //go:noinline
+            func __dd_iast_bufio_read_direct(b *Reader, p []byte) (int, error) {
+            	var logs [404]uint64
+            	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(p))
+            	__dd_iast_bufio_direct_before(data, len(p), ddiastunsafe.Pointer(&logs), ddiastunsafe.Sizeof(logs))
+            	n, err := b.Read(p)
+            	__dd_iast_bufio_direct_after(data, len(p), n, ddiastunsafe.Pointer(&logs), ddiastunsafe.Sizeof(logs))
+            	return n, err
+            }
+
+            //go:noinline
+            func __dd_iast_bufio_read_bytes(token uint8, b *Reader, delim byte) ([]byte, error, bool) {
+            	if !__dd_iast_bufio_enter_read_bytes(token) {
+            		return nil, nil, false
+            	}
+            	line, err := b.ReadBytes(delim)
+            	__dd_iast_bufio_read_bytes_after(ddiastunsafe.Pointer(b), ddiastunsafe.Pointer(ddiastunsafe.SliceData(line)), len(line))
+            	return line, err, true
+            }
+      - prepend-statements:
+          template: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_bufio_read(101, b, p); ok { return n, err } }
+
+  - id: bufio-reader-fill
+    join-point:
+      all-of:
+        - import-path: bufio
+        - function-body:
+            function:
+              - receiver: "*bufio.Reader"
+              - name: fill
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_reader_ready() && __dd_iast_bufio_fill(100, b) { return }
+
+  - id: bufio-reader-read-bytes
+    join-point:
+      all-of:
+        - import-path: bufio
+        - function-body:
+            function:
+              - receiver: "*bufio.Reader"
+              - name: ReadBytes
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_reader_ready() { if line, err, ok := __dd_iast_bufio_read_bytes(102, b, delim); ok { return line, err } }
+
+  - id: bytes-reader-read
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - receiver: "*bytes.Reader"
+              - name: Read
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          imports:
+            ddiastunsafe: unsafe
+          template: |-
+            //go:linkname __dd_iast_reader_ready runtime.ddiastReaderIsReady
+            func __dd_iast_reader_ready() bool
+
+            //go:linkname __dd_iast_reader_woven github.com/DataDog/dd-iast-go/internal/taint/propagation.bytesReaderWoven
+            var __dd_iast_reader_woven bool
+
+            func init() { __dd_iast_reader_woven = true }
+
+            //go:linkname __dd_iast_reader_enter github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterBytesReader
+            //go:noescape
+            func __dd_iast_reader_enter(uint8, ddiastunsafe.Pointer, ddiastunsafe.Pointer, int) bool
+
+            //go:linkname __dd_iast_reader_offset github.com/DataDog/dd-iast-go/internal/taint/propagation.BytesReaderOffset
+            //go:noescape
+            func __dd_iast_reader_offset(ddiastunsafe.Pointer) int64
+
+            //go:linkname __dd_iast_reader_copied github.com/DataDog/dd-iast-go/internal/taint/propagation.BytesReaderCopied
+            //go:noescape
+            func __dd_iast_reader_copied(ddiastunsafe.Pointer, int64, ddiastunsafe.Pointer, int)
+
+            //go:noinline
+            func __dd_iast_reader_read(token uint8, r *Reader, b []byte) (int, error, bool) {
+            	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(b))
+            	if !__dd_iast_reader_enter(token, ddiastunsafe.Pointer(r), data, len(b)) {
+            		return 0, nil, false
+            	}
+            	off := __dd_iast_reader_offset(ddiastunsafe.Pointer(r))
+            	n, err := r.Read(b)
+            	__dd_iast_reader_copied(ddiastunsafe.Pointer(r), off, data, n)
+            	return n, err, true
+            }
+
+            //go:noinline
+            func __dd_iast_reader_read_at(token uint8, r *Reader, b []byte, off int64) (int, error, bool) {
+            	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(b))
+            	if !__dd_iast_reader_enter(token, ddiastunsafe.Pointer(r), data, len(b)) {
+            		return 0, nil, false
+            	}
+            	n, err := r.ReadAt(b, off)
+            	__dd_iast_reader_copied(ddiastunsafe.Pointer(r), off, data, n)
+            	return n, err, true
+            }
+      - prepend-statements:
+          template: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_reader_read(110, r, b); ok { return n, err } }
+
+  - id: bytes-reader-read-at
+    join-point:
+      all-of:
+        - import-path: bytes
+        - function-body:
+            function:
+              - receiver: "*bytes.Reader"
+              - name: ReadAt
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_reader_read_at(111, r, b, off); ok { return n, err } }
+
+  - id: strings-reader-read
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - receiver: "*strings.Reader"
+              - name: Read
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          imports:
+            ddiastunsafe: unsafe
+          template: |-
+            //go:linkname __dd_iast_reader_ready runtime.ddiastReaderIsReady
+            func __dd_iast_reader_ready() bool
+
+            //go:linkname __dd_iast_reader_woven github.com/DataDog/dd-iast-go/internal/taint/propagation.stringsReaderWoven
+            var __dd_iast_reader_woven bool
+
+            func init() { __dd_iast_reader_woven = true }
+
+            //go:linkname __dd_iast_reader_enter github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterStringsReader
+            //go:noescape
+            func __dd_iast_reader_enter(uint8, ddiastunsafe.Pointer, ddiastunsafe.Pointer, int) bool
+
+            //go:linkname __dd_iast_reader_offset github.com/DataDog/dd-iast-go/internal/taint/propagation.StringsReaderOffset
+            //go:noescape
+            func __dd_iast_reader_offset(ddiastunsafe.Pointer) int64
+
+            //go:linkname __dd_iast_reader_copied github.com/DataDog/dd-iast-go/internal/taint/propagation.StringsReaderCopied
+            //go:noescape
+            func __dd_iast_reader_copied(ddiastunsafe.Pointer, int64, ddiastunsafe.Pointer, int)
+
+            //go:noinline
+            func __dd_iast_reader_read(token uint8, r *Reader, b []byte) (int, error, bool) {
+            	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(b))
+            	if !__dd_iast_reader_enter(token, ddiastunsafe.Pointer(r), data, len(b)) {
+            		return 0, nil, false
+            	}
+            	off := __dd_iast_reader_offset(ddiastunsafe.Pointer(r))
+            	n, err := r.Read(b)
+            	__dd_iast_reader_copied(ddiastunsafe.Pointer(r), off, data, n)
+            	return n, err, true
+            }
+
+            //go:noinline
+            func __dd_iast_reader_read_at(token uint8, r *Reader, b []byte, off int64) (int, error, bool) {
+            	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(b))
+            	if !__dd_iast_reader_enter(token, ddiastunsafe.Pointer(r), data, len(b)) {
+            		return 0, nil, false
+            	}
+            	n, err := r.ReadAt(b, off)
+            	__dd_iast_reader_copied(ddiastunsafe.Pointer(r), off, data, n)
+            	return n, err, true
+            }
+      - prepend-statements:
+          template: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_reader_read(112, r, b); ok { return n, err } }
+
+  - id: strings-reader-read-at
+    join-point:
+      all-of:
+        - import-path: strings
+        - function-body:
+            function:
+              - receiver: "*strings.Reader"
+              - name: ReadAt
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_reader_read_at(113, r, b, off); ok { return n, err } }

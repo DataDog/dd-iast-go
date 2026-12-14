@@ -29,6 +29,12 @@ func Enabled() bool {
 	return settings.iastEnabled && settings.trackingEnabled && settings.memoryLimit != 0 && runtimeEnabled != nil && runtimeEnabled()
 }
 
+// Armed reports whether heap taint tracking waits for its first use. A hook that runs in this state does no
+// range work, but tracking can become active before the hooked call returns.
+func Armed() bool {
+	return settings.iastEnabled && settings.trackingEnabled && settings.memoryLimit != 0 && runtimeGateState != nil && runtimeGateState() == 0
+}
+
 func init() {
 	settings = readEnvironment()
 	offReason = initializeGate()
