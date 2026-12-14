@@ -21,7 +21,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
 
-var updateFmtAllocations = flag.Bool("update-fmt-allocations", false, "write the fmt allocation golden; the build must not be instrumented")
+var updateFmtAllocations = flag.Bool("update-fmt-allocations", false, "write the allocation goldens of fmt, strings and bytes; the build must not be instrumented")
 
 var (
 	allocationText  = strings.Repeat("value ", 8)
@@ -60,9 +60,17 @@ func fmtAllocations() string {
 	return lines.String()
 }
 
-// TestTextWrappersAllocateLikeUnwoven compares the heap allocations of fmt, with taint tracking off, with the
-// numbers of a build with no instrumentation. A hook that makes a value escape adds an allocation to each call.
+// TestTextWrappersAllocateLikeUnwoven compares the heap allocations of fmt, strings and bytes, with taint
+// tracking off, with the numbers of a build with no instrumentation. A hook that makes a value escape adds an
+// allocation to each call.
 func TestTextWrappersAllocateLikeUnwoven(t *testing.T) {
+	compareAllocations(t, "fmt", fmtAllocations, *updateFmtAllocations)
+	compareAllocations(t, "strings-bytes", textAllocations, *updateFmtAllocations)
+}
+
+// compareAllocations compares the allocation lines of 1 group of call shapes with its golden for the Go minor.
+func compareAllocations(t *testing.T, group string, measure func() string, update bool) {
+	t.Helper()
 	if info, ok := debug.ReadBuildInfo(); ok {
 		for _, setting := range info.Settings {
 			if (setting.Key == "-race" || setting.Key == "-asan" || setting.Key == "-msan") && setting.Value == "true" {
@@ -82,9 +90,9 @@ func TestTextWrappersAllocateLikeUnwoven(t *testing.T) {
 	if heapranges.Enabled() {
 		t.Fatal("taint tracking is on")
 	}
-	path := filepath.Join("testdata", "fmt-allocations-"+minor+".golden")
-	got := fmtAllocations()
-	if *updateFmtAllocations {
+	path := filepath.Join("testdata", group+"-allocations-"+minor+".golden")
+	got := measure()
+	if update {
 		if build.Instrumented() {
 			t.Fatal("the golden must come from a build with no instrumentation")
 		}
