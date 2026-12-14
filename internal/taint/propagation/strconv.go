@@ -29,9 +29,24 @@ func setStrconvReady(ready bool) {
 	heapranges.SetStrconvReady(ready)
 }
 
+// strconvHookPoints is the number of functions of strconv that the rules hook.
+const strconvHookPoints = 5
+
 // EnterStrconv reports whether a strconv hook wraps the current call. It returns false in the call that the
 // wrapper itself makes to the original function.
-func EnterStrconv(token uint8) bool { return EnterFmt(token) }
+func EnterStrconv(token uint8) bool { return enterCounted(token) }
+
+// enterCounted is EnterFmt for a hook that runs 1 time for each call of its function: a call that the hook wraps
+// is 1 propagation of the request that the goroutine serves.
+func enterCounted(token uint8) bool {
+	if !EnterFmt(token) {
+		return false
+	}
+	if heapranges.GoroutineOwner() != heapranges.NoOwner {
+		telemetry.ExecutedPropagation.Add(1)
+	}
+	return true
+}
 
 // overlaps reports whether the n bytes at p and the m bytes at q share memory.
 func overlaps(p unsafe.Pointer, n int, q unsafe.Pointer, m int) bool {
@@ -184,6 +199,10 @@ func scanQuoted(m *mapping, in string) (int, bool) {
 }
 
 func init() {
+	if strconvWoven {
+		telemetry.InstrumentedPropagation.Add(strconvHookPoints)
+	}
+	knobs.StrconvHookPoints = strconvHookPoints
 	knobs.StrconvReady = strconvReady.Load
 	knobs.RestartStrconv = func(failure string) {
 		setStrconvReady(false)

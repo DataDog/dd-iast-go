@@ -297,6 +297,7 @@ func FmtFreed(p unsafe.Pointer) {
 }
 
 func init() {
+	knobs.FmtHookPoints = fmtHookPoints
 	knobs.FmtReady = fmtReady.Load
 	knobs.RestartFmt = func(failure string) {
 		setFmtReady(false)

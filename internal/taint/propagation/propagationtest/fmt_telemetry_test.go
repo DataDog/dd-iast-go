@@ -17,14 +17,16 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/config"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/heartbeat"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
+	"github.com/DataDog/dd-iast-go/internal/taint/propagation/internal/knobs"
 )
 
-// hookedFunctions is the number of functions that the build hooks: 6 of fmt, 8 of strings and 12 of bytes.
-const hookedFunctions = 6 + 8 + 12
+// hookedFunctions is the number of functions that the build hooks: the sum of the numbers of each package.
+var hookedFunctions = knobs.FmtHookPoints + knobs.StringsHookPoints + knobs.BytesHookPoints + knobs.StrconvHookPoints + knobs.URLHookPoints
 
 var errFormatted = errors.New("failed")
 
-// formatRounds calls 4 fmt functions in each round, and returns the number of calls.
+// formatRounds calls 4 fmt functions in each round, and returns the number of hooked calls: the quoted verb of
+// the last function also calls strconv.AppendQuote.
 func formatRounds(rounds int, value string) uint64 {
 	for range rounds {
 		methodCalls += len(fmt.Sprintf("id=%s", value))
@@ -33,11 +35,11 @@ func formatRounds(rounds int, value string) uint64 {
 		written, _ := fmt.Fprintf(io.Discard, "%q|%x", value, value)
 		methodCalls += written
 	}
-	return uint64(4 * rounds) //nolint:gosec // The number of rounds is small.
+	return uint64(5 * rounds) //nolint:gosec // The number of rounds is small.
 }
 
 // TestFmtTelemetry checks the 2 propagation counts of the telemetry: the number of hooked functions of the
-// build, and the number of fmt calls in the requests that are analyzed.
+// build, and the number of hooked calls in the requests that are analyzed.
 func TestFmtTelemetry(t *testing.T) {
 	if !runChild(t) {
 		// Taint tracking is off in this process: the build still has its hooks, and no call is counted.
@@ -81,7 +83,7 @@ func TestFmtTelemetry(t *testing.T) {
 	var sent []submission
 	count := func(name string, _ []string, value float64) { sent = append(sent, submission{name, value}) }
 	heartbeat.Report(heartbeat.Metrics{Count: count, Gauge: count})
-	for _, want := range []submission{{"instrumented.propagation", hookedFunctions}, {"executed.propagation", float64(calls)}} {
+	for _, want := range []submission{{"instrumented.propagation", float64(hookedFunctions)}, {"executed.propagation", float64(calls)}} {
 		if !slices.Contains(sent, want) {
 			t.Errorf("the heartbeat did not send %+v: %+v", want, sent)
 		}
