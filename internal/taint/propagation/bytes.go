@@ -34,10 +34,10 @@ type buffer struct{ p unsafe.Pointer }
 func (b buffer) bytes() []byte { return *(*[]byte)(unsafe.Add(b.p, bufferFields.buf)) }
 func (b buffer) offset() int   { return *(*int)(unsafe.Add(b.p, bufferFields.off)) }
 
-// EnterBuffer is EnterText for the hooks of the bytes.Buffer b. It also returns the array of its storage, the
-// offset of its unread content and the length of its storage before the call.
+// EnterBuffer is EnterFmt for the hook of the function that makes room in the bytes.Buffer b. It also returns
+// the array of its storage, the offset of its unread content and the length of its storage before the call.
 func EnterBuffer(token uint8, b unsafe.Pointer) (unsafe.Pointer, int, int, bool) {
-	if b == nil || !EnterText(token) {
+	if b == nil || !EnterFmt(token) {
 		return nil, 0, 0, false
 	}
 	// The array is on the heap, or it is memory of the application: it must not look like a part of b to the
@@ -50,7 +50,6 @@ func EnterBuffer(token uint8, b unsafe.Pointer) (unsafe.Pointer, int, int, bool)
 // BufferWrote runs after the bytes.Buffer b got the n bytes at src, of the size bytes that the caller gave.
 // The storage of a buffer is memory that the application can write.
 func BufferWrote(b unsafe.Pointer, n int, src unsafe.Pointer, size int) {
-	executed()
 	buf := buffer{p: b}.bytes()
 	if n != size || n > len(buf) {
 		return
@@ -111,11 +110,11 @@ func BufferReset(b unsafe.Pointer) {
 
 // BufferTruncated runs before the bytes.Buffer b drops all but the first n bytes of its content.
 func BufferTruncated(b unsafe.Pointer, n int) {
+	executed()
 	if b == nil || n <= 0 {
-		// The buffer drops all its bytes through its Reset method, which has the count of this call.
+		// The buffer drops all its bytes through its Reset method.
 		return
 	}
-	executed()
 	state := buffer{p: b}
 	buf, off := state.bytes(), state.offset()
 	if off < 0 || off > len(buf) || n >= len(buf)-off {
@@ -136,7 +135,6 @@ func BufferReadFrom(b unsafe.Pointer) {
 
 // BytesJoined runs after bytes.Join made result from the elements s and the separator sep.
 func BytesJoined(result []byte, s [][]byte, sep []byte) {
-	executed()
 	if len(result) == 0 {
 		return
 	}
@@ -175,7 +173,6 @@ func joinRanges(result []byte, s [][]byte, sep []byte) {
 
 // BytesRepeated runs after bytes.Repeat made result from copies of b.
 func BytesRepeated(result, b []byte) {
-	executed()
 	if len(b) == 0 || len(result) < len(b) || len(result)%len(b) != 0 || !heapranges.MayHaveTaint(bytesData(b), uintptr(len(b))) {
 		return
 	}
@@ -199,7 +196,6 @@ func repeatRanges(result, b []byte) {
 // BytesReplaced runs after bytes.Replace made result from s, with at most n copies of replacement in the place
 // of old. Each part of the result gets the ranges of the part of s, or of the replacement, that it copies.
 func BytesReplaced(result, s, old, replacement []byte, n int) {
-	executed()
 	if len(result) == 0 {
 		return
 	}
@@ -228,7 +224,6 @@ func mapReplacedOutput(result, s, old, replacement []byte, n int) {
 // BytesCased runs after bytes.ToUpper (or bytes.ToLower) made result from s. Each output rune gets the range of
 // its input rune.
 func BytesCased(result, s []byte, upper bool) {
-	executed()
 	casedOutput(bytesData(result), len(result), bytesString(s), upper, heapranges.Exposed)
 }
 
@@ -242,7 +237,6 @@ func bytesString(b []byte) string {
 // the unknown origin, also for a clean input: the function is application code, and it can return runes of any
 // value.
 func BytesMapped(result []byte) {
-	executed()
 	if len(result) != 0 {
 		out := bytesData(result)
 		markUnknown(out, out, len(result), heapranges.Exposed)

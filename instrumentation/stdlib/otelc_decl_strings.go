@@ -27,6 +27,10 @@ func __dd_iast_strings_enter(uint8) bool
 //go:noescape
 func __dd_iast_strings_enter_builder(uint8, unsafe.Pointer) (unsafe.Pointer, int, bool)
 
+//go:linkname __dd_iast_strings_enter_builder_grow github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterBuilderGrow
+//go:noescape
+func __dd_iast_strings_enter_builder_grow(uint8, unsafe.Pointer) (unsafe.Pointer, int, bool)
+
 //go:linkname __dd_iast_strings_builder_wrote github.com/DataDog/dd-iast-go/internal/taint/propagation.BuilderWrote
 //go:noescape
 func __dd_iast_strings_builder_wrote(unsafe.Pointer, int, unsafe.Pointer, int)
@@ -52,8 +56,9 @@ func __dd_iast_strings_replaced(string, string)
 func __dd_iast_strings_replacer_wrote(io.Writer, int, string)
 
 // The 3 functions below are the hooked functions of this package. A direct call from a hook makes the function
-// recursive for the compiler, which then moves each input string to the heap. The result can be the input: the
-// caller of the hooked function keeps the input live for as long as the result.
+// recursive for the compiler, which then moves each input string to the heap. The compiler does not see that the
+// result can be the input: each hook returns its own input in that case, so that it has the escape summary of
+// the hooked function.
 
 //go:linkname __dd_iast_strings_original_to_upper strings.ToUpper
 //go:noescape
@@ -91,7 +96,7 @@ func __dd_iast_strings_write_string(token uint8, b *Builder, s string) (int, boo
 
 //go:noinline
 func __dd_iast_strings_grow(token uint8, b *Builder, n int) bool {
-	data, size, ok := __dd_iast_strings_enter_builder(token, unsafe.Pointer(b))
+	data, size, ok := __dd_iast_strings_enter_builder_grow(token, unsafe.Pointer(b))
 	if !ok {
 		return false
 	}
@@ -107,6 +112,9 @@ func __dd_iast_strings_to_upper(token uint8, s string) (string, bool) {
 	}
 	result := __dd_iast_strings_original_to_upper(s)
 	__dd_iast_strings_cased(result, s, true)
+	if len(result) == len(s) && unsafe.StringData(result) == unsafe.StringData(s) {
+		return s, true
+	}
 	return result, true
 }
 
@@ -117,6 +125,9 @@ func __dd_iast_strings_to_lower(token uint8, s string) (string, bool) {
 	}
 	result := __dd_iast_strings_original_to_lower(s)
 	__dd_iast_strings_cased(result, s, false)
+	if len(result) == len(s) && unsafe.StringData(result) == unsafe.StringData(s) {
+		return s, true
+	}
 	return result, true
 }
 
@@ -136,6 +147,9 @@ func __dd_iast_strings_map(token uint8, mapping func(rune) rune, s string) (stri
 		return r
 	}, s)
 	__dd_iast_strings_mapped(result, s, first)
+	if len(result) == len(s) && unsafe.StringData(result) == unsafe.StringData(s) {
+		return s, true
+	}
 	return result, true
 }
 

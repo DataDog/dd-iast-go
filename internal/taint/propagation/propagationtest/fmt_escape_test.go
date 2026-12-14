@@ -99,6 +99,38 @@ func newEscapes(plain, woven map[string]int, approved map[string]bool) []string 
 	return added
 }
 
+// weakerSummaries returns the decisions about a parameter of a hooked package that the plain build has, and that
+// the woven build has fewer times. A hook that hides from the compiler where a parameter goes (for example a
+// result that can be the input) makes a caller keep a value in a stack frame that the result outlives.
+func weakerSummaries(plain, woven map[string]int) []string {
+	var missing []string
+	for key, count := range plain {
+		file, message, _ := strings.Cut(key, ": ")
+		if file == "main.go" || file == "text.go" || !strings.HasPrefix(message, "leaking param") || woven[key] >= count {
+			continue
+		}
+		missing = append(missing, key)
+	}
+	sort.Strings(missing)
+	return missing
+}
+
+// aliasHooks are the hooks that call their original function through a declaration with no body: the compiler
+// knows what they do with their input only from their own code.
+var aliasHooks = []string{"__dd_iast_strings_to_upper", "__dd_iast_strings_to_lower", "__dd_iast_strings_map"}
+
+// hiddenAliases returns the hooks of aliasHooks for which the compiler does not record that the input s can be
+// the result.
+func hiddenAliases(output string) []string {
+	var hidden []string
+	for _, hook := range aliasHooks {
+		if !regexp.MustCompile(`parameter s leaks to [^{ ]\S* for ` + hook + ` with derefs=0`).MatchString(output) {
+			hidden = append(hidden, hook)
+		}
+	}
+	return hidden
+}
+
 func TestEscapeComparisonFindsNewEscapes(t *testing.T) {
 	plain := "# fmt\n/go/src/fmt/print.go:103:25: leaking param content: b\n/go/src/fmt/print.go:103:34: p does not escape\n/go/src/fmt/print.go:104:13: append escapes to heap\n" +
 		"/go/src/fmt/print.go:211:13: append escapes to heap\n# example.com/program\n./main.go:5:6: moved to heap: x\n"
@@ -132,6 +164,22 @@ func TestEscapeComparisonFindsNewEscapes(t *testing.T) {
 	}
 	if added := newEscapes(decide(plain), decide(woven+"./main.go:9:2: text escapes to heap\n"), nil); len(added) != 1 {
 		t.Fatalf("an escape in the program gives %v", added)
+	}
+	if missing := weakerSummaries(decide(plain), decide(woven)); len(missing) != 0 {
+		t.Fatalf("equal decisions give the weaker summaries %v", missing)
+	}
+	// The hook no longer tells that the content of b goes to the heap.
+	hidden := strings.Replace(woven, "/work/fmt/print.go:103:25: leaking param content: b\n", "/work/fmt/print.go:103:25: b does not escape\n", 1)
+	if missing := weakerSummaries(decide(plain), decide(hidden)); len(missing) != 1 || missing[0] != "print.go: leaking param content: b" {
+		t.Fatalf("a missing summary gives %v", missing)
+	}
+	const summary = "<generated>:73: parameter s leaks to ~r0 for __dd_iast_strings_to_upper with derefs=0:\n" +
+		"<generated>:83: parameter s leaks to _unnamedRetVal0 for __dd_iast_strings_to_lower with derefs=0:\n"
+	if got := hiddenAliases(summary + "<generated>:93: parameter s leaks to {heap} for __dd_iast_strings_map with derefs=0:\n"); len(got) != 1 || got[0] != "__dd_iast_strings_map" {
+		t.Fatalf("a hook that moves its input to the heap gives %v", got)
+	}
+	if got := hiddenAliases(summary); len(got) != 1 || got[0] != "__dd_iast_strings_map" {
+		t.Fatalf("a hook with no summary gives %v", got)
 	}
 	if _, err := escapeDecisions("# fmt\n", "fmt", "example.com/program"); err == nil {
 		t.Fatal("a build output with no decision for the program passed")
@@ -206,5 +254,11 @@ func TestTextWrapperEscapes(t *testing.T) {
 	}
 	if added := newEscapes(plain, woven, approved); len(added) != 0 {
 		t.Fatalf("the hooks add %d heap escapes that testdata/approved-escapes.txt does not list:\n%s", len(added), strings.Join(added, "\n"))
+	}
+	if missing := weakerSummaries(plain, woven); len(missing) != 0 {
+		t.Fatalf("the hooks hide %d parameter summaries of the build with no instrumentation:\n%s", len(missing), strings.Join(missing, "\n"))
+	}
+	if hidden := hiddenAliases(wovenOutput); len(hidden) != 0 {
+		t.Fatalf("the compiler does not know that the result of these hooks can be their input: %s", strings.Join(hidden, ", "))
 	}
 }

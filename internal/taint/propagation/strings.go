@@ -37,6 +37,19 @@ func EnterBuilder(token uint8, b unsafe.Pointer) (unsafe.Pointer, int, bool) {
 	if b == nil || !EnterText(token) {
 		return nil, 0, false
 	}
+	return builderState(b)
+}
+
+// EnterBuilderGrow is EnterBuilder for the hook of the function that makes room in the buffer. It counts no
+// propagation.
+func EnterBuilderGrow(token uint8, b unsafe.Pointer) (unsafe.Pointer, int, bool) {
+	if b == nil || !EnterFmt(token) {
+		return nil, 0, false
+	}
+	return builderState(b)
+}
+
+func builderState(b unsafe.Pointer) (unsafe.Pointer, int, bool) {
 	// The result is the array of the buffer, which is always on the heap: it must not look like a part of b to
 	// the compiler, because the hook declares that b does not escape.
 	buf := *(*[]byte)(unsafe.Add(noescape(b), builderBuf))
@@ -45,7 +58,6 @@ func EnterBuilder(token uint8, b unsafe.Pointer) (unsafe.Pointer, int, bool) {
 
 // BuilderWrote runs after the strings.Builder b, which had n bytes, got the size bytes at src.
 func BuilderWrote(b unsafe.Pointer, n int, src unsafe.Pointer, size int) {
-	executed()
 	appended(*(*[]byte)(unsafe.Add(b, builderBuf)), n, src, size, heapranges.Private)
 }
 
@@ -63,7 +75,6 @@ func BuilderGrew(b, old unsafe.Pointer, n int) {
 // StringsCased runs after strings.ToUpper (or strings.ToLower) made result from s. Each output rune gets the
 // range of its input rune.
 func StringsCased(result, s string, upper bool) {
-	executed()
 	if sameMemory(stringData(result), stringData(s), len(result), len(s)) {
 		return
 	}
@@ -75,7 +86,6 @@ func StringsCased(result, s string, upper bool) {
 // function made get the unknown origin, also when s is clean: the function is application code, and it can
 // return runes of any value.
 func StringsMapped(result, s string, first int) {
-	executed()
 	if len(result) == 0 || sameMemory(stringData(result), stringData(s), len(result), len(s)) {
 		return
 	}
@@ -106,7 +116,6 @@ func tainted(p unsafe.Pointer, size int) bool {
 // StringsReplaced runs after a strings.Replacer made result from s. The result gets the unknown origin: the
 // replacer does not tell which bytes of s it kept.
 func StringsReplaced(result, s string) {
-	executed()
 	out := stringData(result)
 	if len(result) == 0 || sameMemory(out, stringData(s), len(result), len(s)) {
 		return
@@ -120,7 +129,6 @@ func StringsReplaced(result, s string) {
 // strings.Builder or a bytes.Buffer, these bytes get the unknown origin. The memory of another writer is not
 // known.
 func ReplacerWrote(w io.Writer, n int, s string) {
-	executed()
 	if n <= 0 {
 		return
 	}
