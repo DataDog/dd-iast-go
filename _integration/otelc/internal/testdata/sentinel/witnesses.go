@@ -24,4 +24,5 @@ var witnesses = map[string]func() error{
 	"fmt_sprintf_ranges":       fmtSprintfRanges,
 	"strings_builder_ranges":   stringsBuilderRanges,
 	"bytes_buffer_ranges":      bytesBufferRanges,
+	"url_unescape_ranges":      urlUnescapeRanges,
 }

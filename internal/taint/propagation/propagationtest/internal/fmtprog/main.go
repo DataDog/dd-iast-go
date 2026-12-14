@@ -46,7 +46,7 @@ func formats(text string, raw []byte, number int) int {
 }
 
 func main() {
-	if formats("text", []byte("bytes"), len(os.Args))+texts("text", []byte("bytes"), len(os.Args)) == 0 {
+	if formats("text", []byte("bytes"), len(os.Args))+texts("text", []byte("bytes"), len(os.Args))+transforms(`"te xt\n"`, len(os.Args)) == 0 {
 		os.Exit(1)
 	}
 }
