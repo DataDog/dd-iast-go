@@ -22,5 +22,6 @@ func main() {
 	heapranges.MayHaveTaint(dst, 64)
 	heapranges.Any(dst, 64)
 	heapranges.Ranges(dst, 64, ranges[:0])
+	heapranges.Mark(dst, 64, heapranges.SQLInjectionMark)
 	heapranges.Clear(dst, 64)
 }

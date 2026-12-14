@@ -48,6 +48,7 @@ var (
 	_            [21 - unsafe.Offsetof(writeRange{}.flags)]byte
 	_            [unsafe.Offsetof(writeRange{}.flags) - 21]byte
 	runtimeClear func(unsafe.Pointer, uintptr, unsafe.Pointer)
+	runtimeMark  func(unsafe.Pointer, uintptr, uint8, unsafe.Pointer) bool
 	runtimeSet   func(unsafe.Pointer, uintptr, Origin, Kind, unsafe.Pointer) uint8
 	runtimeCopy  func(unsafe.Pointer, unsafe.Pointer, uintptr, Kind, Owner, unsafe.Pointer) bool
 )
@@ -97,4 +98,15 @@ func Clear(p unsafe.Pointer, n uintptr) {
 	}
 	var work [64]writeRange
 	runtimeClear(noescape(p), n, noescape(unsafe.Pointer(&work[0]))) //nolint:gosec // The runtime uses scratch space only during the call.
+}
+
+// Mark adds the mark bits to each range of the requested memory that has a
+// known origin. It reports whether such a range has the marks after the call.
+// When the marks cannot be written, the object loses its origins and marks.
+func Mark(p unsafe.Pointer, n uintptr, marks uint8) bool {
+	if runtimeMark == nil {
+		return false
+	}
+	var work [64]writeRange
+	return runtimeMark(noescape(p), n, marks, noescape(unsafe.Pointer(&work[0]))) //nolint:gosec // The runtime uses scratch space only during the call.
 }

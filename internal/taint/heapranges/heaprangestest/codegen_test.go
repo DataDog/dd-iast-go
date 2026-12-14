@@ -127,7 +127,7 @@ func checkFoldedHook(fn assemblyFunction, arch string) error {
 func checkAssembly(functions map[string]assemblyFunction, freegc bool, arch string) error {
 	entrypoints := []string{
 		wovenPrefix + "MayHaveTaint", wovenPrefix + "Any", wovenPrefix + "Ranges",
-		wovenPrefix + "Clear", wovenPrefix + "Set", wovenPrefix + "Copy", wovenPrefix + "Map",
+		wovenPrefix + "Clear", wovenPrefix + "Mark", wovenPrefix + "Set", wovenPrefix + "Copy", wovenPrefix + "Map",
 		wovenPrefix + "RecordRanges", wovenPrefix + "ApplyRanges", "runtime.ddiastReadAllIsReady",
 		"runtime.ddiastClassify", "runtime.ddiastSweepTaint", "runtime.ddiastReusableTaint",
 	}
@@ -202,7 +202,7 @@ func checkAssembly(functions map[string]assemblyFunction, freegc bool, arch stri
 }
 
 func knobPayloadReference(line string) bool {
-	for _, name := range []string{"ddiastRangeLimit", "ddiastSnapshotsOff", "ddiastClearFailures", "ddiastSetFailures", "ddiastCopyFailures", "ddiastMapFailures", "ddiastClearHooksOff", "ddiastWatchM", "ddiastWatchCount", "ddiastWatchPointers", "ddiastPauseReader", "ddiastReaderPaused", "ddiastSkipAnnounce", "ddiastPausePublish", "ddiastPublishPaused", "ddiastPauseBatch", "ddiastBatchPaused", "ddiastHoldStarted", "ddiastHoldRelease", "ddiastPausePop", "ddiastPopPaused", "ddiastPauseTimeout", "ddiastPauseRetire", "ddiastRetirePaused", "ddiastRetireRelease", "ddiastPauseSlab", "ddiastSlabPaused", "ddiastSlabRelease"} {
+	for _, name := range []string{"ddiastRangeLimit", "ddiastSnapshotsOff", "ddiastClearFailures", "ddiastSetFailures", "ddiastCopyFailures", "ddiastMapFailures", "ddiastMarkFailures", "ddiastClearHooksOff", "ddiastWatchM", "ddiastWatchCount", "ddiastWatchPointers", "ddiastPauseReader", "ddiastReaderPaused", "ddiastSkipAnnounce", "ddiastPausePublish", "ddiastPublishPaused", "ddiastPauseBatch", "ddiastBatchPaused", "ddiastHoldStarted", "ddiastHoldRelease", "ddiastPausePop", "ddiastPopPaused", "ddiastPauseTimeout", "ddiastPauseRetire", "ddiastRetirePaused", "ddiastRetireRelease", "ddiastPauseSlab", "ddiastSlabPaused", "ddiastSlabRelease"} {
 		if strings.Contains(line, "runtime."+name+"(SB)") {
 			return true
 		}
@@ -214,7 +214,7 @@ func TestHookPauseReachability(t *testing.T) {
 	functions := make(map[string]assemblyFunction)
 	for _, name := range []string{
 		wovenPrefix + "MayHaveTaint", wovenPrefix + "Any", wovenPrefix + "Ranges",
-		wovenPrefix + "Clear", wovenPrefix + "Set", wovenPrefix + "Copy", wovenPrefix + "Map",
+		wovenPrefix + "Clear", wovenPrefix + "Mark", wovenPrefix + "Set", wovenPrefix + "Copy", wovenPrefix + "Map",
 		wovenPrefix + "RecordRanges", wovenPrefix + "ApplyRanges", "runtime.ddiastReadAllIsReady",
 		"runtime.ddiastClassify", "runtime.ddiastSweepTaint", "runtime.ddiastReusableTaint",
 	} {
