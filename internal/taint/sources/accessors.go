@@ -36,3 +36,9 @@ func CookieValue(ctx context.Context, value, name string) {
 func PathParameter(ctx context.Context, value, name string) {
 	relabel(ctx, value, constants.OriginHttpRequestPathParameter, name)
 }
+
+// WrappedPathParameter is PathParameter for a function that got the value from an accessor that also calls
+// PathParameter, with no context: 1 call of the function is 1 source execution, not 2.
+func WrappedPathParameter(ctx context.Context, value, name string) {
+	owner.RelabelWrapper(ctx, unsafe.Pointer(unsafe.StringData(value)), uintptr(len(value)), constants.OriginHttpRequestPathParameter, name) //nolint:gosec // The string stays live through the call.
+}

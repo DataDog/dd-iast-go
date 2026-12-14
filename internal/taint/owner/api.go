@@ -129,6 +129,21 @@ func Relabel(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Orig
 	t.relabel(fromContext(ctx), noescape(p), n, to, name)
 }
 
+// RelabelWrapper is Relabel for the hook of a function that calls a second hooked accessor, which finds its
+// owner from the goroutine. That accessor already counted the call in the executed source metric when the
+// goroutine has a live request owner: the call is then not counted again.
+func RelabelWrapper(ctx context.Context, p unsafe.Pointer, n uintptr, to constants.Origin, name string) {
+	if !heapranges.Enabled() {
+		return
+	}
+	t := globalTable.Load()
+	if t == nil {
+		return
+	}
+	defer heapranges.Recover("request source: accessor")
+	t.relabelAfter(fromContext(ctx), heapranges.GoroutineOwner(), noescape(p), n, to, name)
+}
+
 // Attribute returns source information for the current request.
 func Attribute(ctx context.Context, p unsafe.Pointer, n uintptr, buf []Segment) []Segment {
 	if !heapranges.Enabled() || p == nil || n == 0 {
