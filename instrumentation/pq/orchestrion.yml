@@ -1,0 +1,70 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+---
+meta:
+  name: github.com/DataDog/dd-iast-go/instrumentation/pq
+  description: Recognition of the SQL sanitizers of lib/pq
+
+aspects:
+  - id: pq-quote-identifier
+    join-point:
+      all-of:
+        - import-path: github.com/lib/pq
+        - function-body:
+            function:
+              - name: QuoteIdentifier
+              - signature:
+                  args: [string]
+                  returns: [string]
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/sanitizers
+          imports:
+            ddiastatomic: sync/atomic
+          template: |-
+            //go:linkname __dd_iast_sanitizers_ready github.com/DataDog/dd-iast-go/internal/taint/sanitizers.ready
+            var __dd_iast_sanitizers_ready ddiastatomic.Bool
+
+            //go:linkname __dd_iast_enter_sanitizer github.com/DataDog/dd-iast-go/internal/taint/sanitizers.Enter
+            func __dd_iast_enter_sanitizer(uint8) bool
+
+            //go:linkname __dd_iast_sql_string github.com/DataDog/dd-iast-go/internal/taint/sanitizers.SQLString
+            //go:noescape
+            func __dd_iast_sql_string(string, string)
+
+            //go:linkname __dd_iast_sql_buffer github.com/DataDog/dd-iast-go/internal/taint/sanitizers.SQLBuffer
+            //go:noescape
+            func __dd_iast_sql_buffer(string, []byte)
+      - prepend-statements:
+          template: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(120) { __dd_iast_value := QuoteIdentifier({{ .Function.Argument 0 }}); __dd_iast_sql_string({{ .Function.Argument 0 }}, __dd_iast_value); return __dd_iast_value }
+
+  - id: pq-quote-literal
+    join-point:
+      all-of:
+        - import-path: github.com/lib/pq
+        - function-body:
+            function:
+              - name: QuoteLiteral
+              - signature:
+                  args: [string]
+                  returns: [string]
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(121) { __dd_iast_value := QuoteLiteral({{ .Function.Argument 0 }}); __dd_iast_sql_string({{ .Function.Argument 0 }}, __dd_iast_value); return __dd_iast_value }
+
+  # A nil buffer goes to the original function, which panics as it does with no hook.
+  - id: pq-buffer-quote-identifier
+    join-point:
+      all-of:
+        - import-path: github.com/lib/pq
+        - function-body:
+            function:
+              - name: BufferQuoteIdentifier
+              - signature:
+                  args: [string, "*bytes.Buffer"]
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_sanitizers_ready.Load() && {{ .Function.Argument 1 }} != nil && __dd_iast_enter_sanitizer(122) { __dd_iast_before := {{ .Function.Argument 1 }}.Len(); BufferQuoteIdentifier({{ .Function.Argument 0 }}, {{ .Function.Argument 1 }}); __dd_iast_sql_buffer({{ .Function.Argument 0 }}, {{ .Function.Argument 1 }}.Bytes()[__dd_iast_before:]); return }

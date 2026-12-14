@@ -19,6 +19,8 @@ import (
 	_ "github.com/DataDog/dd-iast-go/instrumentation/chi"       // integration
 	_ "github.com/DataDog/dd-iast-go/instrumentation/httptrace" // integration
 	_ "github.com/DataDog/dd-iast-go/instrumentation/nethttp"   // integration
+	_ "github.com/DataDog/dd-iast-go/instrumentation/pgx"       // integration
+	_ "github.com/DataDog/dd-iast-go/instrumentation/pq"        // integration
 	_ "github.com/DataDog/dd-iast-go/instrumentation/stdlib"    // integration
 	_ "github.com/DataDog/dd-iast-go/internal/spans"            // integration
 	_ "github.com/DataDog/dd-iast-go/taint"                     // integration

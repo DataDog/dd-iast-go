@@ -1,0 +1,37 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+version: v1.3.0
+
+pgx_declarations:
+  target: github.com/jackc/pgx/v5
+  do:
+    - add_file:
+        file: otelc_decl_pgx.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/pgx
+
+pgconn_declarations:
+  target: github.com/jackc/pgx/v5/pgconn
+  do:
+    - add_file:
+        file: otelc_decl_pgconn.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/pgx
+
+pgx_identifier_sanitize:
+  target: github.com/jackc/pgx/v5
+  where:
+    func: Sanitize
+    recv: "Identifier"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(123) { __dd_iast_value := {{ .Receiver }}.Sanitize(); __dd_iast_sql_strings([]string({{ .Receiver }}), __dd_iast_value); return __dd_iast_value }
+
+pgconn_escape_string:
+  target: github.com/jackc/pgx/v5/pgconn
+  where:
+    func: EscapeString
+    recv: "*PgConn"
+  do:
+    - inject_code:
+        raw: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(124) { __dd_iast_value, __dd_iast_err := {{ .Receiver }}.EscapeString({{ .FuncArgument 0 }}); __dd_iast_sql_escaped({{ .FuncArgument 0 }}, __dd_iast_value, __dd_iast_err); return __dd_iast_value, __dd_iast_err }

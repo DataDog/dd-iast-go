@@ -1,0 +1,68 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+---
+meta:
+  name: github.com/DataDog/dd-iast-go/instrumentation/pgx
+  description: Recognition of the SQL sanitizers of pgx
+
+aspects:
+  - id: pgx-identifier-sanitize
+    join-point:
+      all-of:
+        - import-path: github.com/jackc/pgx/v5
+        - function-body:
+            function:
+              - receiver: "github.com/jackc/pgx/v5.Identifier"
+              - name: Sanitize
+              - signature:
+                  returns: [string]
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/sanitizers
+          imports:
+            ddiastatomic: sync/atomic
+          template: |-
+            //go:linkname __dd_iast_sanitizers_ready github.com/DataDog/dd-iast-go/internal/taint/sanitizers.ready
+            var __dd_iast_sanitizers_ready ddiastatomic.Bool
+
+            //go:linkname __dd_iast_enter_sanitizer github.com/DataDog/dd-iast-go/internal/taint/sanitizers.Enter
+            func __dd_iast_enter_sanitizer(uint8) bool
+
+            //go:linkname __dd_iast_sql_strings github.com/DataDog/dd-iast-go/internal/taint/sanitizers.SQLStrings
+            //go:noescape
+            func __dd_iast_sql_strings([]string, string)
+      - prepend-statements:
+          template: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(123) { __dd_iast_value := {{ .Function.Receiver }}.Sanitize(); __dd_iast_sql_strings([]string({{ .Function.Receiver }}), __dd_iast_value); return __dd_iast_value }
+
+  - id: pgconn-escape-string
+    join-point:
+      all-of:
+        - import-path: github.com/jackc/pgx/v5/pgconn
+        - function-body:
+            function:
+              - receiver: "*github.com/jackc/pgx/v5/pgconn.PgConn"
+              - name: EscapeString
+              - signature:
+                  args: [string]
+                  returns: [string, error]
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/sanitizers
+          imports:
+            ddiastatomic: sync/atomic
+          template: |-
+            //go:linkname __dd_iast_sanitizers_ready github.com/DataDog/dd-iast-go/internal/taint/sanitizers.ready
+            var __dd_iast_sanitizers_ready ddiastatomic.Bool
+
+            //go:linkname __dd_iast_enter_sanitizer github.com/DataDog/dd-iast-go/internal/taint/sanitizers.Enter
+            func __dd_iast_enter_sanitizer(uint8) bool
+
+            //go:linkname __dd_iast_sql_escaped github.com/DataDog/dd-iast-go/internal/taint/sanitizers.SQLEscaped
+            //go:noescape
+            func __dd_iast_sql_escaped(string, string, error)
+      - prepend-statements:
+          template: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(124) { __dd_iast_value, __dd_iast_err := {{ .Function.Receiver }}.EscapeString({{ .Function.Argument 0 }}); __dd_iast_sql_escaped({{ .Function.Argument 0 }}, __dd_iast_value, __dd_iast_err); return __dd_iast_value, __dd_iast_err }
