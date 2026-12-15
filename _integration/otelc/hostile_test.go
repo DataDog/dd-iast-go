@@ -7,6 +7,7 @@ package otelc_test
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -41,6 +42,9 @@ type stream struct {
 	offset    int64
 }
 
+// streamDigits has the bytes of a stream after its first block, from an offset that is a multiple of 10.
+var streamDigits = bytes.Repeat([]byte("0123456789"), 410)
+
 func streamByte(offset int64) byte {
 	if offset < 1024 {
 		return "first-block-of-the-stream-"[offset%26]
@@ -53,8 +57,13 @@ func (s *stream) Read(p []byte) (int, error) {
 		return 0, io.EOF
 	}
 	n := int(min(int64(len(p)), s.remaining))
-	for i := range n {
+	i := 0
+	for ; i < n && s.offset+int64(i) < 1024; i++ {
 		p[i] = streamByte(s.offset + int64(i))
+	}
+	// A copy of many bytes is one write for the race detector: a loop over the 1 GiB of a stream is not.
+	for i < n {
+		i += copy(p[i:n], streamDigits[(s.offset+int64(i))%10:])
 	}
 	s.offset, s.remaining = s.offset+int64(n), s.remaining-int64(n)
 	return n, nil
