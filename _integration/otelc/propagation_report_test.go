@@ -139,6 +139,9 @@ type alternating struct {
 
 const alternatingPiece = 16
 
+// rangeLogCap is the number of entries of heapranges.RangeLog (the length of its ranges array).
+const rangeLogCap = 64
+
 func (a *alternating) Read(p []byte) (int, error) {
 	if a.done == a.pieces {
 		return 0, io.EOF
@@ -241,16 +244,18 @@ func TestRuntimePropagationInReport(t *testing.T) {
 			result := readAll(r, &alternating{body: r.Body, pieces: pieces}, pieces*alternatingPiece)
 			ranges := heapranges.Ranges(unsafe.Pointer(unsafe.SliceData(result)), uintptr(len(result)), nil) //nolint:gosec // The result stays live through the call.
 			self := heapranges.GoroutineOwner()
-			ok := len(ranges) == 64
+			// The last entry of the log replaces all the ranges that the log has no entry for.
+			const exact = rangeLogCap - 1
+			ok := len(ranges) == rangeLogCap
 			for i, got := range ranges {
-				if i < 63 {
+				if i < exact {
 					ok = ok && int(got.Off) == i*2*alternatingPiece && got.Len == alternatingPiece && got.Flags&1 == 0 && got.Origin.Owner() == self
 				} else {
-					ok = ok && got.Off == 63*2*alternatingPiece && int(got.Off+got.Len) == len(result) && got.Origin.Owner() != self
+					ok = ok && got.Off == exact*2*alternatingPiece && int(got.Off+got.Len) == len(result) && got.Origin.Owner() != self
 				}
 			}
 			if !ok {
-				failed.add("read-all-alternating: ranges %+v, want 63 ranges of this request and one range of no request from offset %d", ranges, 63*2*alternatingPiece)
+				failed.add("read-all-alternating: ranges %+v, want %d ranges of this request and one range of no request from offset %d", ranges, exact, exact*2*alternatingPiece)
 			}
 			return string(result)
 		}, check: func(t *testing.T, span sentSpan) {
@@ -279,8 +284,8 @@ func TestRuntimePropagationInReport(t *testing.T) {
 					t.Errorf("read-all-alternating: the text %q after the part of no request is not hidden", part.Value)
 				}
 			}
-			if named != 63 || unnamed != 1 {
-				t.Errorf("read-all-alternating: %d parts name the body and %d parts name no source, want 63 and 1", named, unnamed)
+			if named != rangeLogCap-1 || unnamed != 1 {
+				t.Errorf("read-all-alternating: %d parts name the body and %d parts name no source, want %d and 1", named, unnamed, rangeLogCap-1)
 			}
 		}},
 		{name: "named-and-generic-types", build: func(_ *http.Request, v, _ string) string {
