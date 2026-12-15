@@ -2058,6 +2058,12 @@ func ddiastMark(p ddheapunsafe.Pointer, n uintptr, marks uint8, scratch ddheapun
 		}
 		next, ok := ddiastBuildWriteChain(work, count, kind, processor, knobs)
 		if !ok {
+			if processor < ddiastSlabCount {
+				state := &ddiastRetireState[processor]
+				state.dropped.Store(state.dropped.Load() + 1)
+			} else {
+				ddiastNoPDrop.Store(ddiastNoPDrop.Load() + 1)
+			}
 			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}

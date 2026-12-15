@@ -162,6 +162,8 @@ func exerciseMark(scenario string) bool {
 		return len(got) == 3 && got[0] == (heapranges.Range{Len: 2, Origin: a}) && got[1].Off == 2 && got[1].Len == 4 &&
 			got[1].Origin == 0 && got[1].Marks == 0 && got[2] == (heapranges.Range{Off: 6, Len: 2, Origin: a})
 	case "failure":
+		// Only a mark that got no range record is a label that the memory budget dropped.
+		drops := heapranges.DroppedWrites()
 		if !heapranges.Set(p, 8, a, heapranges.Immutable) {
 			return false
 		}
@@ -176,11 +178,12 @@ func exerciseMark(scenario string) bool {
 		knobs.MarkFailures(4)
 		failed := !heapranges.Mark(p, 8, sqlMark)
 		knobs.MarkFailures(0)
-		if !failed || !poisoned() {
+		if !failed || !poisoned() || heapranges.DroppedWrites() != drops {
 			return false
 		}
 		entry, _ := makeRangeChain(64, false, false)
-		if entry == 0 || !knobs.CompareEntry(p, 0, entry) || heapranges.Mark(unsafe.Add(p, 3), 1, 4) || !poisoned() {
+		if entry == 0 || !knobs.CompareEntry(p, 0, entry) || heapranges.Mark(unsafe.Add(p, 3), 1, 4) || !poisoned() ||
+			heapranges.DroppedWrites() != drops {
 			return false
 		}
 		if !heapranges.Set(p, 8, a, heapranges.Immutable) {
@@ -188,7 +191,7 @@ func exerciseMark(scenario string) bool {
 		}
 		for knobs.MakeRecord(0, 1, 0) != 0 {
 		}
-		return !heapranges.Mark(p, 8, sqlMark) && poisoned()
+		return !heapranges.Mark(p, 8, sqlMark) && poisoned() && heapranges.DroppedWrites() == drops+1
 	case "off":
 		if heapranges.Mark(p, 8, sqlMark) || knobs.ReadEntry(p) != 0 || !markStackRefused() ||
 			!heapranges.Set(p, 8, a, heapranges.Immutable) || heapranges.Mark(p, 8, 0) {
