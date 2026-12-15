@@ -11,6 +11,7 @@ package testcontrol
 import (
 	"time"
 
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 )
 
@@ -51,6 +52,24 @@ func ExhaustRecords() (restore func()) {
 		deadline := time.Now().Add(5 * time.Second)
 		for knobs.PublishedReady() == 0 && time.Now().Before(deadline) {
 			time.Sleep(time.Millisecond)
+		}
+	}
+}
+
+// WaitForFreeMemory waits until the runtime has needed bytes of free taint
+// memory, for the given time at most. It reports whether the memory is free.
+// The runtime gets the taint memory of a request back some time after the
+// request ends, so a test that sends requests faster than that uses this wait.
+func WaitForFreeMemory(needed uint64, limit time.Duration) bool {
+	for deadline := time.Now().Add(limit); ; time.Sleep(time.Millisecond) {
+		stats := heapranges.ReadMemoryStats()
+		used := stats.Live.Records + stats.Live.Tables + stats.Live.Queues + stats.Live.Snapshots + stats.PendingBytes +
+			stats.Lost.Retirement + stats.Lost.Reclaim + stats.Lost.Table + stats.Lost.SlabTail
+		if stats.MappedBytes >= used+needed {
+			return true
+		}
+		if !time.Now().Before(deadline) {
+			return false
 		}
 	}
 }
