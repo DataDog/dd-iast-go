@@ -437,6 +437,8 @@ func (d *director) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			step(r)
 			held.stepped <- struct{}{}
+		case <-r.Context().Done():
+			return
 		case <-time.After(2 * directorPatience):
 			// The test stopped: the handler must not keep the server open.
 			return
