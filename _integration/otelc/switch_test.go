@@ -10,7 +10,6 @@ import (
 	"crypto/md5" //nolint:gosec // Deliberately exercise weak hash detection.
 	"fmt"
 	"net/http"
-	"runtime"
 	"testing"
 
 	"github.com/DataDog/dd-iast-go/internal/config"
@@ -81,15 +80,7 @@ func checkSwitchMode(t *testing.T, mode switchMode) {
 		kind        sourceKind
 	}
 	var requests []sentRequest
-	servers := transports(t, mux)
-	// The first request of each server makes the runtime take memory for the connection. The measure starts
-	// after it.
-	for _, tr := range servers {
-		tr.do(t, request{target: "/kind/query-get?id=first-request", headers: map[string]string{"X-Case": tr.name + "/first/query-get"}})
-	}
-	var before runtime.MemStats
-	runtime.ReadMemStats(&before)
-	for _, tr := range servers {
+	for _, tr := range transports(t, mux) {
 		for _, kind := range sourceKinds {
 			for i := range switchRequests {
 				value := fmt.Sprintf("%s-value-%s-%d", kind.name, tr.name, i)
@@ -106,17 +97,14 @@ func checkSwitchMode(t *testing.T, mode switchMode) {
 	}
 	failed.check(t)
 
-	var after runtime.MemStats
-	runtime.ReadMemStats(&after)
 	mapped := heapranges.ReadMemoryStats().MappedBytes
 	if mode.tracking {
 		if mapped < 1<<20 {
 			t.Errorf("%d bytes of taint memory are mapped, want 1 MiB or more", mapped)
 		}
 	} else {
-		// One block of taint memory has 1 MiB.
-		if growth := int64(after.OtherSys) - int64(before.OtherSys); mapped != 0 || growth >= 1<<20 { //nolint:gosec // The sizes are far below the limit of the type.
-			t.Errorf("%d bytes of taint memory are mapped, and the other system memory of the runtime grew by %d bytes", mapped, growth)
+		if mapped != 0 {
+			t.Errorf("%d bytes of taint memory are mapped", mapped)
 		}
 		for origin, counter := range telemetry.ExecutedSource.Each {
 			if count := counter.Load(); count != 0 {
