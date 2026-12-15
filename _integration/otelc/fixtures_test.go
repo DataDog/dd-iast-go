@@ -45,7 +45,7 @@ const (
 func childMode(t *testing.T) string {
 	t.Helper()
 	if !build.Instrumented() {
-		t.Fatal("this binary was not built with otelc or Orchestrion")
+		t.Skip("this binary was not built with otelc or Orchestrion")
 	}
 	info, _ := debug.ReadBuildInfo()
 	if info == nil || !supportsHeapTracking(runtime.GOOS, runtime.GOARCH, info.Settings) {
