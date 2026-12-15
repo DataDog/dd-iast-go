@@ -39,7 +39,11 @@ func startAgent(t *testing.T, metaStructs bool) *agent {
 		case "/info":
 			_ = json.NewEncoder(w).Encode(map[string]any{"endpoints": []string{"/v0.4/traces"}, "span_meta_structs": metaStructs})
 		case "/v0.4/traces":
-			body, _ := io.ReadAll(r.Body)
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
 			a.mu.Lock()
 			a.payloads = append(a.payloads, body)
 			a.mu.Unlock()
