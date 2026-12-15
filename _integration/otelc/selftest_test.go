@@ -33,7 +33,7 @@ import (
 
 const missingHookEnv = "IAST_SELF_TEST_MISSING_HOOK"
 
-// missingHook is a build of this module with 1 rule that does not match its function, as when a tool skips a
+// missingHook is a build of this module with a rule that does not match its function, as when a tool skips a
 // rule with no error.
 type missingHook struct {
 	name string
@@ -46,19 +46,22 @@ type missingHook struct {
 	logged string
 	// trackingOn is true when only the wrappers of 1 package are off, and false when taint tracking is off.
 	trackingOn bool
-	// wrapper is the package whose wrappers are off, when trackingOn is true.
-	wrapper string
+	// wrappers are the packages whose wrappers are off, when trackingOn is true.
+	wrappers []string
+	// also is a second rule of the same directory that the build does not have. Each build of the module takes
+	// minutes: the hooks of 2 packages whose self-tests are separate share 1 build.
+	also *missingHook
 }
 
 var missingHooks = []missingHook{
 	{name: "runtime-lowering", rules: "internal/taint/heapranges", orchestrion: "id: heap.lowering.concatstrings", otelc: "lowering_concatstrings:",
 		function: "concatstrings", logged: "heap taint tracking: off (lowering probe: concat)"},
 	{name: "fmt-wrapper", rules: "instrumentation/stdlib", orchestrion: "id: fmt-buffer-write-string", otelc: "fmt_buffer_write_string:",
-		function: "writeString", logged: "fmt taint propagation disabled: self-test: the hook of (*buffer).writeString does not work", trackingOn: true, wrapper: "fmt"},
+		function: "writeString", logged: "fmt taint propagation disabled: self-test: the hook of (*buffer).writeString does not work", trackingOn: true, wrappers: []string{"fmt", "bufio"},
+		also: &missingHook{orchestrion: "id: bufio-reader-fill", otelc: "bufio_reader_fill:", function: "fill",
+			logged: "bufio taint propagation disabled: self-test: the hook of (*bufio.Reader).fill does not work"}},
 	{name: "fmt-printer-free", rules: "instrumentation/stdlib", orchestrion: "id: fmt-printer-free", otelc: "fmt_printer_free:",
-		function: "free", logged: "fmt taint propagation disabled: self-test: the hook of (*pp).free does not work", trackingOn: true, wrapper: "fmt"},
-	{name: "bufio-reader-fill", rules: "instrumentation/stdlib", orchestrion: "id: bufio-reader-fill", otelc: "bufio_reader_fill:",
-		function: "fill", logged: "bufio taint propagation disabled: self-test: the hook of (*bufio.Reader).fill does not work", trackingOn: true, wrapper: "bufio"},
+		function: "free", logged: "fmt taint propagation disabled: self-test: the hook of (*pp).free does not work", trackingOn: true, wrappers: []string{"fmt"}},
 	{name: "sink", rules: "iast/injection/sql", orchestrion: "id: sql-DB-ExecContext", otelc: "sql_db_execcontext:",
 		function: "ExecContext", logged: "heap taint tracking stopped: sink probe: DB.ExecContext"},
 	{name: "server-wrapper", rules: "instrumentation/httptrace", orchestrion: "id: request-owner-before-handle", otelc: "owner_before_handle:",
@@ -111,22 +114,28 @@ func TestHooksInstalledSelfTest(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			file, rule, field := "orchestrion.yml", hook.orchestrion, "- name: "
-			if tool == build.ToolOtelc {
-				file, rule, field = "otelc.yml", hook.otelc, "func: "
+			removed := []missingHook{hook}
+			if hook.also != nil {
+				removed = append(removed, *hook.also)
 			}
-			path := filepath.Join(dir, hook.rules, file)
-			data, err := os.ReadFile(path) //nolint:gosec // The rules are in the test directory.
-			if err != nil {
-				t.Fatal(err)
-			}
-			before, after, found := strings.Cut(string(data), rule)
-			if !found || !strings.Contains(after, field+hook.function+"\n") {
-				t.Fatalf("the rule %q of %s is not in %s", rule, hook.function, path)
-			}
-			after = strings.Replace(after, field+hook.function+"\n", field+"missing"+hook.function+"\n", 1)
-			if err := os.WriteFile(path, []byte(before+rule+after), 0o600); err != nil { //nolint:gosec // The rules are in the test directory.
-				t.Fatal(err)
+			for _, missing := range removed {
+				file, rule, field := "orchestrion.yml", missing.orchestrion, "- name: "
+				if tool == build.ToolOtelc {
+					file, rule, field = "otelc.yml", missing.otelc, "func: "
+				}
+				path := filepath.Join(dir, hook.rules, file)
+				data, err := os.ReadFile(path) //nolint:gosec // The rules are in the test directory.
+				if err != nil {
+					t.Fatal(err)
+				}
+				before, after, found := strings.Cut(string(data), rule)
+				if !found || !strings.Contains(after, field+missing.function+"\n") {
+					t.Fatalf("the rule %q of %s is not in %s", rule, missing.function, path)
+				}
+				after = strings.Replace(after, field+missing.function+"\n", field+"missing"+missing.function+"\n", 1)
+				if err := os.WriteFile(path, []byte(before+rule+after), 0o600); err != nil { //nolint:gosec // The rules are in the test directory.
+					t.Fatal(err)
+				}
 			}
 
 			cmd := exec.Command("go", "tool", tool, "go", "test", "-count=1", "-v", "-run=^TestHooksInstalledSelfTest$", ".") //nolint:gosec // The tool name is one of 2 constants.
@@ -149,8 +158,10 @@ func TestHooksInstalledSelfTest(t *testing.T) {
 			if err != nil || !strings.Contains(string(out), "--- PASS: TestHooksInstalledSelfTest ") {
 				t.Fatalf("the build with no hook of %s did not pass: %v\n%s", hook.function, err, out)
 			}
-			if count := strings.Count(string(out), hook.logged); count != 1 {
-				t.Fatalf("%d log lines have %q:\n%s", count, hook.logged, out)
+			for _, missing := range removed {
+				if count := strings.Count(string(out), missing.logged); count != 1 {
+					t.Fatalf("%d log lines have %q:\n%s", count, missing.logged, out)
+				}
 			}
 		})
 	}
@@ -211,9 +222,9 @@ func checkMissingHook(t *testing.T, hook missingHook) {
 	if heapranges.Enabled() != hook.trackingOn {
 		t.Fatalf("taint tracking is on: %v", heapranges.Enabled())
 	}
-	// Only the wrappers of the package that has the missing hook are off.
-	if hook.trackingOn && (testcontrol.FmtReady() != (hook.wrapper != "fmt") || testcontrol.ReadersReady() != (hook.wrapper != "bufio")) {
-		t.Fatalf("the wrappers of %s are off: the fmt wrappers are on: %v, the reader wrappers are on: %v", hook.wrapper, testcontrol.FmtReady(), testcontrol.ReadersReady())
+	// Only the wrappers of a package that has a missing hook are off.
+	if hook.trackingOn && (testcontrol.FmtReady() == slices.Contains(hook.wrappers, "fmt") || testcontrol.ReadersReady() == slices.Contains(hook.wrappers, "bufio")) {
+		t.Fatalf("the wrappers of %v are off: the fmt wrappers are on: %v, the reader wrappers are on: %v", hook.wrappers, testcontrol.FmtReady(), testcontrol.ReadersReady())
 	}
 	for _, name := range names {
 		span := spanOf(t, sent, name)
@@ -223,7 +234,7 @@ func checkMissingHook(t *testing.T, hook missingHook) {
 		}
 		// A wrapper that is off gives the text of the original function, with no range.
 		_, how, _ := strings.Cut(name, "/")
-		if !hook.trackingOn || how == hook.wrapper {
+		if !hook.trackingOn || slices.Contains(hook.wrappers, how) {
 			checkNoFinding(t, name, span, constants.VulnerabilityTypeSqlInjection)
 			continue
 		}
