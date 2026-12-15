@@ -30,6 +30,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/testcontrol"
 	httptrace "github.com/DataDog/dd-trace-go/contrib/net/http/v2"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"
 )
@@ -170,6 +171,11 @@ func serve(t *testing.T, traced http.Handler, http2 bool) transport {
 		server.Start()
 	}
 	t.Cleanup(server.Close)
+	t.Cleanup(func() {
+		if failed := taintMemoryWaitsFailed.Swap(0); failed != 0 {
+			t.Logf("%d requests started with no free taint memory after a wait of 5 seconds: they can have no label", failed)
+		}
+	})
 	return transport{name: name, http2: http2, server: server, client: server.Client()}
 }
 
@@ -191,16 +197,17 @@ type request struct {
 // the request ends. A test sends its requests faster than that: without the wait, some requests of a long
 // test get no label, and the test result depends on the speed of the machine.
 func waitForTaintMemory() {
-	const needed = 256 << 10
-	for deadline := time.Now().Add(5 * time.Second); heapranges.Enabled() && !noFreeTaintMemory.Load() && time.Now().Before(deadline); time.Sleep(time.Millisecond) {
-		stats := heapranges.ReadMemoryStats()
-		used := stats.Live.Records + stats.Live.Tables + stats.Live.Queues + stats.Live.Snapshots + stats.PendingBytes +
-			stats.Lost.Retirement + stats.Lost.Reclaim + stats.Lost.Table + stats.Lost.SlabTail
-		if stats.MappedBytes >= used+needed {
-			return
-		}
+	if !heapranges.Enabled() || noFreeTaintMemory.Load() {
+		return
+	}
+	if !testcontrol.WaitForFreeMemory(256<<10, 5*time.Second) {
+		taintMemoryWaitsFailed.Add(1)
 	}
 }
+
+// taintMemoryWaitsFailed counts the waits that ended with no free taint memory. A request runs in goroutines
+// that have no test to log to, so the test that started the server reports the count when it ends.
+var taintMemoryWaitsFailed atomic.Int64
 
 // noFreeTaintMemory is true while a test keeps the runtime with no free taint memory on purpose: a request
 // must not wait for memory then.

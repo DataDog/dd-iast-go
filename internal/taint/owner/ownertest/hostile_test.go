@@ -22,6 +22,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/testcontrol"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner/internal/knobs"
 )
@@ -46,15 +47,10 @@ func hostileRequest(t *testing.T, target string, headers []string, body string) 
 // waitForTaintMemory waits until the runtime has free taint memory for one more request. Each analyzed request
 // takes 64 KiB for the copies of its writable bytes, and the runtime gets this memory back some time after
 // the request ends. The test sends its requests faster than that, from the start of the process.
-func waitForTaintMemory() {
-	const needed = 256 << 10
-	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
-		stats := heapranges.ReadMemoryStats()
-		used := stats.Live.Records + stats.Live.Tables + stats.Live.Queues + stats.Live.Snapshots + stats.PendingBytes +
-			stats.Lost.Retirement + stats.Lost.Reclaim + stats.Lost.Table + stats.Lost.SlabTail
-		if stats.MappedBytes >= used+needed {
-			return
-		}
+func waitForTaintMemory(t *testing.T) {
+	t.Helper()
+	if !testcontrol.WaitForFreeMemory(256<<10, 5*time.Second) {
+		t.Log("the runtime has no free taint memory after 5 seconds: the next request can get no label")
 	}
 }
 
@@ -75,7 +71,7 @@ func TestHostileInput(t *testing.T) {
 	defer mock.Stop()
 	serve := func(r *http.Request, handler func(r *http.Request)) {
 		t.Helper()
-		waitForTaintMemory()
+		waitForTaintMemory(t)
 		recorder := httptest.NewRecorder()
 		ran := false
 		servedByTracer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
