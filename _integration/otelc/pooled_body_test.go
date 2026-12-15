@@ -103,9 +103,9 @@ func TestPooledReadAllBodyAcrossRequests(t *testing.T) {
 	for _, tr := range transports(t, handler) {
 		for _, carrier := range []string{"buffer", "slice"} {
 			for _, mode := range []struct{ name, first, second string }{
-				{"distinct", "token=alpha-1111", "token=bravo-2222"},
-				{"partly-equal", "token=alpha-1111", "token=alpha-2222"},
-				{"clean", "token=alpha-1111", "token=bravo-2222"},
+				{"distinct", "token=alpha-qrst", "token=bravo-wxyz"},
+				{"partly-equal", "token=alpha-qrst", "token=alpha-wxyz"},
+				{"clean", "token=alpha-qrst", "token=bravo-wxyz"},
 			} {
 				c := pooledCase{name: tr.name + "/" + carrier + "/" + mode.name, first: mode.first, second: mode.second, clean: mode.name == "clean"}
 				exchange := &pooledExchange{released: make(chan struct{}), finished: make(chan struct{})}
@@ -144,7 +144,8 @@ func TestPooledReadAllBodyAcrossRequests(t *testing.T) {
 	}
 	for _, c := range cases {
 		first, second := spanOf(t, sent, c.name+"/a"), spanOf(t, sent, c.name+"/b")
-		// The marker is the part of the body that only one of the 2 requests has.
+		// The marker is the part of the body that only one of the 2 requests has. It has no digit and no
+		// letter from a to f: a span also has random identifiers in decimal and in hexadecimal text.
 		firstMarker, secondMarker := c.first[len(c.first)-4:], c.second[len(c.second)-4:]
 		if bytes.Contains(first.raw, []byte(secondMarker)) || bytes.Contains(second.raw, []byte(firstMarker)) {
 			t.Errorf("%s: a span has data of the other request", c.name)
