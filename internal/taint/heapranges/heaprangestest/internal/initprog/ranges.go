@@ -12,7 +12,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"slices"
-	"testing"
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
@@ -20,6 +19,25 @@ import (
 )
 
 var rangeSink []heapranges.Range
+
+// allocationsOfOneCall returns the smallest number of allocations in one call
+// of fn. The counter of the runtime is for the whole process: the other
+// goroutines of the program (for example the tracer when it starts) add their
+// allocations to a measure, and can only make it larger.
+func allocationsOfOneCall(fn func()) uint64 {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	fn()
+	least := ^uint64(0)
+	var stats runtime.MemStats
+	for range 50 {
+		runtime.ReadMemStats(&stats)
+		before := stats.Mallocs
+		fn()
+		runtime.ReadMemStats(&stats)
+		least = min(least, stats.Mallocs-before)
+	}
+	return least
+}
 
 func makeRangeChain(count int, exposed bool, contiguous bool) (uint32, []heapranges.Range) {
 	var next uint32
@@ -82,7 +100,7 @@ func exerciseRanges(scenario string) bool {
 			return false
 		}
 		knobs.SetGate(2)
-		return len(heapranges.Ranges(p, 32, nil)) == 0 && testing.AllocsPerRun(100, func() { rangeSink = heapranges.Ranges(p, 32, nil) }) == 0
+		return len(heapranges.Ranges(p, 32, nil)) == 0 && allocationsOfOneCall(func() { rangeSink = heapranges.Ranges(p, 32, nil) }) == 0
 	}
 	if scenario == "poison" {
 		var buf [heapranges.MaxRanges]heapranges.Range
@@ -130,11 +148,11 @@ func exerciseRanges(scenario string) bool {
 		}
 		got := heapranges.Ranges(p, 128, small)
 		return slices.Equal(got, want) && cap(got) == heapranges.MaxRanges &&
-			testing.AllocsPerRun(50, func() { rangeSink = heapranges.Ranges(p, 128, small) }) == 1
+			allocationsOfOneCall(func() { rangeSink = heapranges.Ranges(p, 128, small) }) == 1
 	case "exact fit":
 		got := heapranges.Ranges(p, 128, buf[:0:4])
 		return slices.Equal(got, want) && &got[0] == &buf[0] &&
-			testing.AllocsPerRun(50, func() { rangeSink = heapranges.Ranges(p, 128, buf[:0:4]) }) == 0
+			allocationsOfOneCall(func() { rangeSink = heapranges.Ranges(p, 128, buf[:0:4]) }) == 0
 	case "one more than capacity":
 		var small [4]heapranges.Range
 		for i := range small {
@@ -185,7 +203,7 @@ func exerciseRanges(scenario string) bool {
 	case "maximum":
 		got := heapranges.Ranges(p, 65536+128, buf[:0])
 		return len(got) == heapranges.MaxRanges && got[64].Origin == 0 && got[64].Marks == 0 &&
-			testing.AllocsPerRun(50, func() { rangeSink = heapranges.Ranges(p, 65536+128, buf[:0]) }) == 0
+			allocationsOfOneCall(func() { rangeSink = heapranges.Ranges(p, 65536+128, buf[:0]) }) == 0
 	case "model":
 		random := modelRand(71829)
 		for trial := 0; trial < 200; trial++ {
