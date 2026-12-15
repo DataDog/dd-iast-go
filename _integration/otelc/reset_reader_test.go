@@ -173,7 +173,8 @@ func TestResetReaderGetsNewOwner(t *testing.T) {
 	for _, c := range cases {
 		first, second := spanOf(t, sent, c.name+"/a"), spanOf(t, sent, c.name+"/b")
 		// The marker is the part of the body that only one of the 2 requests has.
-		firstMarker, secondMarker := c.first[len(c.first)-6:], c.second[len(c.second)-6:]
+		// It has letters that are not hexadecimal digits: the random identifiers of a span cannot contain it.
+		firstMarker, secondMarker := c.first[len(c.first)-12:], c.second[len(c.second)-12:]
 		half := c.first[:len(c.first)/2]
 		body := func(value string) model.Source {
 			return model.Source{Origin: constants.OriginHttpRequestBody, Value: value}
