@@ -25,7 +25,7 @@ type sourceKind struct {
 	name    string
 	request func(value string) request
 	// read returns the value that the handler sends to the sink.
-	read   func(r *http.Request) string
+	read   func(r *http.Request) (string, error)
 	origin constants.Origin
 	// source is the name of the source in the report.
 	source string
@@ -35,13 +35,13 @@ var sourceKinds = []sourceKind{
 	{
 		name:    "query-get",
 		request: func(v string) request { return request{target: "/kind/query-get?id=" + v} },
-		read:    func(r *http.Request) string { return r.URL.Query().Get("id") },
+		read:    func(r *http.Request) (string, error) { return r.URL.Query().Get("id"), nil },
 		origin:  constants.OriginHttpRequestParameter, source: "id",
 	},
 	{
 		name:    "form-value",
 		request: func(v string) request { return request{target: "/kind/form-value?id=" + v} },
-		read:    func(r *http.Request) string { return r.FormValue("id") },
+		read:    func(r *http.Request) (string, error) { return r.FormValue("id"), nil },
 		origin:  constants.OriginHttpRequestParameter, source: "id",
 	},
 	{
@@ -49,7 +49,7 @@ var sourceKinds = []sourceKind{
 		request: func(v string) request {
 			return request{target: "/kind/header", headers: map[string]string{"X-Id": v}}
 		},
-		read:   func(r *http.Request) string { return r.Header.Get("X-Id") },
+		read:   func(r *http.Request) (string, error) { return r.Header.Get("X-Id"), nil },
 		origin: constants.OriginHttpRequestHeader, source: "X-Id",
 	},
 	{
@@ -57,19 +57,19 @@ var sourceKinds = []sourceKind{
 		request: func(v string) request {
 			return request{target: "/kind/cookie", headers: map[string]string{"Cookie": "sid=" + v}}
 		},
-		read: func(r *http.Request) string {
+		read: func(r *http.Request) (string, error) {
 			cookie, err := r.Cookie("sid")
 			if err != nil {
-				return ""
+				return "", err
 			}
-			return cookie.Value
+			return cookie.Value, nil
 		},
 		origin: constants.OriginHttpRequestCookieValue, source: "sid",
 	},
 	{
 		name:    "path-value",
 		request: func(v string) request { return request{target: "/users/" + v} },
-		read:    func(r *http.Request) string { return r.PathValue("id") },
+		read:    func(r *http.Request) (string, error) { return r.PathValue("id"), nil },
 		origin:  constants.OriginHttpRequestPathParameter, source: "id",
 	},
 	{
@@ -77,7 +77,7 @@ var sourceKinds = []sourceKind{
 		request: func(v string) request {
 			return request{method: http.MethodPost, target: "/kind/post-form-value", contentType: "application/x-www-form-urlencoded", body: strings.NewReader("name=" + v + "&other=x")}
 		},
-		read:   func(r *http.Request) string { return r.PostFormValue("name") },
+		read:   func(r *http.Request) (string, error) { return r.PostFormValue("name"), nil },
 		origin: constants.OriginHttpRequestParameter, source: "name",
 	},
 	{
@@ -85,9 +85,9 @@ var sourceKinds = []sourceKind{
 		request: func(v string) request {
 			return request{method: http.MethodPost, target: "/kind/body", contentType: "text/plain", body: strings.NewReader(v)}
 		},
-		read: func(r *http.Request) string {
-			body, _ := io.ReadAll(r.Body)
-			return string(body)
+		read: func(r *http.Request) (string, error) {
+			body, err := io.ReadAll(r.Body)
+			return string(body), err
 		},
 		origin: constants.OriginHttpRequestBody,
 	},
@@ -102,7 +102,11 @@ func sourceKindMux(db *sql.DB, failed *problems, after func(r *http.Request)) *h
 		tagCase(r, name)
 		for _, kind := range sourceKinds {
 			if strings.HasSuffix(name, "/"+kind.name) {
-				runQuery(r.Context(), db, kind.read(r))
+				value, err := kind.read(r)
+				if err != nil {
+					failed.add("%s: read: %v", name, err)
+				}
+				runQuery(r.Context(), db, value)
 				if after != nil {
 					after(r)
 				}
