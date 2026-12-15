@@ -23,6 +23,8 @@ import (
 type pooledExchange struct {
 	// released is closed when A gave the carrier back, and finished when the handler of B ended.
 	released, finished chan struct{}
+	// finish closes finished one time: the handler of B, or the test when it ends before B.
+	finish sync.Once
 	// first and second are the arrays that held the body of A and the bytes of B.
 	first, second *byte
 }
@@ -80,7 +82,7 @@ func TestPooledReadAllBodyAcrossRequests(t *testing.T) {
 		if role == "b" {
 			exchange.second = unsafe.SliceData(content) //nolint:gosec // The pointer is only an identity.
 			giveBack()
-			close(exchange.finished)
+			exchange.finish.Do(func() { close(exchange.finished) })
 			return
 		}
 		exchange.first = unsafe.SliceData(content) //nolint:gosec // The pointer is only an identity.
@@ -110,6 +112,8 @@ func TestPooledReadAllBodyAcrossRequests(t *testing.T) {
 				c := pooledCase{name: tr.name + "/" + carrier + "/" + mode.name, first: mode.first, second: mode.second, clean: mode.name == "clean"}
 				exchange := &pooledExchange{released: make(chan struct{}), finished: make(chan struct{})}
 				exchanges.Store(c.name, exchange)
+				// A test that fails before request B ends must not keep the handler of A, and the server, open.
+				t.Cleanup(func() { exchange.finish.Do(func() { close(exchange.finished) }) })
 				post := func(role, body string) request {
 					return request{method: http.MethodPost, target: "/?id=parameter-of-" + role, contentType: "text/plain", body: strings.NewReader(body),
 						headers: map[string]string{"X-Case": c.name, "X-Role": role}}
