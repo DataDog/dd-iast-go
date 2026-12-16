@@ -89,14 +89,15 @@ var (
 	}
 )
 
-// sourcePackages are the rules that taint net/http request data and keep taint through io.ReadAll. They are
-// core rules: every setup matches them. The HTTP/2 body receiver is in net/http until go1.26, then in its own
-// package, so only the rule of the current Go minor matches.
+// sourcePackages are the rules that taint net/http request data and multipart forms, and keep taint through
+// io.ReadAll. They are core rules: every setup matches them. The HTTP/2 body receiver is in net/http until
+// go1.26, then in its own package, so only the rule of the current Go minor matches.
 func sourcePackages() []sinkPackage {
 	http := sinkPackage{"net/http", "otelc_decl_http.go", "http_declarations", []string{"http1_body_read", "request_form_value", "request_post_form_value", "request_cookie", "request_cookies", "request_cookies_named", "request_path_value"}}
 	packages := []sinkPackage{
 		{"net/url", "otelc_decl_url.go", "url_declarations", []string{"url_values_get"}},
 		{"io", "otelc_decl_io.go", "io_declarations", []string{"io_read_all"}},
+		{"mime/multipart", "otelc_decl_multipart.go", "multipart_declarations", []string{"multipart_reader_read_form"}},
 	}
 	if version := runtime.Version(); version == "go1.26" || strings.HasPrefix(version, "go1.26.") {
 		http.rules = append(http.rules, "http2_bundled_body_read")
@@ -193,10 +194,11 @@ func checkInstrumentedSources(t *testing.T, cfg Config) {
 	requireInstrumented(t)
 
 	expected := map[constants.Origin]uint64{
-		constants.OriginHttpRequestBody:          2,
-		constants.OriginHttpRequestParameter:     3,
-		constants.OriginHttpRequestCookieValue:   3,
-		constants.OriginHttpRequestPathParameter: 1,
+		constants.OriginHttpRequestBody:               2,
+		constants.OriginHttpRequestParameter:          3,
+		constants.OriginHttpRequestCookieValue:        3,
+		constants.OriginHttpRequestPathParameter:      1,
+		constants.OriginHttpRequestMultipartParameter: 1,
 	}
 	if cfg.Chi {
 		expected[constants.OriginHttpRequestPathParameter] += 3

@@ -44,7 +44,8 @@ func TestSourceDrift(t *testing.T) {
 			"http.*Request.FormValue", "http.*Request.PostFormValue", "http.*Request.Cookie", "http.*Request.Cookies",
 			"http.*Request.CookiesNamed", "http.*Request.PathValue",
 		},
-		"net/url/url.go": {"url.Values.Get"},
+		"net/url/url.go":             {"url.Values.Get"},
+		"mime/multipart/formdata.go": {"multipart.*Reader.readForm"},
 	}
 	// The HTTP/2 body receiver is in net/http until go1.26, then in its own package.
 	if minor == "go1.26" {
