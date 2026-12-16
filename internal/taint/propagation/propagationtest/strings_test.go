@@ -7,6 +7,7 @@ package propagationtest
 
 import (
 	"bytes"
+	"io"
 	"strings"
 	"testing"
 	"unicode"
@@ -359,4 +360,15 @@ func TestReplacerOutputIsUnknown(t *testing.T) {
 	// replaced. Another replacer copies it with no hook.
 	check("tainted new value", strings.NewReplacer("--", f.last).Replace("a--b"), "a"+f.last+"b", repeat("?", 7))
 	check("tainted new value, with no hook", strings.NewReplacer("-", f.last).Replace("a-b"), "a"+f.last+"b", repeat(".", 7))
+	// The memory of another writer is not known: the hook does no range work, and the writer gets the text.
+	for _, replacer := range []*strings.Replacer{strings.NewReplacer("\n", "<newline>"), strings.NewReplacer("a", "b", "z", "y"), strings.NewReplacer("a", "bb", "z", ""), none} {
+		want := replacer.Replace(f.value)
+		if n, err := replacer.WriteString(io.Discard, f.value); n != len(want) || err != nil {
+			t.Errorf("WriteString to io.Discard returns %d, %v, want %d", n, err, len(want))
+		}
+		seen := &maskWriter{f: f}
+		if n, err := replacer.WriteString(seen, f.value); n != len(want) || err != nil || len(seen.mask) != len(want) {
+			t.Errorf("WriteString to a writer of the application returns %d, %v, and the writer got %d bytes, want %d", n, err, len(seen.mask), len(want))
+		}
+	}
 }

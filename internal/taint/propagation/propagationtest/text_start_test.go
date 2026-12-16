@@ -112,8 +112,6 @@ func TestStringsAndBytesStartChecks(t *testing.T) {
 // TestStringsAndBytesTelemetry checks the 2 propagation counts of the telemetry: the number of hooked functions
 // of the build, and the number of calls of these functions in the requests that are analyzed.
 func TestStringsAndBytesTelemetry(t *testing.T) {
-	// The build hooks 6 functions of fmt, 8 of strings and 12 of bytes.
-	const hookedFunctions = 6 + 8 + 12
 	value := "tainted"
 	var builder strings.Builder
 	var buffer bytes.Buffer

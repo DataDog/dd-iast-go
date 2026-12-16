@@ -7,6 +7,8 @@ meta:
   name: github.com/DataDog/dd-iast-go/instrumentation/stdlib
   description: Taint propagation through standard library functions
 
+# The number that each hook gives to its hook target is a bypass token. The table of the token ranges is in the
+# package comment of stdlib.go.
 aspects:
   - id: io-read-all
     join-point:
