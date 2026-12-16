@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
       - name: Validate third-party licenses
         id: dd-license-attribution
-        uses: DataDog/dd-license-attribution@3ab93e27bbcac41d48bc2225fd4585e87aae3711 # v0.10.1
+        uses: DataDog/dd-license-attribution@f025f53ce202709ca4d4720a837b6380d99dc126 # v0.11.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           override-spec: .ddla-overrides
