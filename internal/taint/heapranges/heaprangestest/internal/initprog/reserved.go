@@ -117,6 +117,11 @@ func exerciseReservedFreegc(poison bool) string {
 	return ""
 }
 
+// reuseRounds is the largest number of allocation rounds of a reuse scenario.
+// The allocator does not promise that the first round gets the freed
+// addresses: a scenario allocates until it has enough of them.
+const reuseRounds = 16
+
 func prepareReservedDeath(poison bool) (map[uintptr]bool, []*[256]byte, string) {
 	dead := make(map[uintptr]bool)
 	live := make([]*[256]byte, 0, 256)
@@ -147,15 +152,17 @@ func exerciseReservedDeath(poison bool) string {
 	}
 	runtime.GC()
 	reused := 0
-	values := make([]*[256]byte, 0, 4096)
-	for i := 0; i < cap(values); i++ {
-		value := new([256]byte)
-		values = append(values, value)
-		p := addr(value)
-		if dead[uintptr(p)] {
-			reused++
-			if got := knobs.ReadEntry(p); got != 0 {
-				return fmt.Sprintf("dead reserved entry survived reuse: %x", got)
+	values := make([]*[256]byte, 0, reuseRounds*4096)
+	for round := 0; round < reuseRounds && reused < 64; round++ {
+		for i := 0; i < 4096; i++ {
+			value := new([256]byte)
+			values = append(values, value)
+			p := addr(value)
+			if dead[uintptr(p)] {
+				reused++
+				if got := knobs.ReadEntry(p); got != 0 {
+					return fmt.Sprintf("dead reserved entry survived reuse: %x", got)
+				}
 			}
 		}
 	}
@@ -170,8 +177,11 @@ func exerciseReservedDeath(poison bool) string {
 	}
 	runtime.KeepAlive(values)
 	runtime.KeepAlive(live)
-	if reused < 64 || !reservedQueuesClean() {
-		return fmt.Sprintf("reserved reuse=%d or reserved entry queued", reused)
+	if reused < 64 {
+		return fmt.Sprintf("reserved reuse=%d after %d rounds", reused, reuseRounds)
+	}
+	if !reservedQueuesClean() {
+		return "reserved entry queued"
 	}
 	return ""
 }
@@ -206,20 +216,25 @@ func exerciseSpanPoisonDeath() string {
 	if knobs.SpanState(addr(live)) != 1 || knobs.ReadEntry(addr(live)) != ^uint32(0) {
 		return "live span poison was cleared"
 	}
-	values := make([]*[256]byte, 0, 8192)
-	cleared := 0
-	for i := 0; i < cap(values); i++ {
-		value := new([256]byte)
-		values = append(values, value)
-		p := addr(value)
-		if dead[uintptr(p)] && knobs.ReadEntry(p) == 0 {
-			cleared++
+	values := make([]*[256]byte, 0, reuseRounds*8192)
+	reused, cleared := 0, 0
+	for round := 0; round < reuseRounds && cleared < 64; round++ {
+		for i := 0; i < 8192; i++ {
+			value := new([256]byte)
+			values = append(values, value)
+			p := addr(value)
+			if dead[uintptr(p)] {
+				reused++
+				if knobs.ReadEntry(p) == 0 {
+					cleared++
+				}
+			}
 		}
 	}
 	runtime.KeepAlive(values)
 	runtime.KeepAlive(live)
 	if cleared < 64 {
-		return fmt.Sprintf("span poison cleared on %d reused slots", cleared)
+		return fmt.Sprintf("span poison cleared on %d of %d reused slots after %d rounds", cleared, reused, reuseRounds)
 	}
 	if !reservedQueuesClean() {
 		return "reserved entry queued"
