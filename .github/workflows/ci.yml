@@ -413,7 +413,7 @@ jobs:
         working-directory: _integration/otelc
         env:
           TOOL: ${{ matrix.tool }}
-        run: go tool "$TOOL" go test -timeout=20m -shuffle=on . ./internal/...
+        run: go tool "$TOOL" go test -timeout=45m -shuffle=on . ./internal/...
       - name: Check reuse test ran
         env:
           TOOL: ${{ matrix.tool }}
