@@ -206,6 +206,39 @@ func readerBehavior(label heapranges.Origin, content string, pace func()) string
 			}
 		})
 	}
+	// A nil reader: the original function decides if it reads its receiver. ReadAt gives its error for a negative
+	// offset before that, and the other calls panic.
+	var (
+		noBuffered *bufio.Reader
+		noBytes    *bytes.Reader
+		noString   *strings.Reader
+	)
+	nilCalls := []string{"bytes.ReadAt:-1", "strings.ReadAt:-1", "bytes.ReadAt:0", "strings.ReadAt:0", "bytes.Read", "strings.Read", "bufio.Read", "bufio.ReadBytes", "bufio.Peek"}
+	operations("nil reader", nilCalls, func(op string, arg int) string {
+		var n int
+		var err error
+		switch op {
+		case "bytes.ReadAt":
+			n, err = noBytes.ReadAt(destination[:8], int64(arg))
+		case "strings.ReadAt":
+			n, err = noString.ReadAt(destination[:8], int64(arg))
+		case "bytes.Read":
+			n, err = noBytes.Read(destination[:8])
+		case "strings.Read":
+			n, err = noString.Read(destination[:8])
+		case "bufio.Read":
+			n, err = noBuffered.Read(destination[:8])
+		case "bufio.ReadBytes":
+			var line []byte
+			line, err = noBuffered.ReadBytes('\n')
+			n = len(line)
+		default:
+			var peeked []byte
+			peeked, err = noBuffered.Peek(1)
+			n = len(peeked)
+		}
+		return fmt.Sprintf("%d %v", n, err)
+	})
 	return lines.String()
 }
 

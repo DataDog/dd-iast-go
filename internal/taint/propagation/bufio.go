@@ -42,8 +42,13 @@ func (s bufioState) tainted() bool {
 // EnterBufioFill reports whether the hook of (*bufio.Reader).fill wraps the current call. It returns false in
 // the call that the wrapper itself makes to the original function, and when the buffer has no range: the
 // bytes that the inner reader writes then have exactly the ranges that a hooked source sets during the call.
+// A nil reader is not wrapped: the original function gives its own panic.
 func EnterBufioFill(token uint8, b unsafe.Pointer) bool {
 	if heapranges.TakeGoroutineToken(token) || !bufioOn.Load() {
+		return false
+	}
+	countReaderCall()
+	if b == nil {
 		return false
 	}
 	if s := bufioStateOf(b); !s.valid() || !s.tainted() {
@@ -95,19 +100,27 @@ func restoreUnread(s bufioState, log *heapranges.RangeLog, unread int) {
 		return
 	}
 	log.Apply(s.buf, uintptr(unread), heapranges.Exposed, heapranges.GoroutineOwner())
-	countReaderPropagation()
 }
 
 // EnterBufioRead reports which path of (*bufio.Reader).Read the hook wraps for a destination of size bytes at
 // p, and the read position of b. readNotWrapped means that the original function runs with no wrapper: in the
-// call that the wrapper itself makes, and when no byte of the call can have a range.
+// call that the wrapper itself makes, for a nil reader, and when no byte of the call can have a range.
 func EnterBufioRead(token uint8, b, p unsafe.Pointer, size int) (int, uint8) {
-	if heapranges.TakeGoroutineToken(token) || size <= 0 || !bufioOn.Load() {
+	if heapranges.TakeGoroutineToken(token) || !bufioOn.Load() {
+		return 0, readNotWrapped
+	}
+	countReaderCall()
+	if b == nil || size <= 0 {
 		return 0, readNotWrapped
 	}
 	s := bufioStateOf(b)
 	if !s.valid() {
 		return 0, readNotWrapped
+	}
+	if s.r == s.w && s.tainted() {
+		// The buffer has no unread byte: the ranges that it still has are those of bytes that were read. A
+		// direct read does not write the buffer, but UnreadByte then puts the last byte of that read in it.
+		clearReaderRanges(s.buf, s.size)
 	}
 	path := readRefill
 	switch {
@@ -125,9 +138,6 @@ func EnterBufioRead(token uint8, b, p unsafe.Pointer, size int) (int, uint8) {
 			return 0, readNotWrapped
 		}
 		path = readDirect
-	case s.tainted():
-		// The buffer has no unread byte: the ranges that it still has are those of bytes that were read.
-		clearReaderRanges(s.buf, s.size)
 	}
 	heapranges.SetGoroutineToken(token)
 	return s.r, path
@@ -215,7 +225,11 @@ func restoreDestination(p unsafe.Pointer, size, n int, logs *directLogs) {
 // EnterBufioReadBytes reports whether the hook of (*bufio.Reader).ReadBytes wraps the current call. It returns
 // false in the call that the wrapper itself makes to the original function.
 func EnterBufioReadBytes(token uint8) bool {
-	if heapranges.TakeGoroutineToken(token) || !bufioOn.Load() || !taintCanAppear() {
+	if heapranges.TakeGoroutineToken(token) || !bufioOn.Load() {
+		return false
+	}
+	countReaderCall()
+	if !taintCanAppear() {
 		return false
 	}
 	heapranges.SetGoroutineToken(token)
@@ -226,7 +240,7 @@ func EnterBufioReadBytes(token uint8) bool {
 // the result is a copy of the bytes that are before the read position of b. An earlier part is a copy of a
 // buffer content that is gone: it gets no range.
 func BufioReadBytesAfter(b, result unsafe.Pointer, size int) {
-	if size <= 0 {
+	if b == nil || size <= 0 {
 		return
 	}
 	s := bufioStateOf(b)

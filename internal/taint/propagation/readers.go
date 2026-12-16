@@ -52,9 +52,10 @@ func taintCanAppear() bool {
 	return heapranges.Enabled() || (heapranges.Armed() && heapranges.GoroutineOwner() != heapranges.NoOwner)
 }
 
-// countReaderPropagation counts 1 propagation of a request that is analyzed.
-func countReaderPropagation() {
-	if heapranges.GoroutineOwner() != heapranges.NoOwner {
+// countReaderCall counts 1 call of a hooked reader function in a request that is analyzed, with or without
+// taint. The call that a wrapper makes to the original function has the bypass token, and is not counted.
+func countReaderCall() {
+	if heapranges.GoroutineOwner() != heapranges.NoOwner && heapranges.Enabled() {
 		telemetry.ExecutedPropagation.Add(1)
 	}
 }
@@ -73,7 +74,6 @@ func copyReaderRanges(dst, src unsafe.Pointer, size int) {
 	defer heapranges.Recover("readers: copy of the taint ranges")
 	failReaderAnalysis()
 	heapranges.Copy(dst, src, uintptr(size), heapranges.Exposed, heapranges.GoroutineOwner())
-	countReaderPropagation()
 }
 
 // content is the first 2 words of a string or of a slice of bytes.
@@ -84,9 +84,14 @@ type content struct {
 
 // enterSliceReader reports whether a hook of a bytes.Reader or a strings.Reader wraps the current call, which
 // copies into the size bytes at p. It returns false in the call that the wrapper itself makes to the original
-// function, and when neither the content of the reader nor the destination can have a range.
+// function, and when neither the content of the reader nor the destination can have a range. A nil reader is
+// not wrapped: the original function decides if it reads its receiver.
 func enterSliceReader(token uint8, on *atomic.Bool, layout *sliceReaderLayout, r, p unsafe.Pointer, size int) bool {
-	if heapranges.TakeGoroutineToken(token) || size <= 0 || !on.Load() || !heapranges.Enabled() {
+	if heapranges.TakeGoroutineToken(token) || !on.Load() {
+		return false
+	}
+	countReaderCall()
+	if r == nil || size <= 0 || !heapranges.Enabled() {
 		return false
 	}
 	source := *(*content)(unsafe.Add(r, layout.s))
