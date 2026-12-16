@@ -109,6 +109,9 @@ const (
 	refillGrows
 	// refillExpected means that the reader of the decoder can label its next read with the Private kind.
 	refillExpected
+	// refillPrivate means that refill reads into the array that the decoder has, and that this array has the
+	// record of memory that only instrumented code writes.
+	refillPrivate
 )
 
 // refillLogs holds the ranges of the unread bytes of a decoder, and those that a hooked source set on the bytes
@@ -166,12 +169,32 @@ func saveDecoderRanges(dec unsafe.Pointer, s decoderState, logs *refillLogs) (un
 			heapranges.Clear(s.buf, uintptr(s.cap))
 		}
 	}
-	// The second word of an interface value is its data pointer.
-	reader := (*[2]unsafe.Pointer)(unsafe.Add(dec, jsonFields.r))[1]
-	if flags&refillGrows != 0 && heapranges.ExpectPrivateRead(reader) {
+	if flags&refillGrows == 0 && privateArray(s.buf, &logs.read) {
+		flags |= refillPrivate
+	}
+	// The reader gets a part of an array that only instrumented code writes. Only the reader of the decoder
+	// itself can label its read with the Private kind: a reader that gives this part to another reader can
+	// change the bytes after that read.
+	reader := (*[2]unsafe.Pointer)(unsafe.Add(dec, jsonFields.r))[1] // The second word of an interface value is its data pointer.
+	if flags&(refillGrows|refillPrivate) != 0 && heapranges.ExpectPrivateRead(reader) {
 		flags |= refillExpected
 	}
 	return unread, flags
+}
+
+// privateArray reports whether the array at p, which has no range, has the record of memory that only
+// instrumented code writes. The record of an array shows only on a label: the array gets a label that keeps
+// its kind, for a moment. log is scratch space.
+func privateArray(p unsafe.Pointer, log *heapranges.RangeLog) bool {
+	if p == nil || heapranges.SetLabel(p, 1, privateMark, heapranges.Recorded) == heapranges.SetNothing {
+		return false
+	}
+	log.Reset()
+	log.Record(p, 1, 0)
+	private := log.Private()
+	log.Reset()
+	heapranges.Clear(p, 1)
+	return private
 }
 
 // JSONRefillEnd runs when the call of (*json.Decoder).refill that JSONRefillBefore prepared ends, also with a
@@ -186,7 +209,7 @@ func JSONRefillEnd(flags uint8) {
 // ranges that JSONRefillBefore saved in logs. An array that refill allocated is recorded as memory that only
 // instrumented code writes.
 func JSONRefillAfter(dec, logs unsafe.Pointer, unread int, flags uint8) {
-	// A source that took the record of the expected read labelled the new array with the Private kind.
+	// A source that took the record of the expected read labelled the array with the Private kind.
 	exposedLabels := flags&refillExpected == 0 || heapranges.EndPrivateRead()
 	restoreDecoderRanges(decoderStateOf(dec), (*refillLogs)(logs), unread, flags, exposedLabels)
 }
@@ -205,14 +228,17 @@ func restoreDecoderRanges(s decoderState, logs *refillLogs, unread int, flags ui
 		return
 	}
 	owner := heapranges.GoroutineOwner()
-	if grown {
+	if grown || flags&refillPrivate != 0 {
 		read := s.size - unread
 		switch {
 		case !heapranges.MayHaveTaint(s.buf, uintptr(s.cap)):
 			keepPrivate(s.buf)
 		case exposedLabels:
-			// The reader wrote into the new array before this record: its labels have the kind of memory that
-			// the application can write. No other code has the array yet, so the labels move to a private record.
+			// The labels of the read have the kind of memory that the application can write: the reader of the
+			// decoder, or a reader that it gave the array to, was able to change the bytes after a source
+			// labelled them. Only the reader had the array, and it must not keep it, so the labels move to a
+			// private record. The move trusts a label only when its bytes are still those that the source wrote.
+			logs.read.Reset()
 			logs.read.Record(unsafe.Add(s.buf, unread), uintptr(read), 0)
 			heapranges.Clear(s.buf, uintptr(s.cap))
 			keepPrivate(s.buf)

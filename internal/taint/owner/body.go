@@ -22,10 +22,10 @@ const noBodyRecord = ^uint16(0)
 // labelBody finds the owner from the registered body, never from the goroutine: another goroutine can read the
 // body. The slot of the goroutine owner is only tried first, because it is the usual match.
 func (t *table) labelBody(receiver, p unsafe.Pointer, n uintptr) {
-	t.labelBodyKind(receiver, p, n, heapranges.Recorded)
+	t.labelBodyKind(receiver, p, n, heapranges.Exposed)
 }
 
-// labelBodyKind is labelBody with the kind of the label: Recorded, or Private for a destination that only
+// labelBodyKind is labelBody with the kind of the label: Exposed, or Private for a destination that only
 // instrumented code can write.
 func (t *table) labelBodyKind(receiver, p unsafe.Pointer, n uintptr, kind heapranges.Kind) {
 	first := -1

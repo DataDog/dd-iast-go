@@ -90,23 +90,32 @@ type stepReader struct {
 	steps []int
 	// before runs before each read.
 	before func(read int)
-	reads  int
+	// after runs after each read of the body, with the bytes that the body wrote.
+	after func(read int, written []byte)
+	reads int
 }
 
 func (r *stepReader) Read(p []byte) (int, error) {
 	if r.before != nil {
 		r.before(r.reads)
 	}
+	read := r.reads
 	r.reads++
+	n, err := 0, error(nil)
 	if len(r.steps) == 0 {
-		return r.body.Read(p)
+		n, err = r.body.Read(p)
+	} else {
+		size := r.steps[0]
+		r.steps = r.steps[1:]
+		if size == 0 {
+			return 0, nil
+		}
+		n, err = io.ReadFull(r.body, p[:min(len(p), size)])
 	}
-	size := r.steps[0]
-	r.steps = r.steps[1:]
-	if size == 0 {
-		return 0, nil
+	if r.after != nil {
+		r.after(read, p[:n])
 	}
-	return io.ReadFull(r.body, p[:min(len(p), size)])
+	return n, err
 }
 
 // expectDecoded checks the finding of a value that a decoder made from a part of the body. trusted says
@@ -150,23 +159,54 @@ func (s *sharedLabels) decoderBuffers() {
 	s.expectDecoded(direct, second, one, true)
 
 	// The decoder reads the second document after the first one: it removes every label of its buffer, then
-	// reads into the same array.
-	for scenario, earlier := range map[string]func() any{
-		// The array keeps its record with no label.
-		"private-record/kept": func() any { return new(sharedDocument) },
+	// reads into the same array. The reader of the decoder is not the body: it gives the array to the body, and
+	// it can change the bytes after the read of the body. So the labels of that read are those of memory that
+	// the application can write, also when the array keeps its record.
+	changed := strings.Repeat("c", len(second))
+	for scenario, c := range map[string]struct {
+		earlier func() any
+		// after runs after the read of the second document.
+		after func(written []byte)
+		// value is the value of the second document that the handler gets.
+		value string
+	}{
+		"private-record/kept": {earlier: func() any { return new(sharedDocument) }, value: second},
+		// The reader replaces the value with other bytes of the same length: the request did not send them.
+		"private-record/changed-by-the-reader": {earlier: func() any { return new(sharedDocument) }, value: changed, after: func(written []byte) {
+			if at := bytes.Index(written, []byte(second)); at >= 0 {
+				for i := range changed {
+					written[at+i] = changed[i]
+				}
+			}
+		}},
 		// A decode into a value that can hold any type can run code of the application with a part of the
 		// buffer: the array is memory that the application can write from then on.
-		"private-record/given-to-the-application": func() any { return new(map[string]any) },
+		"private-record/given-to-the-application": {earlier: func() any { return new(map[string]any) }, value: second},
 	} {
 		name := s.name(scenario)
 		s.director.serve(s.t, s.tr, name, post(two), func(r *http.Request) {
-			decoder := json.NewDecoder(&stepReader{body: r.Body, steps: []int{len(two) - len(one)}})
-			decode(r, decoder, earlier())
+			reader := &stepReader{body: r.Body, steps: []int{len(two) - len(one)}}
+			if c.after != nil {
+				reader.after = func(read int, written []byte) {
+					if read == 1 {
+						c.after(written)
+					}
+				}
+			}
+			decoder := json.NewDecoder(reader)
+			decode(r, decoder, c.earlier())
 			var value sharedDocument
 			decode(r, decoder, &value)
+			if value.Name != c.value {
+				s.failed.add("%s: the second document has the value %q, want %q", r.Header.Get("X-Case"), value.Name, c.value)
+			}
 			s.sink(r, value.Name)
 		})
-		s.expectDecoded(name, second, two, !s.neverRule || scenario == "private-record/kept")
+		if c.after != nil {
+			s.expectNoFinding(name)
+			continue
+		}
+		s.expectDecoded(name, second, two, !s.neverRule)
 	}
 
 	// The runtime has no free record when the decoder allocates its array: the array gets no record, and a

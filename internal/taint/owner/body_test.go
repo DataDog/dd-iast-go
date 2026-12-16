@@ -52,9 +52,9 @@ func TestBodyLabelsWithFakeBackend(t *testing.T) {
 	}()
 	<-done
 	want := []fakeCall{
-		{clear: true, p: bytesStart(buffer), n: 4}, {p: bytesStart(buffer), n: 4, origin: label, kind: heapranges.Recorded},
-		{clear: true, p: bytesStart(buffer[4:]), n: 1}, {p: bytesStart(buffer[4:]), n: 1, origin: label, kind: heapranges.Recorded},
-		{clear: true, p: bytesStart(buffer[5:]), n: 5}, {p: bytesStart(buffer[5:]), n: 5, origin: label, kind: heapranges.Recorded},
+		{clear: true, p: bytesStart(buffer), n: 4}, {p: bytesStart(buffer), n: 4, origin: label, kind: heapranges.Exposed},
+		{clear: true, p: bytesStart(buffer[4:]), n: 1}, {p: bytesStart(buffer[4:]), n: 1, origin: label, kind: heapranges.Exposed},
+		{clear: true, p: bytesStart(buffer[5:]), n: 5}, {p: bytesStart(buffer[5:]), n: 5, origin: label, kind: heapranges.Exposed},
 	}
 	if got := f.recorded(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("calls = %+v, want %+v", got, want)

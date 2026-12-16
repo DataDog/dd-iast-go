@@ -42,7 +42,7 @@ type jsonSource struct {
 }
 
 func (s *jsonSource) Read(p []byte) (n int, err error) {
-	kind := heapranges.Recorded
+	kind := heapranges.Exposed
 	if heapranges.TakePrivateRead(unsafe.Pointer(s)) { //nolint:gosec // The reader stays live through the call.
 		kind = heapranges.Private
 	}

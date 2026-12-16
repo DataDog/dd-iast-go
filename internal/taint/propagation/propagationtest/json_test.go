@@ -48,8 +48,8 @@ func requireJSONHooks(t *testing.T) {
 }
 
 // bodyReader gives its data as the body of a request does: it labels the bytes of each read with the source B,
-// with the kind that the destination has, or with the private kind when the caller recorded that the read
-// writes into its own new array.
+// with the kind of memory that the application can write, or with the private kind when the caller recorded
+// that this reader writes into its own array.
 type bodyReader struct {
 	data  []byte
 	label heapranges.Origin
@@ -65,7 +65,7 @@ type bodyReader struct {
 }
 
 func (r *bodyReader) Read(p []byte) (int, error) {
-	kind := heapranges.Recorded
+	kind := heapranges.Exposed
 	if heapranges.TakePrivateRead(unsafe.Pointer(r)) { //nolint:gosec // The reader stays live through the call.
 		kind = heapranges.Private
 		r.private++
