@@ -25,6 +25,9 @@ func multipartRequest(t *testing.T, target string, parts ...formPart) (request, 
 	t.Helper()
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
+	if err := writer.SetBoundary("boundary-of-the-test-form"); err != nil {
+		t.Fatal(err)
+	}
 	for _, part := range parts {
 		var err error
 		if part.file == "" {
