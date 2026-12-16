@@ -580,3 +580,12 @@ strings.Reader	seek:2	2 <nil>
 strings.Reader	read:96	9 "é\n\x00😀z" <nil>, 0 left
 strings.Reader	read:1	0 "" EOF, 0 left
 strings.Reader	at:0	8 "a\"é\n\x00\xf0\x9f" <nil>, 0 left
+nil reader	bytes.ReadAt:-1	0 bytes.Reader.ReadAt: negative offset
+nil reader	strings.ReadAt:-1	0 strings.Reader.ReadAt: negative offset
+nil reader	bytes.ReadAt:0	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	strings.ReadAt:0	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	bytes.Read	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	strings.Read	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	bufio.Read	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	bufio.ReadBytes	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	bufio.Peek	panic: runtime error: invalid memory address or nil pointer dereference

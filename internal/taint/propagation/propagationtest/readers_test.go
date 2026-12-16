@@ -277,6 +277,36 @@ func TestBufioRanges(t *testing.T) {
 			c.expect("a result with no line end", last, repeat("B", 10))
 		})
 
+		c.run("a byte that is unread after a direct read", func(t *testing.T) {
+			// The second reader gives clean bytes, and its last byte is equal to the last byte of the first one.
+			clean := append(text(31), text(16)[15])
+			reader := bufio.NewReaderSize(io.MultiReader(c.labelled(text(16)), &unhooked{data: clean}), 16)
+			p := make([]byte, 32)
+			kept = append(kept, p)
+			for range 2 {
+				if n, _ := reader.Read(p[:8]); n != 8 {
+					t.Fatalf("read of a half of the buffer: %d bytes", n)
+				}
+			}
+			c.expect("the last bytes of the buffer", p[:8], repeat("B", 8))
+			// The buffer has no unread byte, and its bytes have the labels of the first reader. This read goes to
+			// the destination, not to the buffer.
+			if n, _ := reader.Read(p); n != 32 || !bytes.Equal(p, clean) {
+				t.Fatalf("direct read: %d bytes %q", n, p)
+			}
+			c.expect("a direct read of clean bytes", p, repeat(".", 32))
+			// UnreadByte writes the last byte of the direct read in the buffer, where an equal byte had a label.
+			if err := reader.UnreadByte(); err != nil {
+				t.Fatal(err)
+			}
+			again := make([]byte, 1, 32)
+			kept = append(kept, again)
+			if n, _ := reader.Read(again); n != 1 || again[0] != clean[31] {
+				t.Fatalf("read of the unread byte: %d bytes %q", n, again)
+			}
+			c.expect("the unread byte of a clean read", again, ".")
+		})
+
 		c.run("reset", func(t *testing.T) {
 			reader := bufio.NewReaderSize(c.labelled(text(32)), 16)
 			p := c.stale(4)
