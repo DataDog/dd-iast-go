@@ -82,7 +82,8 @@ way to read the body. This applies to the first implementation of
   The bytes after them give no finding. `json.NewDecoder(r.Body).Decode` has
   no such limit: the decoder reads the body into its own buffer. A reader
   between the body and the decoder (for example `http.MaxBytesReader`) brings
-  the limit back.
+  the limit back for all the bytes that it reads: such a reader can change
+  the bytes after the body wrote them.
 - A JSON string that has bytes of 2 requests, or bytes that no request sent,
   has no taint. One exception: a string with no escape that is decoded into a
   value of type `any` inside a map or a slice (for example in a

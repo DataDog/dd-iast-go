@@ -104,9 +104,9 @@ func labelSize(p unsafe.Pointer, n uintptr) bool {
 
 // LabelBody labels the n bytes that a request body Read wrote at p, for the request that registered receiver.
 func LabelBody(receiver, p unsafe.Pointer, n uintptr) {
-	// The label keeps the kind that the destination has: a buffer that only instrumented code writes needs no
-	// copy of its bytes. A decoder that reads the body into an array that it just allocated says so before the read.
-	kind := heapranges.Recorded
+	// The application can write the destination, so the label needs a copy of its bytes. One exception: a
+	// decoder that reads this body directly into its own array says so before the read.
+	kind := heapranges.Exposed
 	if heapranges.TakePrivateRead(receiver) {
 		kind = heapranges.Private
 	}
