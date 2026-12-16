@@ -212,6 +212,10 @@ func TestSameValueFromTwoSources(t *testing.T) {
 		{"sprintf-query-parameter", func(_, query string) string { return fmt.Sprintf("id=%s;", query) }, "id=" + id + ";", []taintedPart{fromQuery}},
 		{"sprintf-both", func(path, query string) string { return fmt.Sprintf("%s|%5s|%q", path, query, path) },
 			id + "|   " + id + `|"` + id + `"`, []taintedPart{fromPath, fromQuery, fromPath}},
+		// The digits have no upper case: strings.ToUpper returns the value itself.
+		{"upper-path-parameter", func(path, _ string) string { return strings.ToUpper(path) }, id, []taintedPart{fromPath}},
+		{"upper-both", func(path, query string) string { return strings.ToUpper(fmt.Sprintf("%s-and-%s", path, query)) },
+			id + "-AND-" + id, []taintedPart{fromPath, fromQuery}},
 		{"quote-both", func(path, query string) string { return strconv.Quote(query) + between + url.PathEscape(path+" ") },
 			`"` + id + `"` + between + id + "%20", []taintedPart{fromQuery, fromPath}},
 	}
