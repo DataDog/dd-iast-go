@@ -6,9 +6,7 @@
 package main
 
 import (
-	"math"
 	"runtime"
-	"runtime/debug"
 	"sync"
 	"sync/atomic"
 	"unsafe"
@@ -22,8 +20,7 @@ func exerciseSnapshotBytes() bool {
 		knobs.RecordDetails == nil || knobs.CompareEntry == nil || knobs.SetGate == nil {
 		return false
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(1 << 20); !ok {
 		return false
 	}
@@ -105,8 +102,7 @@ func exerciseSnapshot() bool {
 	if knobs.InitSlabWorker == nil || knobs.Retirement == nil || knobs.SetGate == nil {
 		return false
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	knobs.SetGate(1)
 	if !heapranges.StartOwner(0, 1) {
 		return false

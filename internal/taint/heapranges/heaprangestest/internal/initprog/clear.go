@@ -6,9 +6,7 @@
 package main
 
 import (
-	"math"
 	"runtime"
-	"runtime/debug"
 	"slices"
 	"unsafe"
 
@@ -22,8 +20,7 @@ func exerciseClear() bool {
 		knobs.ClearFailures == nil || knobs.SetFailures == nil || knobs.Retirement == nil || knobs.Snapshot == nil {
 		return false
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(4 << 20); !ok {
 		return false
 	}

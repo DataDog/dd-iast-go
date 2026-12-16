@@ -7,10 +7,8 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"os"
 	"runtime"
-	"runtime/debug"
 	"slices"
 	"unsafe"
 
@@ -81,8 +79,7 @@ func exerciseRanges(scenario string) bool {
 		knobs.RangeCollapses == nil || knobs.SpanPoison == nil {
 		return false
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(4 << 20); !ok {
 		return false
 	}

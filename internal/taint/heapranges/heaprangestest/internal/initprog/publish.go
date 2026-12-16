@@ -6,9 +6,7 @@
 package main
 
 import (
-	"math"
 	"runtime"
-	"runtime/debug"
 	"sync"
 	"sync/atomic"
 
@@ -20,8 +18,7 @@ func exercisePublish() bool {
 		knobs.RetireOwn == nil || knobs.Retirement == nil || knobs.ReadEntry == nil || knobs.PoisonEntry == nil {
 		return false
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if queues, _, ok := knobs.InitSlabWorker(1 << 20); !ok || queues != 2 {
 		return false
 	}

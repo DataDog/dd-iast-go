@@ -6,9 +6,7 @@
 package main
 
 import (
-	"math"
 	"runtime"
-	"runtime/debug"
 	"slices"
 	"sync"
 	"unsafe"
@@ -27,8 +25,7 @@ func exerciseSet(scenario string) bool {
 		knobs.StoreSnapshot == nil {
 		return false
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(2 << 20); !ok {
 		return false
 	}

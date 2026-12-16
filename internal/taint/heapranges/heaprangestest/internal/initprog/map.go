@@ -6,9 +6,7 @@
 package main
 
 import (
-	"math"
 	"runtime"
-	"runtime/debug"
 	"slices"
 	"unsafe"
 
@@ -23,8 +21,7 @@ func mapToStack(inputs []heapranges.Input, segs []heapranges.Segment, self heapr
 }
 
 func exerciseMap(scenario string) bool {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if knobs.InitSlabWorker == nil {
 		return false
 	}

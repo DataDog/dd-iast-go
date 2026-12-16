@@ -7,9 +7,7 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"runtime"
-	"runtime/debug"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -78,8 +76,7 @@ func replaceModelValue(values *[8]*[256]byte, index int, origin heapranges.Origi
 }
 
 func exerciseReuseModel() string {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(16 << 20); !ok {
 		return "worker initialization failed"
 	}

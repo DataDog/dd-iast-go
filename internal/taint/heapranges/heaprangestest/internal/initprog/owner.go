@@ -6,8 +6,6 @@
 package main
 
 import (
-	"math"
-	"runtime/debug"
 	"sync"
 	"sync/atomic"
 
@@ -19,8 +17,7 @@ func exerciseOwner() bool {
 	if knobs.InitSlabWorker == nil || knobs.SetGate == nil || knobs.Retirement == nil {
 		return false
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(2 << 20); !ok {
 		return false
 	}
