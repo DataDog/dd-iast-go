@@ -60,6 +60,7 @@ var (
 	SetRangeLimit   func(uint32)
 	ClearFailures   func(uint32)
 	MarkFailures    func(uint32)
+	MarkNoEntry     func(uint32)
 	SetFailures     func(uint32)
 	CopyFailures    func(uint32)
 	MapFailures     func(uint32)
