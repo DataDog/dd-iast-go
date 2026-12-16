@@ -104,12 +104,15 @@ func fmtAllocations() string {
 	return lines.String()
 }
 
-// TestTextWrappersAllocateLikeUnwoven compares the heap allocations of fmt, strings and bytes, and of the
-// readers of bufio, bytes and strings, with taint tracking off, with the numbers of a build with no
+// TestTextWrappersAllocateLikeUnwoven compares the heap allocations of fmt, strings, bytes and encoding/json, and
+// of the readers of bufio, bytes and strings, with taint tracking off, with the numbers of a build with no
 // instrumentation. A hook that makes a value escape adds an allocation to each call.
 func TestTextWrappersAllocateLikeUnwoven(t *testing.T) {
 	compareAllocations(t, "fmt", fmtAllocations, *updateFmtAllocations)
 	compareAllocations(t, "strings-bytes", textAllocations, *updateFmtAllocations)
+	if firstJSON() {
+		compareAllocations(t, "json", jsonAllocations, *updateFmtAllocations)
+	}
 }
 
 // compareAllocations compares the allocation lines of 1 group of call shapes with its golden for the Go minor.

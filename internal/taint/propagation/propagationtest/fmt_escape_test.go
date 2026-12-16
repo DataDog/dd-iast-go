@@ -25,7 +25,7 @@ import (
 const escapeProgram = "github.com/DataDog/dd-iast-go/internal/taint/propagation/propagationtest/internal/fmtprog"
 
 // hookedPackages are the standard library packages that the text hooks and the reader hooks change.
-var hookedPackages = []string{"fmt", "strings", "bytes", "strconv", "net/url", "bufio"}
+var hookedPackages = []string{"fmt", "strings", "bytes", "strconv", "net/url", "bufio", "encoding/json"}
 
 // resultName is the name of a result in a message of the compiler. A tool can give a name to a result that has
 // none in the source.
@@ -65,7 +65,7 @@ func escapeDecisions(output string, packages ...string) (map[string]int, error) 
 		file := filepath.Base(match[1])
 		// A tool also adds code to a main package, for example to start a tracer: only the file of the program
 		// counts there.
-		if !slices.Contains(hookedPackages, current) && file != "main.go" && file != "text.go" {
+		if !slices.Contains(hookedPackages, current) && file != "main.go" && file != "text.go" && file != "json.go" {
 			continue
 		}
 		decisions[file+": "+resultName.ReplaceAllString(message, "to result")]++
@@ -106,7 +106,7 @@ func weakerSummaries(plain, woven map[string]int) []string {
 	var missing []string
 	for key, count := range plain {
 		file, message, _ := strings.Cut(key, ": ")
-		if file == "main.go" || file == "text.go" || !strings.HasPrefix(message, "leaking param") || woven[key] >= count {
+		if file == "main.go" || file == "text.go" || file == "json.go" || !strings.HasPrefix(message, "leaking param") || woven[key] >= count {
 			continue
 		}
 		missing = append(missing, key)
@@ -238,7 +238,11 @@ func TestTextWrapperEscapes(t *testing.T) {
 		}
 	}
 	plainOutput, wovenOutput := buildEscapeProgram(t, ""), buildEscapeProgram(t, build.Tool())
-	for _, hook := range []string{"__dd_iast_fmt_free", "__dd_iast_strings_write_string", "__dd_iast_bytes_write_string", "__dd_iast_strconv_appended", "__dd_iast_url_escaped", "__dd_iast_bufio_fill", "__dd_iast_reader_read_at"} {
+	hooks := []string{"__dd_iast_fmt_free", "__dd_iast_strings_write_string", "__dd_iast_bytes_write_string", "__dd_iast_strconv_appended", "__dd_iast_url_escaped", "__dd_iast_bufio_fill", "__dd_iast_reader_read_at"}
+	if firstJSON() {
+		hooks = append(hooks, "__dd_iast_json_refill", "__dd_iast_json_literal_store", "__dd_iast_json_unquote_bytes", "__dd_iast_json_value_quoted", "__dd_iast_json_before_unmarshal")
+	}
+	for _, hook := range hooks {
 		if !strings.Contains(wovenOutput, hook) {
 			t.Fatalf("the instrumented build has no hook %s", hook)
 		}
