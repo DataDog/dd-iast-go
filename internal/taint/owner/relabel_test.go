@@ -128,7 +128,7 @@ func TestRelabelOnlyFromCoarseOrigins(t *testing.T) {
 	if got := sourceOf(body); got.Origin != constants.OriginHttpRequestMultipartParameter || got.Name != "field" || got.Value != "body!" || s.recordCount != records+2 {
 		t.Fatalf("adjacent ranges of the body: source %+v, %d new records", got, s.recordCount-records-1)
 	}
-	records, sets = records+1, sets+1
+	records++
 
 	s.mu.Lock()
 	busy := telemetry.TaintDropped[telemetry.OwnerBusy].Load()

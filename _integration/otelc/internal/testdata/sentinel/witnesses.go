@@ -30,4 +30,5 @@ var witnesses = map[string]func() error{
 	"json_decode_ranges":       jsonDecodeRanges,
 	"json_refill_ranges":       jsonRefillRanges,
 	"jsonv2_decode_ranges":     jsonV2DecodeRanges,
+	"multipart_form_fields":    multipartFormFields,
 }

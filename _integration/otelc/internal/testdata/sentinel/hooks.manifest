@@ -129,3 +129,12 @@ tip darwin/arm64 http2_body_read_internal
 1.27 linux/arm64 jsonv2_decode_ranges
 1.27 darwin/amd64 jsonv2_decode_ranges
 1.27 darwin/arm64 jsonv2_decode_ranges
+# The same for the hook of the form reader of mime/multipart.
+1.26 linux/amd64 multipart_form_fields
+1.27 linux/amd64 multipart_form_fields
+1.26 linux/arm64 multipart_form_fields
+1.27 linux/arm64 multipart_form_fields
+1.26 darwin/amd64 multipart_form_fields
+1.27 darwin/amd64 multipart_form_fields
+1.26 darwin/arm64 multipart_form_fields
+1.27 darwin/arm64 multipart_form_fields

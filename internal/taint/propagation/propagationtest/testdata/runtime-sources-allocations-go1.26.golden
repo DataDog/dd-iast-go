@@ -1,0 +1,14 @@
+string concatenation	1
+bytes to string	2
+string to bytes	2
+string to runes	1
+runes to string	1
+append with growth	1
+io.ReadAll, 1 chunk	2
+io.ReadAll, several chunks	12
+multipart ReadForm	51
+request body	16
+FormValue and PostFormValue	31
+cookies	22
+PathValue	17
+url.Values.Get	1
