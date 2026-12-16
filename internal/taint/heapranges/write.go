@@ -20,6 +20,9 @@ const (
 	Private
 	// Exposed memory can be changed by application code.
 	Exposed
+	// Recorded is for Set only: the label keeps the kind that the object already has. An object with no record
+	// is Exposed.
+	Recorded
 )
 
 type writeRange struct {
