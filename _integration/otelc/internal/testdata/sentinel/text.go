@@ -14,6 +14,7 @@ import (
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
+	"github.com/DataDog/dd-iast-go/internal/taint/owner"
 )
 
 // fmtSprintfRanges formats 2 query parameters of a request: each keeps its source in the result, and the text
@@ -49,7 +50,7 @@ func joinedRanges(r *http.Request, p unsafe.Pointer, first, second string) error
 	if err := labelled(r, unsafe.Add(p, len(first)+5), len(second), constants.OriginHttpRequestParameter, "second"); err != nil {
 		return fmt.Errorf("second value: %w", err)
 	}
-	if labelled(r, unsafe.Add(p, len(first)), 5, constants.OriginHttpRequestParameter, "first") == nil {
+	if len(owner.Attribute(r.Context(), unsafe.Add(p, len(first)), 5, nil)) != 0 {
 		return errors.New("the text between the values has a source")
 	}
 	return nil

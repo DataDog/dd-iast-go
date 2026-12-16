@@ -255,12 +255,18 @@ func TestLongInputsStopAtTheScanBudget(t *testing.T) {
 		known int
 		// clean is the number of clean output bytes, or -1 when the output has more parts than a value has ranges.
 		clean int
+		// tail is the offset of the first output byte that comes from an input byte after the budget.
+		tail int
 	}{
-		{"strings.ToUpper", func() string { return strings.ToUpper(long) }, strings.Repeat("AB-", 30000), budget, 0},
-		{"strings.ToLower", func() string { return strings.ToLower(strings.Repeat("É", 20000) + long) }, strings.Repeat("é", 20000) + long, budget - 40000, 40000},
-		{"strings.Map", func() string { return strings.Map(replace, strings.Repeat("ab", 40000)+long) }, strings.Repeat("ab", 40000) + strings.Repeat("ab+", 30000), 0, budget},
-		{"bytes.ToUpper", func() string { return bytesText(bytes.ToUpper([]byte(long))) }, strings.Repeat("AB-", 30000), -1, 0},
-		{"bytes.ReplaceAll", func() string { return bytesText(bytes.ReplaceAll([]byte(long), []byte("-"), []byte("+"))) }, strings.Repeat("ab+", 30000), -1, -1},
+		{"strings.ToUpper", func() string { return strings.ToUpper(long) }, strings.Repeat("AB-", 30000), budget, 0, budget + 3},
+		{"strings.ToLower", func() string { return strings.ToLower(strings.Repeat("É", 20000) + long) }, strings.Repeat("é", 20000) + long, budget - 40000, 40000, budget + 3},
+		{"strings.Map", func() string { return strings.Map(replace, strings.Repeat("ab", 40000)+long) }, strings.Repeat("ab", 40000) + strings.Repeat("ab+", 30000), 0, budget, budget + 3},
+		{"bytes.ToUpper", func() string { return bytesText(bytes.ToUpper([]byte(long))) }, strings.Repeat("AB-", 30000), -1, 0, budget + 3},
+		{"bytes.ReplaceAll", func() string { return bytesText(bytes.ReplaceAll([]byte(long), []byte("-"), []byte("+"))) }, strings.Repeat("ab+", 30000), -1, -1, budget + 3},
+		// An empty old value matches before the first byte and after each byte: the output has 2 bytes for each
+		// input byte.
+		{"bytes.ReplaceAll with an empty old value", func() string { return bytesText(bytes.ReplaceAll([]byte(long), nil, []byte("+"))) },
+			"+" + strings.Repeat("a+b+-+", 30000), -1, -1, 2*budget + 3},
 	} {
 		scanned := knobs.ScannedBytes()
 		got := tc.call()
@@ -278,7 +284,7 @@ func TestLongInputsStopAtTheScanBudget(t *testing.T) {
 				tc.name, known, clean, strings.Count(mask, "?"), tc.known, tc.clean)
 		}
 		// The bytes after the budget are all unknown.
-		if tail := mask[budget+3:]; strings.Trim(tail, "?") != "" {
+		if tail := mask[tc.tail:]; strings.Trim(tail, "?") != "" {
 			t.Errorf("%s: the bytes after the budget are not all unknown", tc.name)
 		}
 	}

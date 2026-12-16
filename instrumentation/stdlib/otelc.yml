@@ -4,6 +4,8 @@
 # Copyright 2026-present Datadog, Inc.
 version: v1.3.0
 
+# The number that each hook gives to its hook target is a bypass token. The table of the token ranges is in the
+# package comment of stdlib.go.
 io_declarations:
   target: io
   do:
