@@ -94,7 +94,6 @@ var sqlSanitizers = []sqlSanitizer{
 	}, quotedRaw("'")},
 }
 
-// sanitizerCopies are the ways in which a test copies a sanitized text into a query.
 var sanitizerCopies = []struct {
 	name string
 	join func(prefix, text, suffix string) string
@@ -280,7 +279,6 @@ func sanitizerValues() []struct{ name, value string } {
 	return []struct{ name, value string }{{"special-characters", sanitizerSpecial}, {"plain", sanitizerPlain}}
 }
 
-// correctUseCases are the correct uses of each sanitizer, with each way to copy the result into the query.
 func correctUseCases() []sanitizerCase {
 	var cases []sanitizerCase
 	for _, s := range sqlSanitizers {
@@ -299,7 +297,8 @@ func correctUseCases() []sanitizerCase {
 	return cases
 }
 
-// ignoredResultCases call EscapeString and put the raw value in the query.
+// The mark is on the memory of the output, not on the value: code that calls the sanitizer and then uses the
+// raw value must still report.
 func ignoredResultCases() []sanitizerCase {
 	var cases []sanitizerCase
 	for _, value := range sanitizerValues() {
@@ -322,7 +321,7 @@ func ignoredResultCases() []sanitizerCase {
 	})
 }
 
-// equalTextCases put in the query a raw parameter whose text is the sanitized text of another parameter.
+// A mark never comes from equal text: a raw parameter that has the text of a sanitized output must report.
 func equalTextCases() []sanitizerCase {
 	literal := "'" + sanitizerPlain + "'"
 	return []sanitizerCase{{
@@ -336,7 +335,6 @@ func equalTextCases() []sanitizerCase {
 	}}
 }
 
-// rawAndSanitizedCases put the raw value and its sanitized copy in 1 query.
 func rawAndSanitizedCases() []sanitizerCase {
 	var cases []sanitizerCase
 	for _, s := range sqlSanitizers {
@@ -348,7 +346,37 @@ func rawAndSanitizedCases() []sanitizerCase {
 			},
 		})
 	}
-	return cases
+	// The hook of BufferQuoteIdentifier must mark only the bytes that the call appends: a raw value that is
+	// already in the buffer keeps its ranges with no mark, and still reports.
+	return append(cases, sanitizerCase{
+		name: "buffer-quote-identifier-after-raw-value", v: sanitizerPlain, check: expectRawAndSanitized(sanitizerPlain),
+		query: func(_ *sanitizerFixture, v, _ string) (string, error) {
+			var buffer bytes.Buffer
+			buffer.WriteString(sanitizerPrefix)
+			buffer.WriteString(v)
+			buffer.WriteString(" AND d = ")
+			before := buffer.Len()
+			pq.BufferQuoteIdentifier(v, &buffer)
+			content := buffer.Bytes()
+			marked := false
+			for _, r := range heapranges.Ranges(unsafe.Pointer(unsafe.SliceData(content)), uintptr(len(content)), nil) { //nolint:gosec // The buffer stays live through the call.
+				appended := int(r.Off) >= before
+				if !appended && int(r.Off+r.Len) > before {
+					return "", fmt.Errorf("the range %+v covers bytes before and after the call", r)
+				}
+				if appended != (r.Marks&heapranges.SQLInjectionMark != 0) {
+					return "", fmt.Errorf("the range %+v (appended: %v) has the marks %d", r, appended, r.Marks)
+				}
+				marked = marked || appended
+			}
+			// The test also builds the query from clean constants, for the expected text.
+			if len(rangesOfString(v)) != 0 && !marked {
+				return "", errors.New("the appended bytes have no marked range")
+			}
+			buffer.WriteString(sanitizerSuffix)
+			return buffer.String(), nil
+		},
+	})
 }
 
 // positiveControlCases are the queries of the correct uses, with no sanitizer.
