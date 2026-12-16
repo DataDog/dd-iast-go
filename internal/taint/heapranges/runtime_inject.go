@@ -594,6 +594,7 @@ const (
 	ddiastKnobHookCounts
 	ddiastKnobRuneGate
 	ddiastKnobMarkFailures
+	ddiastKnobMarkNoEntry
 )
 
 var (
@@ -609,6 +610,7 @@ var (
 	ddiastCopyFailures   ddheapatomic.Uint32
 	ddiastMapFailures    ddheapatomic.Uint32
 	ddiastMarkFailures   ddheapatomic.Uint32
+	ddiastMarkNoEntry    ddheapatomic.Uint32
 	ddiastClearHooksOff  ddheapatomic.Uint32
 	ddiastWatchM         ddheapatomic.Uint64
 	ddiastWatchCount     uint32
@@ -1707,6 +1709,11 @@ func ddiastTestMarkFailures(count uint32) {
 	ddiastSetTestKnob(&ddiastMarkFailures, ddiastKnobMarkFailures, count)
 }
 
+//go:linkname ddiastTestMarkNoEntry github.com/DataDog/dd-iast-go/internal/taint/heapranges.testMarkNoEntry
+func ddiastTestMarkNoEntry(value uint32) {
+	ddiastSetTestKnob(&ddiastMarkNoEntry, ddiastKnobMarkNoEntry, value)
+}
+
 //go:linkname ddiastTestClearFailures github.com/DataDog/dd-iast-go/internal/taint/heapranges.testClearFailures
 func ddiastTestClearFailures(count uint32) {
 	ddiastSetTestKnob(&ddiastClearFailures, ddiastKnobClearFailures, count)
@@ -2033,9 +2040,16 @@ func ddiastMark(p ddheapunsafe.Pointer, n uintptr, marks uint8, scratch ddheapun
 		return false
 	}
 	mp, processor := ddiastEnter()
+	if mp != nil && knobs&ddiastKnobMarkNoEntry != 0 {
+		ddiastLeave(mp, processor)
+		mp = nil
+	}
 	if mp == nil {
 		if ddiastRecordEntry(ddiastReadEntry(span, index)) {
-			ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+			if old, ok := ddiastPoisonEntry(span, index); ok && ddiastRecordEntry(old) {
+				ddiastNoPDrop.Add(1)
+				ddiastRetireWriter(ddiastSlabCount, old, ddiastRetireRecord, knobs)
+			}
 		}
 		KeepAlive(p)
 		return false
@@ -2061,8 +2075,6 @@ func ddiastMark(p ddheapunsafe.Pointer, n uintptr, marks uint8, scratch ddheapun
 			if processor < ddiastSlabCount {
 				state := &ddiastRetireState[processor]
 				state.dropped.Store(state.dropped.Load() + 1)
-			} else {
-				ddiastNoPDrop.Store(ddiastNoPDrop.Load() + 1)
 			}
 			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
