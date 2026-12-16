@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
+	"github.com/DataDog/dd-iast-go/internal/testutil/nestedbuild"
 )
 
 const wovenPrefix = "github.com/DataDog/dd-iast-go/internal/taint/heapranges.woven"
@@ -281,10 +282,8 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-			defer cancel()
 			dir := t.TempDir()
-			cmd := toolCommand(ctx, toolPath, "go", "build", "-gcflags=runtime=-S", "-o", filepath.Join(dir, "program"), "./internal/codegenprog")
+			cmd := toolCommand(context.Background(), toolPath, "go", "build", "-gcflags=runtime=-S", "-o", filepath.Join(dir, "program"), "./internal/codegenprog")
 			experiment := ""
 			if tc.freegc {
 				experiment = "runtimefreegc"
@@ -297,7 +296,7 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 				}
 				cmd.Env = append(cmd.Env, "OTELC_RULES="+rules, "OTELC_WORK_DIR="+filepath.Join(dir, "otelc"))
 			}
-			output, err := cmd.CombinedOutput()
+			output, err := nestedbuild.CombinedOutput(t, "codegenprog "+tc.name, 10*time.Minute, cmd)
 			if err != nil {
 				t.Fatalf("build %s: %v: %s", tc.name, err, output)
 			}
