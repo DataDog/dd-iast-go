@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
+	"github.com/DataDog/dd-iast-go/internal/testutil/nestedbuild"
 )
 
 // The slowest CI runner (macos-15-intel) needs more than 5 minutes for one
@@ -85,10 +86,8 @@ func nestedProgram(t *testing.T, name, failure string) string {
 	value, _ := builds.LoadOrStore(key, &programBuild{})
 	entry := value.(*programBuild)
 	entry.once.Do(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), nestedBuildTimeout)
-		defer cancel()
 		tool := build.Tool()
-		output, err := toolCommand(ctx, "go", "tool", "-n", tool).CombinedOutput()
+		output, err := toolCommand(context.Background(), "go", "tool", "-n", tool).CombinedOutput()
 		if err != nil {
 			entry.err = fmt.Errorf("find %s: %w: %s", tool, err, output)
 			return
@@ -123,7 +122,7 @@ func nestedProgram(t *testing.T, name, failure string) string {
 			args = append(args, "-ldflags=-X=github.com/DataDog/dd-iast-go/internal/taint/heapranges.probeFailure="+failure)
 		}
 		args = append(args, "-o", entry.path, "./internal/"+name)
-		cmd := toolCommand(ctx, strings.TrimSpace(string(output)), args...)
+		cmd := toolCommand(context.Background(), strings.TrimSpace(string(output)), args...)
 		cache := filepath.Join(dir, "cache")
 		if err := os.MkdirAll(cache, 0o750); err != nil {
 			entry.err = err
@@ -146,9 +145,9 @@ func nestedProgram(t *testing.T, name, failure string) string {
 				cmd.Env = append(cmd.Env, "OTELC_RULES="+rules)
 			}
 		}
-		output, err = cmd.CombinedOutput()
+		output, err = nestedbuild.CombinedOutput(t, key, nestedBuildTimeout, cmd)
 		if err != nil {
-			entry.err = fmt.Errorf("build %s (timeout %s): %w: %s", key, nestedBuildTimeout, err, output)
+			entry.err = fmt.Errorf("%w: %s", err, output)
 		}
 	})
 	if entry.err != nil {
