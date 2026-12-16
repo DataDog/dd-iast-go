@@ -68,6 +68,38 @@ limits:
 - With otelc, a driver release that changes the signature of one of these
   functions needs a new release of this module.
 
+### JSON Request Bodies
+
+A value that `encoding/json` decodes from a tainted request body keeps its
+taint and its source, with `json.Unmarshal` and with `json.Decoder`. The
+[JSON coverage matrix](_docs/json-coverage-matrix.md) gives the result for each
+way to read the body. This applies to the first implementation of
+`encoding/json`: all builds with Go 1.26, and the builds with Go 1.27 that set
+`GOEXPERIMENT=nojsonv2`. Known limits:
+
+- A body that the application reads into memory that it can write (for example
+  with `io.ReadAll` or a `bufio.Reader`) keeps its taint for its first 64 KiB.
+  The bytes after them give no finding. `json.NewDecoder(r.Body).Decode` has
+  no such limit: the decoder reads the body into its own buffer. A reader
+  between the body and the decoder (for example `http.MaxBytesReader`) brings
+  the limit back.
+- A JSON string that has bytes of 2 requests, or bytes that no request sent,
+  has no taint. One exception: a string with no escape that is decoded into a
+  value of type `any` inside a map or a slice (for example in a
+  `map[string]any`), or into a map key, keeps the taint of the bytes that the
+  current request sent.
+- A decode into a type that can run code of the application (a type with an
+  `UnmarshalJSON` or `UnmarshalText` method, or a type that contains an
+  interface, such as `any`) gives a finding only when the bytes of the document
+  did not change after they were read, and for the first 64 KiB of tainted
+  data of the request.
+- A document with more than 1 024 types in its destination type is handled as a
+  type that can run code of the application.
+- Other JSON decoders (packages that are not `encoding/json`) give no finding.
+- With a Go version that this module does not know, the JSON hooks are off, and
+  a decoded value has taint only when it is a string with no escape that is
+  decoded directly from the bytes of the body.
+
 ## Cost Control
 
 Taint tracking has non-trivial associated cost; both in terms of memory and
