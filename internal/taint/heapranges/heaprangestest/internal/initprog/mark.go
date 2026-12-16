@@ -63,7 +63,7 @@ func raceBuild() bool {
 
 func exerciseMark(scenario string) bool {
 	if knobs.InitSlabWorker == nil || knobs.SetGate == nil || knobs.CompareEntry == nil || knobs.ReadEntry == nil ||
-		knobs.MakeRecord == nil || knobs.RecordDetails == nil || knobs.MarkFailures == nil {
+		knobs.MakeRecord == nil || knobs.RecordDetails == nil || knobs.MarkFailures == nil || knobs.MarkNoEntry == nil {
 		return false
 	}
 	stopCollector()
@@ -186,12 +186,25 @@ func exerciseMark(scenario string) bool {
 			heapranges.DroppedWrites() != drops {
 			return false
 		}
+		// A thread that cannot enter the taint store drops the labels of a labeled object, and counts them.
+		knobs.MarkNoEntry(1)
+		clean := !heapranges.Mark(p, 8, sqlMark) && knobs.ReadEntry(p) == 0 && heapranges.DroppedWrites() == drops
+		knobs.MarkNoEntry(0)
+		if !clean || !heapranges.Set(p, 8, a, heapranges.Immutable) {
+			return false
+		}
+		knobs.MarkNoEntry(1)
+		failed = !heapranges.Mark(p, 8, sqlMark)
+		knobs.MarkNoEntry(0)
+		if !failed || !poisoned() || heapranges.DroppedWrites() != drops+1 {
+			return false
+		}
 		if !heapranges.Set(p, 8, a, heapranges.Immutable) {
 			return false
 		}
 		for knobs.MakeRecord(0, 1, 0) != 0 {
 		}
-		return !heapranges.Mark(p, 8, sqlMark) && poisoned() && heapranges.DroppedWrites() == drops+1
+		return !heapranges.Mark(p, 8, sqlMark) && poisoned() && heapranges.DroppedWrites() == drops+2
 	case "off":
 		if heapranges.Mark(p, 8, sqlMark) || knobs.ReadEntry(p) != 0 || !markStackRefused() ||
 			!heapranges.Set(p, 8, a, heapranges.Immutable) || heapranges.Mark(p, 8, 0) {
@@ -244,8 +257,10 @@ func exerciseConcurrentMark() bool {
 	plain, marked, none := [2]uint64{uint64(a), 0}, [2]uint64{uint64(a), uint64(sqlMark)}, [2]uint64{}
 	valid := func(got []heapranges.Range) bool {
 		state, ok := markState(got, a)
+		// Mark covers both halves in 1 change, so a second half that still has its label has the marks of the
+		// first half.
 		return ok && markUniform(state[:16], plain, marked) && markUniform(state[16:32], plain, marked, none) &&
-			markUniform(state[32:], plain, none)
+			(state[16] == none || state[16] == state[0]) && markUniform(state[32:], plain, none)
 	}
 	for range 2000 {
 		heapranges.Clear(target, 64)

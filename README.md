@@ -58,8 +58,13 @@ limits:
   string literal, or the result of `EscapeString` that is used outside quotes,
   is treated as safe: a vulnerability can be missed.
 - When the mark cannot be written (for example when the taint memory is full),
-  the sanitized value loses its taint: a vulnerability on that value can be
-  missed.
+  the whole memory allocation that holds the sanitized value loses its known
+  origins, not only the sanitized value. With `BufferQuoteIdentifier`, this
+  includes a request value that is already in the buffer. The allocation then
+  reads as taint of an unknown origin, not as clean data. This has 2 effects:
+  no finding names these bytes, so a vulnerability on them can be missed; and
+  when a different value makes a finding for the same query, the evidence
+  redacts these bytes.
 - With otelc, a driver release that changes the signature of one of these
   functions needs a new release of this module.
 
