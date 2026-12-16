@@ -249,9 +249,10 @@ func (b *Baseline) Table() []byte {
 
 # JSON coverage matrix
 
-This baseline measures the taint tracking of a JSON request body with only the runtime hooks, the request body
-source, the ` + "`io.ReadAll`" + ` wrapper, and the wrappers of ` + "`bufio.Reader`, `bytes.Reader` and `strings.Reader`" + `: no wrapper
-exists yet for ` + "`encoding/json`" + `, and each scenario builds its SQL query with plain concatenation.
+This baseline measures the taint tracking of a JSON request body with the runtime hooks, the request body
+source, the ` + "`io.ReadAll`" + ` wrapper, the wrappers of ` + "`bufio.Reader`, `bytes.Reader` and `strings.Reader`" + `, and the
+wrappers of ` + "`encoding/json`" + ` v1: no wrapper exists yet for ` + "`encoding/json`" + ` v2. Each scenario builds its SQL query
+with plain concatenation.
 
 Each handler decodes the body into a struct, and sends one string field to ` + "`database/sql`" + `. Each cell is
 measured with 3 documents: a small one (less than 64 bytes), and 2 documents of about 6 KiB, with the field at

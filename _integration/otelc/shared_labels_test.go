@@ -541,7 +541,11 @@ func TestLabelsOnSharedOrChangedStorage(t *testing.T) {
 			s.changedBuffer()
 			s.changingOtherHalf()
 			s.memoryKinds()
+			s.privateBuffers()
+			s.transformedCopy()
+			s.decoderBuffers()
 			s.noRecordForClear()
+			s.failedUpdateDropsMark()
 			if http2 {
 				s.sharedHeaderOnOneConnection()
 			}
