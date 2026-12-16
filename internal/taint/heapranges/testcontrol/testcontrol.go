@@ -17,7 +17,7 @@ import (
 // Available reports whether the build is woven, so that the controls have an effect.
 func Available() bool {
 	return knobs.SnapshotsOff != nil && knobs.MakeRecord != nil && knobs.PauseRefiller != nil &&
-		knobs.PauseReclaimer != nil && knobs.ReadySlabs != nil
+		knobs.PauseReclaimer != nil && knobs.PublishedReady != nil
 }
 
 // ObservedWritesOnly makes the runtime distrust every label on memory that the
@@ -46,8 +46,10 @@ func ExhaustRecords() (restore func()) {
 	return func() {
 		knobs.PauseReclaimer(false)
 		knobs.PauseRefiller(false)
+		// The runtime counts a new slab before it links the slab into the list that an allocation reads:
+		// the wait is for the list.
 		deadline := time.Now().Add(5 * time.Second)
-		for knobs.ReadySlabs() == 0 && time.Now().Before(deadline) {
+		for knobs.PublishedReady() == 0 && time.Now().Before(deadline) {
 			time.Sleep(time.Millisecond)
 		}
 	}
