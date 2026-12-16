@@ -37,6 +37,13 @@ var bypassTokens = map[int]string{
 	38: "Request.Cookie", 39: "Request.Cookies", 40: "Request.CookiesNamed", 41: "Request.PathValue",
 	42: "Context.URLParam", 43: "URLParam", 44: "URLParamFromCtx",
 	50: "buffer.write", 51: "buffer.writeString", 52: "fmt.writePadding", 53: "fmt.fmtSbx", 54: "fmt.fmtQ",
+	// The hooks of strings, then of bytes, then of strconv, then of net/url.
+	60: "Builder.Write", 61: "Builder.WriteString", 62: "Builder.grow", 63: "ToUpper", 64: "ToLower", 65: "Map",
+	66: "Replacer.Replace", 67: "Replacer.WriteString",
+	70: "Buffer.Write", 71: "Buffer.WriteString", 72: "Buffer.grow", 73: "Join", 74: "Repeat", 75: "Replace",
+	76: "ToUpper", 77: "ToLower", 78: "Map",
+	80: "quoteWith", 81: "unquote", 82: "AppendQuote", 83: "AppendQuoteToASCII", 84: "AppendQuoteToGraphic",
+	90: "unescape", 91: "escape",
 	120: "QuoteIdentifier", 121: "QuoteLiteral", 122: "BufferQuoteIdentifier",
 	123: "Identifier.Sanitize", 124: "PgConn.EscapeString",
 	// The readers of bufio, then of bytes, then of strings.
@@ -47,14 +54,17 @@ var bypassTokens = map[int]string{
 }
 
 var (
-	ruleToken     = regexp.MustCompile(`\b(?:ddiastHookReady|ddiastSetGoroutineToken|ddiastTakeGoroutineToken|__dd_iast_enter_\w+|__dd_iast_set_token|__dd_iast_fmt_\w+|__dd_iast_bufio_\w+|__dd_iast_reader_\w+|__dd_iast_json_\w+)\((\d+)[,)]`)
-	aspectStart   = regexp.MustCompile(`(?m)^  - id: `)
-	ruleStart     = regexp.MustCompile(`(?m)^[A-Za-z0-9_]+:\n`)
-	aspectTarget  = regexp.MustCompile(`(?m)^ +- name: (\w+)$`)
-	aspectRecv    = regexp.MustCompile(`(?m)^ +- receiver: "?\*?[\w./-]*?(\w+)"?$`)
-	ruleTarget    = regexp.MustCompile(`(?m)^    func: (\w+)$`)
-	ruleRecv      = regexp.MustCompile(`(?m)^    recv: "?\*?(\w+)"?$`)
-	tokenFunction = map[string]bool{
+	// A call of a function of a hook with a number as its first argument gives a bypass token.
+	ruleToken    = regexp.MustCompile(`\b(ddiastHookReady|ddiastSetGoroutineToken|ddiastTakeGoroutineToken|__dd_iast_\w+)\((\d+)[,)]`)
+	aspectStart  = regexp.MustCompile(`(?m)^  - id: `)
+	ruleStart    = regexp.MustCompile(`(?m)^[A-Za-z0-9_]+:\n`)
+	aspectTarget = regexp.MustCompile(`(?m)^ +- name: (\w+)$`)
+	aspectRecv   = regexp.MustCompile(`(?m)^ +- receiver: "?\*?[\w./-]*?(\w+)"?$`)
+	ruleTarget   = regexp.MustCompile(`(?m)^    func: (\w+)$`)
+	ruleRecv     = regexp.MustCompile(`(?m)^    recv: "?\*?(\w+)"?$`)
+	// notTokenFunction has the functions of the hooks whose number is not a bypass token.
+	notTokenFunction = map[string]bool{"__dd_iast_count_path_parameter_hooks": true}
+	tokenFunction    = map[string]bool{
 		"SetGoroutineToken": true, "TakeGoroutineToken": true, "ddiastSetGoroutineToken": true,
 		"ddiastTakeGoroutineToken": true, "ddiastHookReady": true,
 	}
@@ -83,7 +93,10 @@ func ruleFileTokens(text string, orchestrion bool) map[int][]string {
 			}
 		}
 		for _, match := range ruleToken.FindAllStringSubmatch(block, -1) {
-			value, _ := strconv.Atoi(match[1])
+			if notTokenFunction[match[1]] {
+				continue
+			}
+			value, _ := strconv.Atoi(match[2])
 			found[value] = append(found[value], name)
 		}
 	}
@@ -256,6 +269,17 @@ func TestBypassTokensAreUnique(t *testing.T) {
 		}
 		if err := checkTokens(map[string]string{path: changed}, nil); err == nil || strings.Contains(err.Error(), "no rule or call uses it") {
 			t.Fatalf("%s: the control passed: %v", name, err)
+		}
+	}
+	// The same control on a hook of the standard library, whose function has the name of its package.
+	for _, file := range []string{"instrumentation/stdlib/orchestrion.yml", "instrumentation/stdlib/otelc.yml"} {
+		text := rules[filepath.Join(moduleRoot, file)]
+		changed := strings.Replace(text, "__dd_iast_strconv_enter(80)", "__dd_iast_strconv_enter(100)", 1)
+		if changed == text {
+			t.Fatalf("the control did not change %s", file)
+		}
+		if err := checkTokens(map[string]string{file: changed}, nil); err == nil || strings.Contains(err.Error(), "no rule or call uses it") {
+			t.Fatalf("%s: a hook of strconv with the token of a hook of bufio passed: %v", file, err)
 		}
 	}
 }
