@@ -152,7 +152,7 @@ func behaviorOf(r *http.Request) (lines []string, value string, wrapped []string
 // TestWrappersKeepBehavior compares what a handler gets from each accessor of the request and from each wrapped
 // function of the standard library with a table that a build with no instrumentation made, with real requests
 // over HTTP/1 and HTTP/2. In an instrumented build the request data is tainted, so each wrapper does its range
-// work. The table is also the same after a start check turned the wrappers off.
+// work. The table is also the same in a process where a start check turned wrappers off.
 func TestWrappersKeepBehavior(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/behavior/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -226,58 +226,83 @@ func TestWrappersKeepBehavior(t *testing.T) {
 		compare("no instrumentation", got)
 		return
 	}
-	if childMode(t) == "" {
-		out := runChild(t, "on")
-		for _, logged := range []string{
-			"fmt taint propagation disabled: the fields of", "strings taint propagation disabled: the fields of", "bytes taint propagation disabled: the fields of",
-			"bufio taint propagation disabled: the fields of", "fmt taint propagation disabled: unsupported Go version go1.25.0",
-			"strconv taint propagation disabled: unsupported Go version go1.25.0", "net/url taint propagation disabled: unsupported Go version go1.25.0",
-			"mime/multipart form sources disabled: unsupported Go version go1.25.0", "io.ReadAll taint propagation disabled: self-test",
-		} {
-			if !strings.Contains(out, logged) {
-				t.Errorf("the child did not log %q:\n%s", logged, out)
-			}
-		}
-		return
-	}
-	startAgent(t, true)
 	const multipartOrigin = "http.request.multipart.parameter"
 	if constants.OriginHttpRequestMultipartParameter.String() != multipartOrigin {
 		t.Fatalf("the multipart origin is %v", constants.OriginHttpRequestMultipartParameter)
 	}
-	check := func(when string, wrappers, multipart bool) {
-		t.Helper()
-		for _, tr := range transports(t, mux) {
-			got, headers := table(tr)
-			compare(when+", "+tr.name, got)
-			for _, name := range names {
-				if ranges := headers[name].Get(rangesHeader); (ranges != "0") != wrappers {
-					t.Errorf("%s, %s, %s: %s ranges on the texts that only a wrapper taints", when, tr.name, name, ranges)
+	// states are the states of the wrappers. stop turns wrappers off, and reports whether it did. wrappers
+	// tells if the propagation wrappers still give ranges, and multipart if a field of a form still has its
+	// origin: the bytes of a field go through the wrappers of bufio and bytes.
+	states := []struct {
+		name                string
+		stop                func() bool
+		logged              []string
+		wrappers, multipart bool
+	}{
+		{name: "on", stop: func() bool { return true }, wrappers: true, multipart: true},
+		{
+			name: "form-hook-off", wrappers: true,
+			stop: func() bool {
+				sourcescontrol.RestartMultipart("go1.25.0")
+				return !sourcescontrol.MultipartReady()
+			},
+			logged: []string{"mime/multipart form sources disabled: unsupported Go version go1.25.0"},
+		},
+		{name: "readall-off", stop: propagationcontrol.StopReadAll, logged: []string{"io.ReadAll taint propagation disabled: self-test"}, wrappers: true, multipart: true},
+		{
+			name: "layout", stop: func() bool { return !propagationcontrol.RestartWrappers("layout") },
+			logged: []string{
+				"fmt taint propagation disabled: the fields of", "strings taint propagation disabled: the fields of",
+				"bytes taint propagation disabled: the fields of", "bufio taint propagation disabled: the fields of",
+			},
+		},
+		{
+			name: "minor", stop: func() bool { return !propagationcontrol.RestartWrappers("minor") },
+			logged: []string{
+				"fmt taint propagation disabled: unsupported Go version go1.25.0", "strconv taint propagation disabled: unsupported Go version go1.25.0",
+				"net/url taint propagation disabled: unsupported Go version go1.25.0",
+			},
+		},
+	}
+	mode := childMode(t)
+	if mode == "" {
+		// Each state has its own process. A start check writes the state of the wrappers with no lock, as the
+		// start of an application does: it must run before the process has a connection, whose reader uses a
+		// wrapper in another goroutine.
+		for _, state := range states {
+			out := runChild(t, state.name)
+			for _, logged := range state.logged {
+				if !strings.Contains(out, logged) {
+					t.Errorf("%s: the child did not log %q:\n%s", state.name, logged, out)
 				}
 			}
-			if origin := headers["multipart"].Get(originHeader); (origin == multipartOrigin) != multipart {
-				t.Errorf("%s, %s: the field of the form has the origin %q", when, tr.name, origin)
+		}
+		return
+	}
+	for _, state := range states {
+		if state.name != mode {
+			continue
+		}
+		if !propagationcontrol.WrappersReady() || !sourcescontrol.MultipartReady() {
+			t.Fatal("the wrappers are not on")
+		}
+		if !state.stop() {
+			t.Fatalf("%s: the wrappers are on", state.name)
+		}
+		startAgent(t, true)
+		for _, tr := range transports(t, mux) {
+			got, headers := table(tr)
+			compare(state.name+", "+tr.name, got)
+			for _, name := range names {
+				if ranges := headers[name].Get(rangesHeader); (ranges != "0") != state.wrappers {
+					t.Errorf("%s, %s, %s: %s ranges on the texts that only a wrapper taints", state.name, tr.name, name, ranges)
+				}
+			}
+			if origin := headers["multipart"].Get(originHeader); (origin == multipartOrigin) != state.multipart {
+				t.Errorf("%s, %s: the field of the form has the origin %q", state.name, tr.name, origin)
 			}
 		}
+		return
 	}
-	// No step turns wrappers on again: a start check that failed stays failed, as in an application.
-	if !propagationcontrol.WrappersReady() || !sourcescontrol.MultipartReady() {
-		t.Fatal("the wrappers are not on")
-	}
-	check("wrappers on", true, true)
-	sourcescontrol.RestartMultipart("go1.25.0")
-	if sourcescontrol.MultipartReady() {
-		t.Fatal("the hook of the form reader is on with an unsupported Go version")
-	}
-	check("form hook off", true, false)
-	if !propagationcontrol.StopReadAll() {
-		t.Fatal("the io.ReadAll wrapper is on after a failed self-test")
-	}
-	check("io.ReadAll wrapper off", true, false)
-	for _, failure := range []string{"layout", "minor"} {
-		if propagationcontrol.RestartWrappers(failure) {
-			t.Fatalf("%s: the wrappers are on", failure)
-		}
-		check("wrappers off: "+failure, false, false)
-	}
+	t.Fatalf("unknown state %q", mode)
 }
