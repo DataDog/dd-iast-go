@@ -104,6 +104,12 @@ func labelSize(p unsafe.Pointer, n uintptr) bool {
 
 // LabelBody labels the n bytes that a request body Read wrote at p, for the request that registered receiver.
 func LabelBody(receiver, p unsafe.Pointer, n uintptr) {
+	// The label keeps the kind that the destination has: a buffer that only instrumented code writes needs no
+	// copy of its bytes. A decoder that reads the body into an array that it just allocated says so before the read.
+	kind := heapranges.Recorded
+	if heapranges.TakePrivateRead(receiver) {
+		kind = heapranges.Private
+	}
 	if receiver == nil || p == nil || n == 0 || !heapranges.Enabled() {
 		return
 	}
@@ -112,7 +118,7 @@ func LabelBody(receiver, p unsafe.Pointer, n uintptr) {
 		return
 	}
 	defer heapranges.Recover("request source: body")
-	t.labelBody(receiver, noescape(p), n)
+	t.labelBodyKind(receiver, noescape(p), n, kind)
 }
 
 // Relabel gives a more specific origin and a name to memory that has a coarse origin of the current request.

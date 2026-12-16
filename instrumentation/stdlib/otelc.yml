@@ -420,3 +420,54 @@ strings_reader_read_at:
   do:
     - inject_code:
         raw: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_reader_read_at(113, r, b, off); ok { return n, err } }
+
+json_declarations:
+  target: encoding/json
+  do:
+    - add_file:
+        file: otelc_decl_json.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+json_decoder_refill:
+  target: encoding/json
+  where:
+    func: refill
+    recv: "*Decoder"
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { if err, ok := __dd_iast_json_refill(130, dec); ok { return err } }
+
+json_unquote_bytes:
+  target: encoding/json
+  where:
+    func: unquoteBytes
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { if t, ok, done := __dd_iast_json_unquote_bytes(131, s); done { return t, ok } }
+
+json_value_quoted:
+  target: encoding/json
+  where:
+    func: valueQuoted
+    recv: "*decodeState"
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { if value, ok := __dd_iast_json_value_quoted(132, d); ok { return value } }
+
+json_literal_store:
+  target: encoding/json
+  where:
+    func: literalStore
+    recv: "*decodeState"
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { if err, ok := __dd_iast_json_literal_store(133, d, item, v, fromQuoted); ok { return err } }
+
+json_unmarshal:
+  target: encoding/json
+  where:
+    func: unmarshal
+    recv: "*decodeState"
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { __dd_iast_json_before_unmarshal(d, v) }

@@ -39,6 +39,7 @@ var (
 	runtimeSetStrconvReady func(bool)
 	runtimeSetURLReady     func(bool)
 	runtimeSetReaderReady  func(bool)
+	runtimeSetJSONReady    func(bool)
 )
 
 // Reset empties the log.
@@ -51,6 +52,20 @@ func (log *RangeLog) Stop(at uint64) {
 	if log.full == 0 {
 		log.full = min(at, 1<<32-1) + 1
 	}
+}
+
+// Private reports whether the log has 1 range or more, and each of its ranges was recorded from memory that
+// only instrumented code can write.
+func (log *RangeLog) Private() bool {
+	if log.count == 0 || log.full != 0 {
+		return false
+	}
+	for _, kind := range log.kinds[:min(int(log.count), len(log.kinds))] {
+		if Kind(kind) != Private {
+			return false
+		}
+	}
+	return true
 }
 
 // Record adds the ranges of the n bytes at p as the output bytes that start at offset at.
@@ -133,5 +148,12 @@ func SetURLReady(ready bool) {
 func SetReaderReady(ready bool) {
 	if runtimeSetReaderReady != nil {
 		runtimeSetReaderReady(ready)
+	}
+}
+
+// SetJSONReady turns the woven encoding/json hooks on or off.
+func SetJSONReady(ready bool) {
+	if runtimeSetJSONReady != nil {
+		runtimeSetJSONReady(ready)
 	}
 }

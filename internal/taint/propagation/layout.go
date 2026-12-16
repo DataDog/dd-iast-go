@@ -8,6 +8,7 @@ package propagation
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"strings"
@@ -188,4 +189,68 @@ func probeBytesReaderLayout() (sliceReaderLayout, bool) {
 
 func probeStringsReaderLayout() (sliceReaderLayout, bool) {
 	return probeSliceReaderLayout(reflect.TypeOf(strings.Reader{}), reflect.String)
+}
+
+// jsonLayout holds the offsets of the unexported fields that the JSON wrappers read: r, buf and scanp of
+// json.Decoder, and data and off of its decode state.
+type jsonLayout struct{ r, buf, scanp, data, off uintptr }
+
+// The implementations of encoding/json. Each one has its own hooks.
+const (
+	jsonVariantUnknown = ""
+	jsonVariantV1      = "v1"
+	jsonVariantV2      = "v2"
+)
+
+// jsonVariant finds the implementation of encoding/json in this build from the fields of json.Decoder: the
+// first implementation has its read buffer, the second one has a decoder of the jsontext package.
+func jsonVariant() string {
+	decoder := reflect.TypeOf(json.Decoder{})
+	if _, found := fieldOf(decoder, "dec", reflect.Pointer); found {
+		return jsonVariantV2
+	}
+	if buffer, found := fieldOf(decoder, "buf", reflect.Slice); found && isBytes(buffer.Type) {
+		return jsonVariantV1
+	}
+	return jsonVariantUnknown
+}
+
+// probeJSONLayout finds the fields of json.Decoder and of its decode state with reflect. It reports false when
+// the build has another implementation of encoding/json, or when a field is missing or has another type: the
+// wrappers must then stay off.
+func probeJSONLayout() (layout jsonLayout, ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	if layoutFailure || jsonVariant() != jsonVariantV1 {
+		return layout, false
+	}
+	decoder := reflect.TypeOf(json.Decoder{})
+	reader, found := fieldOf(decoder, "r", reflect.Interface)
+	if !found {
+		return layout, false
+	}
+	buffer, found := fieldOf(decoder, "buf", reflect.Slice)
+	if !found || !isBytes(buffer.Type) {
+		return layout, false
+	}
+	scanned, found := fieldOf(decoder, "scanp", reflect.Int)
+	if !found {
+		return layout, false
+	}
+	state, found := fieldOf(decoder, "d", reflect.Struct)
+	if !found {
+		return layout, false
+	}
+	data, found := fieldOf(state.Type, "data", reflect.Slice)
+	if !found || !isBytes(data.Type) {
+		return layout, false
+	}
+	offset, found := fieldOf(state.Type, "off", reflect.Int)
+	if !found {
+		return layout, false
+	}
+	return jsonLayout{r: reader.Offset, buf: buffer.Offset, scanp: scanned.Offset, data: data.Offset, off: offset.Offset}, true
 }
