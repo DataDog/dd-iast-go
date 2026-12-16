@@ -18,7 +18,7 @@ func exerciseSweepFixture() string {
 	if !heapranges.Enabled() || knobs.SweepFixtureReset == nil || knobs.SweepFixtureRun == nil || knobs.SweepFixtureEntries == nil || knobs.RetireTotals == nil || knobs.RecordCounts == nil || knobs.ReclaimRound == nil || knobs.PauseReclaimer == nil || knobs.ClearHooksOff == nil {
 		return "sweep fixture unavailable"
 	}
-	defer debug.SetGCPercent(debug.SetGCPercent(-1))
+	defer debug.SetGCPercent(stopCollector())
 	knobs.PauseReclaimer(true)
 	defer knobs.PauseReclaimer(false)
 	var entries, after [1024]uint32

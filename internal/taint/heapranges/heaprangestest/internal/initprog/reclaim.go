@@ -6,9 +6,7 @@
 package main
 
 import (
-	"math"
 	"runtime"
-	"runtime/debug"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -29,8 +27,7 @@ func waitFor(check func() bool) bool {
 }
 
 func exerciseReclaim(scenario string) bool {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if knobs.InitSlabWorker == nil || knobs.ReclaimRound == nil || knobs.PopRecord == nil {
 		return false
 	}

@@ -9,9 +9,7 @@ package main
 
 import (
 	"arena"
-	"math"
 	"runtime"
-	"runtime/debug"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -20,8 +18,7 @@ import (
 var arenaDestination *[65536]byte
 
 func exerciseArenaReuse() string {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(4 << 20); !ok {
 		return "worker initialization failed"
 	}

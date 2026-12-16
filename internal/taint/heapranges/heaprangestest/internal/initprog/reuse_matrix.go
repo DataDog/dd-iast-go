@@ -7,9 +7,7 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"runtime"
-	"runtime/debug"
 	"strconv"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
@@ -45,8 +43,7 @@ func exerciseReuseMatrix(raw string) string {
 	if err != nil || size < 8 || size > 1<<20 {
 		return "invalid object size"
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(64 << 20); !ok {
 		return "worker initialization failed"
 	}

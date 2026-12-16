@@ -7,9 +7,7 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"runtime"
-	"runtime/debug"
 	"time"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
@@ -17,8 +15,7 @@ import (
 )
 
 func exerciseMemoryLost() string {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(4 << 20); !ok {
 		return "worker initialization failed"
 	}
@@ -82,8 +79,7 @@ func taintReuseRound(spans map[uintptr]bool) bool {
 }
 
 func exerciseMemoryReuse() string {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(16 << 20); !ok {
 		return "worker initialization failed"
 	}
@@ -120,8 +116,7 @@ func offHeapTotal(m *runtime.MemStats) uint64 {
 }
 
 func exerciseMemoryLimit() string {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	runtime.GC()
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)

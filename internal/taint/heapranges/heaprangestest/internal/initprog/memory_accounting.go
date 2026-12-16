@@ -7,9 +7,7 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"runtime"
-	"runtime/debug"
 	"sync/atomic"
 	"unsafe"
 
@@ -45,8 +43,7 @@ func accountingDrain() bool {
 }
 
 func exerciseMemoryAccounting(scenario string) string {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if !heapranges.Enabled() || knobs.PauseRetire == nil || knobs.QueueDepth == nil || knobs.ReadMemoryCounters == nil || knobs.PublishedReady == nil {
 		return "accounting controls unavailable"
 	}

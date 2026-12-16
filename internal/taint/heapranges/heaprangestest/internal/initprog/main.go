@@ -7,7 +7,6 @@ package main
 
 import (
 	"encoding/json"
-	"math"
 	"os"
 	"runtime"
 	"runtime/debug"
@@ -132,8 +131,7 @@ func main() {
 		}
 	}
 	if len(os.Args) > 1 && (os.Args[1] == "slab" || os.Args[1] == "slab-negative") && knobs.MapSlab != nil {
-		debug.SetGCPercent(-1)
-		debug.SetMemoryLimit(math.MaxInt64)
+		stopCollector()
 		var stats runtime.MemStats
 		runtime.ReadMemStats(&stats)
 		result.OtherBefore = stats.OtherSys

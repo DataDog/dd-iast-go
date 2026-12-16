@@ -6,9 +6,6 @@
 package main
 
 import (
-	"math"
-	"runtime/debug"
-
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 )
 
@@ -16,8 +13,7 @@ func exerciseRetirement() bool {
 	if knobs.InitSlabWorker == nil || knobs.Retire == nil || knobs.Retirement == nil {
 		return false
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	count, _, ok := knobs.InitSlabWorker(1 << 20)
 	if !ok || count != 2 {
 		return false

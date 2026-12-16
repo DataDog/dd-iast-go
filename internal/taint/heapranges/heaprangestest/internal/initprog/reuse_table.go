@@ -6,17 +6,14 @@
 package main
 
 import (
-	"math"
 	"runtime"
-	"runtime/debug"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 )
 
 func exerciseReuseTable(mode string) string {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(4 << 20); !ok {
 		return "worker initialization failed"
 	}

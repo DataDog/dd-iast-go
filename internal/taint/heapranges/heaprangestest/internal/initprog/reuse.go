@@ -7,9 +7,7 @@ package main
 
 import (
 	"fmt"
-	"math"
 	"runtime"
-	"runtime/debug"
 	"time"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
@@ -44,8 +42,7 @@ func exerciseFreegc(mode string) string {
 	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(16 << 20); !ok {
 		return "worker initialization failed"
 	}
@@ -138,8 +135,7 @@ func tinyFinalizer() (chan *[8]byte, uintptr, string) {
 }
 
 func exerciseTinyFinalizer() string {
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(16 << 20); !ok {
 		return "worker initialization failed"
 	}
@@ -179,8 +175,7 @@ func exerciseReuse(disabled bool) string {
 		knobs.ReadEntry == nil || knobs.ClearHooksOff == nil || knobs.ClearHookCounts == nil {
 		return "missing runtime hooks"
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(16 << 20); !ok {
 		return "worker initialization failed"
 	}

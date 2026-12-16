@@ -6,9 +6,7 @@
 package main
 
 import (
-	"math"
 	"runtime"
-	"runtime/debug"
 	"strconv"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
@@ -19,8 +17,7 @@ func exerciseLargeReuse() string {
 	if strconv.IntSize != 64 {
 		return "requires a 64-bit architecture"
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	if _, _, ok := knobs.InitSlabWorker(4 << 20); !ok {
 		return "worker initialization failed"
 	}

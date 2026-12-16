@@ -6,9 +6,7 @@
 package main
 
 import (
-	"math"
 	"runtime"
-	"runtime/debug"
 	"sync"
 	"sync/atomic"
 	"unsafe"
@@ -128,8 +126,7 @@ func exerciseEntryState() bool {
 	if knobs.CompareEntry == nil || knobs.ReadEntry == nil || knobs.SpanState == nil || knobs.SetGate == nil || knobs.SetProbe == nil {
 		return false
 	}
-	debug.SetGCPercent(-1)
-	debug.SetMemoryLimit(math.MaxInt64)
+	stopCollector()
 	large := new([65536]byte)
 	largePointer := addr(&large[0])
 	if knobs.SpanState(largePointer) != 0 || !knobs.CompareEntry(largePointer, 0, 7) ||
