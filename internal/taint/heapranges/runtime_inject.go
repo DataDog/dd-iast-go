@@ -204,6 +204,15 @@ func ddiastTestHookWord(value uint64, write bool) uint64 {
 	return gp.ddiastOwner
 }
 
+// ddiastTestGoroutineSize returns the size of the goroutine structure, and the size of the word that this
+// module adds to it.
+//
+//go:linkname ddiastTestGoroutineSize github.com/DataDog/dd-iast-go/internal/taint/heapranges.testGoroutineSize
+func ddiastTestGoroutineSize() (uintptr, uintptr) {
+	var gp g
+	return ddheapunsafe.Sizeof(gp), ddheapunsafe.Sizeof(gp.ddiastOwner)
+}
+
 //go:linkname ddiastTestHookCounts github.com/DataDog/dd-iast-go/internal/taint/heapranges.testHookCounts
 func ddiastTestHookCounts(enable bool, hook uint32) uint64 {
 	if hook == 0 {

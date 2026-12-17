@@ -15,6 +15,9 @@ import (
 //go:linkname testHookWord
 func testHookWord(uint64, bool) uint64
 
+//go:linkname testGoroutineSize
+func testGoroutineSize() (uintptr, uintptr)
+
 //go:linkname testSetHookOwner
 func testSetHookOwner(uint64)
 
@@ -487,6 +490,7 @@ var _ = func() bool {
 	initEpoch()
 	runtimeReadMemoryCounters = readMemoryCounters
 	ddheapknobs.HookWord = testHookWord
+	ddheapknobs.GoroutineSize = testGoroutineSize
 	ddheapknobs.SetHookOwner = testSetHookOwner
 	ddheapknobs.OnStack = testOnStack
 	ddheapknobs.StackConcat = testStackConcat
