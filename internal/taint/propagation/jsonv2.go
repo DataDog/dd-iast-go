@@ -36,6 +36,7 @@ const (
 	jsonV2HookMakeString
 	jsonV2HookUnmarshal
 	jsonV2HookDecode
+	jsonV2HookObjectAny
 )
 
 // jsonV2DecoderHooks are the hooks that keep the buffer of a decoder memory that only instrumented code
@@ -406,6 +407,42 @@ func sameRanges(b, s unsafe.Pointer, size int, fromRequest bool) bool {
 		}
 	}
 	return true
+}
+
+// EnterJSONV2Object reports whether the hook of unmarshalObjectAny wraps the current call, which decodes a JSON
+// object into a map with values of no static type. It returns false in the call that the wrapper itself makes
+// to the original function. The calls that the original function makes for the objects inside the object are
+// wrapped.
+func EnterJSONV2Object(token uint8) bool {
+	if heapranges.TakeGoroutineToken(token) || !jsonV2On(jsonV2HookObjectAny) {
+		return false
+	}
+	if !heapranges.Enabled() {
+		return false
+	}
+	heapranges.SetGoroutineToken(token)
+	return true
+}
+
+// JSONV2ObjectKey runs for each key of the map that unmarshalObjectAny made. The function makes a key with a
+// conversion that keeps the range of each byte, and not with makeString. A key keeps its ranges only when all
+// its bytes come from the request of this goroutine. If not, the caller replaces it with the result, which
+// has the same text and no range.
+func JSONV2ObjectKey(name string) (string, bool) {
+	if name == "" || !heapranges.MayHaveTaint(stringData(name), uintptr(len(name))) || tokenFromRequest(stringData(name), len(name)) {
+		return name, false
+	}
+	return keyWithNoRange(name), true
+}
+
+//go:noinline
+func keyWithNoRange(name string) (result string) {
+	result = name
+	defer heapranges.Recover("json: taint ranges of an object key")
+	failJSONAnalysis()
+	fresh := string(append([]byte(nil), name...))
+	heapranges.Clear(stringData(fresh), uintptr(len(fresh)))
+	return fresh
 }
 
 // JSONV2Unmarshal runs before Unmarshal of encoding/json/v2 decodes the size bytes at in into destination.

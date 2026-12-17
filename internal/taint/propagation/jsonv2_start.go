@@ -26,6 +26,7 @@ var jsonV2Hooks = [...]struct {
 	{jsonV2HookFetch, "jsontext.(*decoderState).fetch"},
 	{jsonV2HookUnmarshal, "v2.Unmarshal"},
 	{jsonV2HookMakeString, "v2.makeString"},
+	{jsonV2HookObjectAny, "v2.unmarshalObjectAny"},
 	{jsonV2HookAppendUnquote, "jsonwire.AppendUnquote"},
 	{jsonV2HookUnreadBuffer, "jsontext.(*Decoder).UnreadBuffer"},
 }
@@ -107,9 +108,10 @@ func probeJSONV2() (hook string) {
 	// The reads moved the labelled bytes to larger arrays.
 	moved := len(buffer) == len(document) && coveredBytes(buffer, jsonProbeFirst, jsonProbeFirstEnd)
 	_ = decoder.Buffered()
+	objectErr := probeJSONV2Object()
 	jsonProbing.Store(false)
 	seen := jsonProbeSeen.Load()
-	if err != nil || len(value.Plain) != jsonProbePadding || value.Escaped != "a\tb" {
+	if err != nil || objectErr != nil || len(value.Plain) != jsonProbePadding || value.Escaped != "a\tb" {
 		return "encoding/json/v2 (decode)"
 	}
 	probeKept = append(probeKept, buffer[:cap(buffer)], unsafe.Slice(unsafe.StringData(value.Plain), len(value.Plain))) //nolint:gosec // The self-test only clears the ranges of this memory.

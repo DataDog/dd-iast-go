@@ -52,7 +52,7 @@ var bypassTokens = map[int]string{
 	// The first implementation of encoding/json.
 	130: "Decoder.refill", 131: "unquoteBytes", 132: "decodeState.valueQuoted", 133: "decodeState.literalStore",
 	// The second implementation of encoding/json.
-	134: "decoderState.fetch", 135: "AppendUnquote", 136: "makeString",
+	134: "decoderState.fetch", 135: "AppendUnquote", 136: "makeString", 137: "unmarshalObjectAny",
 }
 
 var (

@@ -54,7 +54,7 @@ func jsonHookNames() []string {
 		return []string{"(*Decoder).refill", "unquoteBytes", "(*decodeState).valueQuoted", "(*decodeState).literalStore", "(*decodeState).unmarshal"}
 	}
 	return []string{"(*Decoder).Decode", "jsontext.(*Decoder).ReadValue", "jsontext.(*decoderState).fetch", "v2.Unmarshal", "v2.makeString",
-		"jsonwire.AppendUnquote", "jsontext.(*Decoder).UnreadBuffer"}
+		"v2.unmarshalObjectAny", "jsonwire.AppendUnquote", "jsontext.(*Decoder).UnreadBuffer"}
 }
 
 // pendingRecordBytes is the size of the records that the worker of the range store has not taken back yet,
