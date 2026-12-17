@@ -10,6 +10,10 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -315,5 +319,73 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+// dropCounterWriters gives, for each function of the runtime source, the number of writes to the 2 counters of
+// dropped labels.
+func dropCounterWriters(source string) (map[string]int, error) {
+	file, err := parser.ParseFile(token.NewFileSet(), "runtime_inject.go", source, 0)
+	if err != nil {
+		return nil, err
+	}
+	writers := make(map[string]int)
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Body == nil {
+			continue
+		}
+		ast.Inspect(fn.Body, func(node ast.Node) bool {
+			call, ok := node.(*ast.CallExpr)
+			if !ok {
+				return true
+			}
+			method, ok := call.Fun.(*ast.SelectorExpr)
+			if !ok || method.Sel.Name == "Load" {
+				return true
+			}
+			switch counter := method.X.(type) {
+			case *ast.Ident:
+				if counter.Name == "ddiastNoPDrop" {
+					writers[fn.Name.Name]++
+				}
+			case *ast.SelectorExpr:
+				if counter.Sel.Name == "dropped" {
+					writers[fn.Name.Name]++
+				}
+			}
+			return true
+		})
+	}
+	return writers, nil
+}
+
+func TestDropCountersHaveOneWriter(t *testing.T) {
+	source, err := os.ReadFile("../runtime_inject.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writers, err := dropCounterWriters(string(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int{"ddiastCountDrop": 2, "ddiastPoisonNoProcessor": 1}
+	if !maps.Equal(writers, want) {
+		t.Fatalf("writers of the drop counters: got %v, want %v", writers, want)
+	}
+	inline := `package runtime
+
+func ddiastCopy() {
+	ddiastNoPDrop.Add(1)
+	state := &ddiastRetireState[0]
+	state.dropped.Store(state.dropped.Load() + 1)
+}
+`
+	writers, err = dropCounterWriters(inline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if writers["ddiastCopy"] != 2 {
+		t.Fatalf("writes of an inline count: got %d, want 2", writers["ddiastCopy"])
 	}
 }

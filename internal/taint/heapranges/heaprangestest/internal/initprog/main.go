@@ -85,6 +85,7 @@ func main() {
 		PublishValid bool              `json:"publish_valid"`
 		ClearValid   bool              `json:"clear_valid"`
 		MarkValid    bool              `json:"mark_valid"`
+		DropsValid   bool              `json:"drops_valid"`
 		OwnerValid   bool              `json:"owner_valid"`
 		SetValid     bool              `json:"set_valid"`
 		OperationsOK bool              `json:"operations_ok"`
@@ -253,6 +254,9 @@ func main() {
 	}
 	if len(os.Args) > 2 && os.Args[1] == "mark" {
 		result.MarkValid = exerciseMark(os.Args[2])
+	}
+	if len(os.Args) > 2 && os.Args[1] == "drops" {
+		result.DropsValid = exerciseDrops(os.Args[2])
 	}
 	if len(os.Args) > 2 && os.Args[1] == "tiny" {
 		result.ReuseError = exerciseTinyFinalizer()

@@ -410,9 +410,9 @@ func ddiastMapRunes(dst ddheapunsafe.Pointer, dstLen uintptr, src ddheapunsafe.P
 	var inputs [1]ddiastMapInput
 	inputs[0] = ddiastMapInput{p: src, n: srcLen}
 	var sources [4]ddiastMapSource
-	mp, processor := ddiastEnter()
+	mp, processor := ddiastEnterWriter(knobs)
 	if mp == nil {
-		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+		ddiastPoisonNoProcessor(span, index, knobs)
 		return
 	}
 	ddiastMapInputs(inputs[:], &sources, (*ddiastMapWork)(noescape(ddheapunsafe.Pointer(&work.mapWork))))
@@ -424,9 +424,9 @@ func ddiastMapRunes(dst ddheapunsafe.Pointer, dstLen uintptr, src ddheapunsafe.P
 	if ddiastHeapGate.Load() != 1 {
 		return
 	}
-	mp, processor = ddiastEnter()
+	mp, processor = ddiastEnterWriter(knobs)
 	if mp == nil {
-		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+		ddiastPoisonNoProcessor(span, index, knobs)
 		return
 	}
 	kind := uint8(0)
@@ -959,6 +959,20 @@ func ddiastEnter() (*m, uint32) {
 func ddiastLeave(mp *m, index uint32) {
 	ddiastAnnouncements[index].Store(0)
 	releasem(mp)
+}
+
+// ddiastEnterWriter is ddiastEnter for the write paths. A test can make it
+// report no processor. The read paths do not load the knob word, so they call
+// ddiastEnter.
+//
+//go:nosplit
+func ddiastEnterWriter(knobs uint32) (*m, uint32) {
+	mp, processor := ddiastEnter()
+	if mp != nil && knobs&ddiastKnobWriteNoEntry != 0 {
+		ddiastLeave(mp, processor)
+		mp = nil
+	}
+	return mp, processor
 }
 
 //go:linkname ddiastTestEpoch github.com/DataDog/dd-iast-go/internal/taint/heapranges.testEpoch
@@ -1992,10 +2006,10 @@ func ddiastClear(p ddheapunsafe.Pointer, n uintptr, scratch ddheapunsafe.Pointer
 	if span == nil {
 		return
 	}
-	mp, processor := ddiastEnter()
+	mp, processor := ddiastEnterWriter(knobs)
 	if mp == nil {
 		if ddiastRecordEntry(ddiastReadEntry(span, index)) {
-			ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+			ddiastPoisonNoProcessor(span, index, knobs)
 		}
 		KeepAlive(p)
 		return
@@ -2016,6 +2030,7 @@ func ddiastClear(p ddheapunsafe.Pointer, n uintptr, scratch ddheapunsafe.Pointer
 		}
 		next, ok := ddiastBuildWriteChain(work, count, kind, processor, knobs)
 		if !ok {
+			ddiastCountDrop(processor)
 			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}
@@ -2142,17 +2157,10 @@ func ddiastMark(p ddheapunsafe.Pointer, n uintptr, marks uint8, scratch ddheapun
 	if span == nil {
 		return false
 	}
-	mp, processor := ddiastEnter()
-	if mp != nil && knobs&ddiastKnobWriteNoEntry != 0 {
-		ddiastLeave(mp, processor)
-		mp = nil
-	}
+	mp, processor := ddiastEnterWriter(knobs)
 	if mp == nil {
 		if ddiastRecordEntry(ddiastReadEntry(span, index)) {
-			if old, ok := ddiastPoisonEntry(span, index); ok && ddiastRecordEntry(old) {
-				ddiastNoPDrop.Add(1)
-				ddiastRetireWriter(ddiastSlabCount, old, ddiastRetireRecord, knobs)
-			}
+			ddiastPoisonNoProcessor(span, index, knobs)
 		}
 		KeepAlive(p)
 		return false
@@ -2175,10 +2183,7 @@ func ddiastMark(p ddheapunsafe.Pointer, n uintptr, marks uint8, scratch ddheapun
 		}
 		next, ok := ddiastBuildWriteChain(work, count, kind, processor, knobs)
 		if !ok {
-			if processor < ddiastSlabCount {
-				state := &ddiastRetireState[processor]
-				state.dropped.Store(state.dropped.Load() + 1)
-			}
+			ddiastCountDrop(processor)
 			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}
@@ -2371,6 +2376,35 @@ func ddiastPoisonAndRetire(span *mspan, index, processor, knobs uint32) {
 	}
 }
 
+// ddiastCountDrop counts 1 write operation that lost labels because the store
+// had no free range record. The caller holds its thread on the processor, so
+// the counter of the processor needs no atomic add. Many threads can have no
+// processor at the same time, so their counter does.
+//
+//go:nosplit
+func ddiastCountDrop(processor uint32) {
+	if processor < ddiastSlabCount {
+		state := &ddiastRetireState[processor]
+		state.dropped.Store(state.dropped.Load() + 1)
+		return
+	}
+	ddiastNoPDrop.Add(1)
+}
+
+// ddiastPoisonNoProcessor poisons an object for a write path that has no
+// processor. It counts 1 drop only when the object had labels: with no
+// processor the write path cannot read the labels of a source, so it cannot
+// know if an object with no label lost some. The add is atomic because many
+// threads can have no processor at the same time.
+//
+//go:nosplit
+func ddiastPoisonNoProcessor(span *mspan, index, knobs uint32) {
+	if old, ok := ddiastPoisonEntry(span, index); ok && ddiastRecordEntry(old) {
+		ddiastNoPDrop.Add(1)
+		ddiastRetireWriter(ddiastSlabCount, old, ddiastRetireRecord, knobs)
+	}
+}
+
 //go:linkname ddiastSet github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSet
 //go:nosplit
 func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind uint8, scratch ddheapunsafe.Pointer) uint8 {
@@ -2390,11 +2424,11 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 	if span == nil {
 		return 0
 	}
-	mp, processor := ddiastEnter()
+	mp, processor := ddiastEnterWriter(knobs)
 	if mp == nil {
 		old := ddiastReadEntry(span, index)
 		if ddiastRecordEntry(old) {
-			ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+			ddiastPoisonNoProcessor(span, index, knobs)
 		}
 		KeepAlive(p)
 		return 0
@@ -2464,12 +2498,7 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 		conflict = conflict || ctx.conflict
 		next, ok := ddiastBuildWriteChain(work, ctx.count, kind, processor, knobs)
 		if !ok {
-			if processor < ddiastSlabCount {
-				state := &ddiastRetireState[processor]
-				state.dropped.Store(state.dropped.Load() + 1)
-			} else {
-				ddiastNoPDrop.Store(ddiastNoPDrop.Load() + 1)
-			}
+			ddiastCountDrop(processor)
 			if conflict {
 				ddiastPoisonAndRetire(span, index, processor, knobs)
 			}
@@ -2822,9 +2851,9 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 			return false
 		}
 	}
-	mp, processor := ddiastEnter()
+	mp, processor := ddiastEnterWriter(knobs)
 	if mp == nil {
-		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+		ddiastPoisonNoProcessor(span, index, knobs)
 		KeepAlive(dst)
 		KeepAlive(src)
 		return false
@@ -2909,6 +2938,7 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 		}
 		next, ok := ddiastBuildWriteChain(output, ctx.count, kind, processor, knobs)
 		if !ok {
+			ddiastCountDrop(processor)
 			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}
@@ -3101,9 +3131,9 @@ func ddiastApplySources(log *ddiastRangeLog, n uint32, dst ddheapunsafe.Pointer,
 }
 
 func ddiastApplySlow(log *ddiastRangeLog, dst ddheapunsafe.Pointer, n uintptr, requestedKind uint8, self uint64, work *ddiastApplyWork, span *mspan, offset uintptr, index, knobs uint32) bool {
-	mp, processor := ddiastEnter()
+	mp, processor := ddiastEnterWriter(knobs)
 	if mp == nil {
-		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+		ddiastPoisonNoProcessor(span, index, knobs)
 		KeepAlive(dst)
 		return false
 	}
@@ -3162,6 +3192,7 @@ func ddiastApplySlow(log *ddiastRangeLog, dst ddheapunsafe.Pointer, n uintptr, r
 		}
 		next, ok := ddiastBuildWriteChain(output, ctx.count, kind, processor, knobs)
 		if !ok {
+			ddiastCountDrop(processor)
 			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}
@@ -3437,9 +3468,9 @@ func ddiastMap(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInput, 
 }
 
 func ddiastMapSlow(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMapInput, segs []ddiastMapSegment, requestedKind uint8, self uint64, scratch ddheapunsafe.Pointer, span *mspan, offset uintptr, index, knobs uint32) bool {
-	mp, processor := ddiastEnter()
+	mp, processor := ddiastEnterWriter(knobs)
 	if mp == nil {
-		ddiastPoisonAndRetire(span, index, ddiastSlabCount, knobs)
+		ddiastPoisonNoProcessor(span, index, knobs)
 		KeepAlive(dst)
 		return false
 	}
@@ -3511,6 +3542,7 @@ func ddiastMapPublish(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMap
 		}
 		next, ok := ddiastBuildWriteChain(output, ctx.count, kind, processor, knobs)
 		if !ok {
+			ddiastCountDrop(processor)
 			ddiastPoisonAndRetire(span, index, processor, knobs)
 			break
 		}
