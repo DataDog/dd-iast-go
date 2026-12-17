@@ -336,3 +336,87 @@ url_escape:
   do:
     - inject_code:
         raw: if __dd_iast_url_ready() && __dd_iast_url_enter(91) { out := escape(s, mode); __dd_iast_url_escaped(out, s); return out }
+
+bufio_reader_declarations:
+  target: bufio
+  do:
+    - add_file:
+        file: otelc_decl_bufio.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+bufio_reader_fill:
+  target: bufio
+  where:
+    func: fill
+    recv: "*Reader"
+  do:
+    - inject_code:
+        raw: if __dd_iast_reader_ready() && __dd_iast_bufio_fill(100, b) { return }
+
+bufio_reader_read:
+  target: bufio
+  where:
+    func: Read
+    recv: "*Reader"
+  do:
+    - inject_code:
+        raw: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_bufio_read(101, b, p); ok { return n, err } }
+
+bufio_reader_read_bytes:
+  target: bufio
+  where:
+    func: ReadBytes
+    recv: "*Reader"
+  do:
+    - inject_code:
+        raw: if __dd_iast_reader_ready() { if line, err, ok := __dd_iast_bufio_read_bytes(102, b, delim); ok { return line, err } }
+
+bytes_reader_declarations:
+  target: bytes
+  do:
+    - add_file:
+        file: otelc_decl_bytes_reader.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+bytes_reader_read:
+  target: bytes
+  where:
+    func: Read
+    recv: "*Reader"
+  do:
+    - inject_code:
+        raw: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_reader_read(110, r, b); ok { return n, err } }
+
+bytes_reader_read_at:
+  target: bytes
+  where:
+    func: ReadAt
+    recv: "*Reader"
+  do:
+    - inject_code:
+        raw: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_reader_read_at(111, r, b, off); ok { return n, err } }
+
+strings_reader_declarations:
+  target: strings
+  do:
+    - add_file:
+        file: otelc_decl_strings_reader.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+strings_reader_read:
+  target: strings
+  where:
+    func: Read
+    recv: "*Reader"
+  do:
+    - inject_code:
+        raw: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_reader_read(112, r, b); ok { return n, err } }
+
+strings_reader_read_at:
+  target: strings
+  where:
+    func: ReadAt
+    recv: "*Reader"
+  do:
+    - inject_code:
+        raw: if __dd_iast_reader_ready() { if n, err, ok := __dd_iast_reader_read_at(113, r, b, off); ok { return n, err } }
