@@ -105,6 +105,8 @@ var (
 	JSONDecoderWord func() uintptr
 	// SetJSONDecoderWord sets the decoder word of this goroutine, and returns the word that it replaces.
 	SetJSONDecoderWord func(word uintptr) uintptr
+	// ForgetJSONDecoderWords removes the decoder word that a goroutine left when it ended.
+	ForgetJSONDecoderWords func()
 	// PrivateArray reports whether the array of a slice is memory that only instrumented code writes: each of
 	// its ranges has that kind, or, with no range, the array has that record.
 	PrivateArray func(array []byte) bool

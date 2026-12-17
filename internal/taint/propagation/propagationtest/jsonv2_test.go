@@ -186,20 +186,59 @@ func TestDecodeInternalCallToken(t *testing.T) {
 		})
 
 		c.run("a goroutine that ends with a decoder word", func(t *testing.T) {
-			done := make(chan struct{})
-			go func() {
-				knobs.SetJSONDecoderWord(0x1235)
-				close(done)
-			}()
-			<-done
+			// The goroutines have the request of the test: a goroutine with no request has no decoder word.
+			owner := heapranges.GoroutineOwner()
+			defer knobs.ForgetJSONDecoderWords()
 			words := make(chan uintptr)
+			go func() {
+				heapranges.SetGoroutineOwner(owner)
+				knobs.SetJSONDecoderWord(0x1235)
+				words <- knobs.JSONDecoderWord()
+			}()
+			if word := <-words; word != 0x1235 {
+				t.Fatalf("%s: the goroutine has the decoder word %#x, want 0x1235", c.name, word)
+			}
 			// A new goroutine gets the structure of one that ended.
 			for range 200 {
-				go func() { words <- knobs.JSONDecoderWord() }()
+				go func() {
+					heapranges.SetGoroutineOwner(owner)
+					words <- knobs.JSONDecoderWord()
+				}()
 				if word := <-words; word != 0 {
 					t.Fatalf("%s: a new goroutine has the decoder word %#x", c.name, word)
 				}
 			}
+			if word := knobs.JSONDecoderWord(); word != 0 {
+				t.Fatalf("%s: the goroutine of the test has the decoder word %#x", c.name, word)
+			}
+		})
+
+		c.run("2 goroutines of 1 request", func(t *testing.T) {
+			// 1 goroutine of a request holds the decoder word at a time. A Decode call on another goroutine of the
+			// same request then reads into memory that the application can write.
+			owner := heapranges.GoroutineOwner()
+			held := knobs.SetJSONDecoderWord(0x1235)
+			defer knobs.SetJSONDecoderWord(held)
+			type result struct {
+				name    string
+				private int
+				word    uintptr
+			}
+			results := make(chan result)
+			go func() {
+				heapranges.SetGoroutineOwner(owner)
+				source := body()
+				var value jsonDocument
+				if err := json.NewDecoder(source).Decode(&value); err != nil {
+					t.Errorf("%s: %v", c.name, err)
+				}
+				results <- result{value.Name, source.private, knobs.JSONDecoderWord()}
+			}()
+			got := <-results
+			if got.private != 0 || got.word != 0 || knobs.JSONDecoderWord() != 0x1235 {
+				t.Errorf("%s: %d private reads and the word %#x on the other goroutine; the word %#x on this one", c.name, got.private, got.word, knobs.JSONDecoderWord())
+			}
+			c.expectString("value of the other goroutine", got.name, c.trusted(len(name), "."))
 		})
 
 		c.run("a hook of the decoder that is off", func(t *testing.T) {
