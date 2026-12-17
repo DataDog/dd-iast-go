@@ -28,6 +28,101 @@ func requireTracking(b *testing.B) {
 	}
 }
 
+var loweringBytes []byte
+var loweringRunes []rune
+var loweringString string
+var loweringCapacity int
+
+//go:noinline
+func benchmarkConcat(a, b string) { loweringString = a + b }
+
+//go:noinline
+func benchmarkConcatBytes(a, b string) { loweringBytes = []byte(a + b) }
+
+//go:noinline
+func benchmarkByteString(a []byte) { loweringString = string(a) }
+
+//go:noinline
+func benchmarkStringBytes(a string) { loweringBytes = []byte(a) }
+
+//go:noinline
+func benchmarkStringRunes(a string) { loweringRunes = []rune(a) }
+
+//go:noinline
+func benchmarkRuneString(a []rune) { loweringString = string(a) }
+
+//go:noinline
+func benchmarkGrow(a []byte) { loweringBytes = append(a, 1) }
+
+//go:noinline
+func benchmarkGrowBuffer(a []byte) {
+	for i := 0; i < 2; i++ {
+		a = append(a, 1)
+	}
+	loweringCapacity = cap(a)
+	loweringBytes = a
+}
+
+func BenchmarkRuntimeLowerings(b *testing.B) {
+	requireTracking(b)
+	if knobs.SetGate == nil {
+		b.Fatal("missing gate control")
+	}
+	clean, tainted := new([64]byte), new([64]byte)
+	cleanRunes, taintedRunes := new([64]rune), new([64]rune)
+	for i := range clean {
+		clean[i], tainted[i] = 'a', 'a'
+		cleanRunes[i], taintedRunes[i] = 'a', 'a'
+	}
+	if !heapranges.Set(addr(tainted), 64, 1, heapranges.Immutable) || !heapranges.Set(addr(taintedRunes), 256, 1, heapranges.Immutable) {
+		b.Fatal("could not taint benchmark inputs")
+	}
+	defer heapranges.Clear(addr(tainted), 64)
+	defer heapranges.Clear(addr(taintedRunes), 256)
+	original := knobs.Gate()
+	defer knobs.SetGate(original)
+	for _, mode := range []struct {
+		name    string
+		gate    uint32
+		tainted bool
+	}{{"off", 2, false}, {"armed", 0, false}, {"live_clean", 1, false}, {"live_tainted", 1, true}} {
+		b.Run(mode.name, func(b *testing.B) {
+			knobs.SetGate(mode.gate)
+			data, runes := clean, cleanRunes
+			if mode.tainted {
+				data, runes = tainted, taintedRunes
+			}
+			s := unsafe.String(&data[0], len(data)) //nolint:gosec // The inputs remain live during each benchmark.
+			operations := []struct {
+				name string
+				fn   func()
+			}{
+				{"concat", func() { benchmarkConcat(s, s) }},
+				{"concatbytes", func() { benchmarkConcatBytes(s, s) }},
+				{"bytestostring", func() { benchmarkByteString(data[:]) }},
+				{"stringtobytes", func() { benchmarkStringBytes(s) }},
+				{"stringtorunes", func() { benchmarkStringRunes(s) }},
+				{"runestostring", func() { benchmarkRuneString(runes[:]) }},
+				{"grow", func() { benchmarkGrow(data[:64:64]) }},
+				{"growbuf", func() { benchmarkGrowBuffer(data[:2:2]) }},
+			}
+			for _, op := range operations {
+				b.Run(op.name, func(b *testing.B) {
+					b.ReportAllocs()
+					for b.Loop() {
+						op.fn()
+					}
+				})
+			}
+		})
+	}
+	runtime.KeepAlive(clean)
+	runtime.KeepAlive(tainted)
+	runtime.KeepAlive(cleanRunes)
+	runtime.KeepAlive(taintedRunes)
+	runtime.KeepAlive(loweringCapacity)
+}
+
 func BenchmarkQuickCheck(b *testing.B) {
 	requireTracking(b)
 	for _, size := range []int{16, 4096, 1 << 20} {

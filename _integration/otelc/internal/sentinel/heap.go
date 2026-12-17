@@ -16,6 +16,33 @@ import (
 
 var heapWitnessObjects []*[64]byte
 
+//go:noinline
+func heapConcat(a, b string) string { return a + b }
+
+func heapConcatCopy() error {
+	heapWitnessObjects = []*[64]byte{new([64]byte), new([64]byte)}
+	defer func() { heapWitnessObjects = nil }()
+	const first = heapranges.Origin(1 | 1<<46)
+	const second = heapranges.Origin(1 | 2<<46)
+	for i, origin := range []heapranges.Origin{first, second} {
+		p := unsafe.Pointer(heapWitnessObjects[i]) //nolint:gosec // The object remains live during the witness.
+		if !heapranges.Set(p, 16, origin, heapranges.Immutable) {
+			return errors.New("could not label input")
+		}
+	}
+	a := unsafe.String(&heapWitnessObjects[0][0], 16) //nolint:gosec // Both objects remain live during the witness.
+	b := unsafe.String(&heapWitnessObjects[1][0], 16) //nolint:gosec // Both objects remain live during the witness.
+	result := heapConcat(a, b)
+	p := unsafe.Pointer(unsafe.StringData(result)) //nolint:gosec // The result remains live during the witness.
+	var buf [heapranges.MaxRanges]heapranges.Range
+	ranges := heapranges.Ranges(p, uintptr(len(result)), buf[:])
+	if len(ranges) != 2 || ranges[0].Off != 0 || ranges[0].Len != 16 || ranges[0].Origin != first || ranges[1].Off != 16 || ranges[1].Len != 16 || ranges[1].Origin != second {
+		return errors.New("concatenation did not preserve both ranges")
+	}
+	runtime.KeepAlive(result)
+	return nil
+}
+
 func heapSetAnyClear() error {
 	heapWitnessObjects = []*[64]byte{new([64]byte)}
 	defer func() { heapWitnessObjects = nil }()
