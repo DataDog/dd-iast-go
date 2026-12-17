@@ -20,7 +20,6 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/propagation/internal/knobs"
 )
 
-// hookedFunctions is the number of functions that the build hooks: the sum of the numbers of each package.
 var hookedFunctions = knobs.FmtHookPoints + knobs.StringsHookPoints + knobs.BytesHookPoints + knobs.StrconvHookPoints + knobs.URLHookPoints
 
 var errFormatted = errors.New("failed")
