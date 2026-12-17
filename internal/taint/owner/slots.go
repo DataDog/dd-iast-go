@@ -166,31 +166,38 @@ func ownerParts(owner heapranges.Owner) (uint32, uint64) {
 }
 
 func (t *table) pin(owner heapranges.Owner) *slot {
+	s, dropped := t.tryPin(owner)
+	if dropped != nil {
+		dropped.Add(1)
+	}
+	return s
+}
+
+// tryPin pins the slot of owner. When the owner cannot be used, it returns the
+// counter of the reason, and does not add to it: only the caller knows if
+// taint was dropped.
+func (t *table) tryPin(owner heapranges.Owner) (*slot, *atomic.Uint64) {
 	if t == nil || owner == heapranges.NoOwner {
-		return nil
+		return nil, nil
 	}
 	index, generation := ownerParts(owner)
 	if int(index) >= len(t.slots) || generation == 0 {
-		telemetry.TaintDropped[telemetry.OwnerStale].Add(1)
-		return nil
+		return nil, &telemetry.TaintDropped[telemetry.OwnerStale]
 	}
 	s := &t.slots[index]
 	for attempt := 0; attempt < 4; attempt++ {
 		state := s.state.Load()
 		if state&generationMask != generation {
-			telemetry.TaintDropped[telemetry.OwnerStale].Add(1)
-			return nil
+			return nil, &telemetry.TaintDropped[telemetry.OwnerStale]
 		}
 		if state&(transitionBit|liveBit|closingBit) != liveBit || state>>43 == maxPins {
-			telemetry.TaintDropped[telemetry.OwnerBusy].Add(1)
-			return nil
+			return nil, &telemetry.TaintDropped[telemetry.OwnerBusy]
 		}
 		if compare(s, "pin", state, state+pinUnit) {
-			return s
+			return s, nil
 		}
 	}
-	telemetry.TaintDropped[telemetry.OwnerBusy].Add(1)
-	return nil
+	return nil, &telemetry.TaintDropped[telemetry.OwnerBusy]
 }
 
 func (t *table) finishSpan(span *tracer.Span, id uint64) {
