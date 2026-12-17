@@ -561,3 +561,11 @@ jsonv2_unmarshal:
   do:
     - inject_code:
         raw: if __dd_iast_json_ready() { __dd_iast_json_before_unmarshal(in, out, opts) }
+
+jsonv2_unmarshal_object_any:
+  target: encoding/json/v2
+  where:
+    func: unmarshalObjectAny
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() && __dd_iast_json_enter_object(137) { object, err := unmarshalObjectAny(dec, uo); __dd_iast_json_object_keys(object); return object, err }

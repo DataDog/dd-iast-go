@@ -1599,6 +1599,12 @@ aspects:
             //go:noescape
             func __dd_iast_json_expose(ddiastunsafe.Pointer)
 
+            //go:linkname __dd_iast_json_enter_object github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterJSONV2Object
+            func __dd_iast_json_enter_object(uint8) bool
+
+            //go:linkname __dd_iast_json_object_key github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2ObjectKey
+            func __dd_iast_json_object_key(string) (string, bool)
+
             //go:noinline
             func __dd_iast_json_make_string(token uint8, c *stringCache, b []byte) (string, bool) {
             	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(b))
@@ -1622,6 +1628,16 @@ aspects:
             		}
             	}
             }
+
+            // A key that the loop adds has no range: the loop does not replace it again.
+            func __dd_iast_json_object_keys(object map[string]any) {
+            	for name, value := range object {
+            		if key, replace := __dd_iast_json_object_key(name); replace {
+            			delete(object, name)
+            			object[key] = value
+            		}
+            	}
+            }
       - prepend-statements:
           template: if __dd_iast_json_ready() { if s, ok := __dd_iast_json_make_string(136, c, b); ok { return s } }
 
@@ -1635,3 +1651,14 @@ aspects:
     advice:
       - prepend-statements:
           template: if __dd_iast_json_ready() { __dd_iast_json_before_unmarshal(in, out, opts) }
+
+  - id: jsonv2-unmarshal-object-any
+    join-point:
+      all-of:
+        - import-path: encoding/json/v2
+        - function-body:
+            function:
+              - name: unmarshalObjectAny
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_json_ready() && __dd_iast_json_enter_object(137) { object, err := unmarshalObjectAny(dec, uo); __dd_iast_json_object_keys(object); return object, err }

@@ -28,6 +28,12 @@ func __dd_iast_json_unmarshal(unsafe.Pointer, int, any) bool
 //go:noescape
 func __dd_iast_json_expose(unsafe.Pointer)
 
+//go:linkname __dd_iast_json_enter_object github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterJSONV2Object
+func __dd_iast_json_enter_object(uint8) bool
+
+//go:linkname __dd_iast_json_object_key github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2ObjectKey
+func __dd_iast_json_object_key(string) (string, bool)
+
 //go:noinline
 func __dd_iast_json_make_string(token uint8, c *stringCache, b []byte) (string, bool) {
 	data := unsafe.Pointer(unsafe.SliceData(b))
@@ -48,6 +54,16 @@ func __dd_iast_json_before_unmarshal(in []byte, out any, opts []Options) {
 		if functions, _ := GetOption(option, WithUnmarshalers); functions != nil {
 			__dd_iast_json_expose(data)
 			return
+		}
+	}
+}
+
+// A key that the loop adds has no range: the loop does not replace it again.
+func __dd_iast_json_object_keys(object map[string]any) {
+	for name, value := range object {
+		if key, replace := __dd_iast_json_object_key(name); replace {
+			delete(object, name)
+			object[key] = value
 		}
 	}
 }

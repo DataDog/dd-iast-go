@@ -96,6 +96,7 @@ func (w *writableJSON) v2Cases() {
 	w.directReadValue()
 	w.unmarshalFunctions()
 	w.equalStringsOfRequests()
+	w.keysOfRequests()
 }
 
 // valueOf returns the part of data that has the value.
@@ -236,4 +237,71 @@ func (w *writableJSON) equalStringsOfRequests() {
 	w.expect(w.name("v2-equal-strings/constant"), value, "", false, false)
 	w.expectAbsent(w.name("v2-equal-strings/a"), "request-b")
 	w.expectAbsent(w.name("v2-equal-strings/b"), "request-a")
+}
+
+// keysOfRequests: the key of an object is a string of the document, as a value is. A key with bytes of 2 open
+// requests gives no finding, in a map of strings and in an object that is decoded into a value of type any. A
+// key with bytes of 1 request only gives a finding with the body of that request.
+func (w *writableJSON) keysOfRequests() {
+	const key = "sample-key-from-two-requests-0123456789"
+	document := func(tail string) string { return `{"` + key + `":"` + tail + `"}` }
+	first, second := document("tail-of-request-a-aaaaaaaa"), document("tail-of-request-b-bbbbbbbb")
+	destinations := map[string]func(data []byte) (string, error){
+		"map-of-strings": func(data []byte) (string, error) {
+			var decoded map[string]string
+			err := jsonv2.Unmarshal(data, &decoded)
+			for name := range decoded {
+				return name, err
+			}
+			return "", err
+		},
+		"any": func(data []byte) (string, error) {
+			var decoded any
+			err := jsonv2.Unmarshal(data, &decoded)
+			object, _ := decoded.(map[string]any)
+			for name := range object {
+				return name, err
+			}
+			return "", err
+		},
+	}
+	for destination, keyOf := range destinations {
+		query := func(r *http.Request, data []byte) {
+			name, err := keyOf(data)
+			if err != nil || name != key {
+				w.failed.add("%s: decoded the key %q: %v", r.Header.Get("X-Case"), name, err)
+			}
+			runQuery(r.Context(), w.db, name)
+		}
+		var other []byte
+		a := w.director.hold(w.t, w.tr, w.name("v2-keys/"+destination+"/a"), postJSON(first))
+		a.run(func(r *http.Request) {
+			var err error
+			if other, err = io.ReadAll(r.Body); err != nil || len(other) != len(first) {
+				w.failed.add("%s: read %d bytes: %v", r.Header.Get("X-Case"), len(other), err)
+			}
+		})
+		b := w.director.hold(w.t, w.tr, w.name("v2-keys/"+destination+"/b"), postJSON(second))
+		b.run(func(r *http.Request) {
+			body, err := io.ReadAll(r.Body)
+			if err != nil || len(body) != len(second) || len(other) < 10 {
+				w.failed.add("%s: read %d bytes: %v", r.Header.Get("X-Case"), len(body), err)
+				return
+			}
+			// The first 8 bytes of the key come from the body of request A, and the rest from the body of request B.
+			mixed := `{"` + string(other[2:10]) + string(body[10:])
+			if mixed != second {
+				w.failed.add("%s: the document is %q", r.Header.Get("X-Case"), mixed)
+			}
+			query(r, []byte(mixed))
+		})
+		b.release()
+		// Request A decodes its own bytes: the positive control.
+		a.run(func(r *http.Request) { query(r, other) })
+		a.release()
+		w.expect(w.name("v2-keys/"+destination+"/a"), key, first, true, false)
+		w.expect(w.name("v2-keys/"+destination+"/b"), key, second, false, false)
+		w.expectAbsent(w.name("v2-keys/"+destination+"/a"), "request-b")
+		w.expectAbsent(w.name("v2-keys/"+destination+"/b"), "request-a")
+	}
 }

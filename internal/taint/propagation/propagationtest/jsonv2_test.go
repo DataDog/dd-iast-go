@@ -366,11 +366,13 @@ func TestJSONV2Ranges(t *testing.T) {
 			c.expectString("other string", value.Name, c.trusted(len(name), "."))
 		})
 
-		c.run("a key with a byte of no request", func(t *testing.T) {
+		c.run("keys of an object", func(t *testing.T) {
 			const key = "key-of-the-object-0123456789"
 			object := `{"` + key + `":"value"}`
-			keyOf := func(destination any) string {
-				source := &bodyReader{data: []byte(object), label: c.b, cleanFrom: strings.Index(object, key) + 4, clean: 1}
+			at := strings.Index(object, key)
+			// The first 8 bytes of the key have no label, the label of another request, or the label of the request.
+			keyOf := func(destination any, other heapranges.Origin) string {
+				source := &bodyReader{data: []byte(object), label: c.b, cleanFrom: at, clean: 8, other: other}
 				if err := jsonv2.UnmarshalRead(source, destination); err != nil {
 					t.Fatal(err)
 				}
@@ -388,9 +390,16 @@ func TestJSONV2Ranges(t *testing.T) {
 				t.Fatalf("%s: decoded %v", c.name, destination)
 				return ""
 			}
-			c.expectString("key of a map of strings", keyOf(new(map[string]string)), repeat(".", len(key)))
-			// The decoder makes the key of an object with no static type with a conversion: each byte keeps its range.
-			c.expectString("key of an object with no static type", keyOf(new(any)), c.trusted(4, "?")+"."+c.trusted(len(key)-5, "?"))
+			// The decoder makes the key of an object with no static type with a conversion that keeps the range
+			// of each byte: the key must follow the rule of the other strings.
+			for what, destination := range map[string]func() any{
+				"map of strings":             func() any { return new(map[string]string) },
+				"object with no static type": func() any { return new(any) },
+			} {
+				c.expectString(what+": key with bytes of no request", keyOf(destination(), 0), repeat(".", len(key)))
+				c.expectString(what+": key with bytes of 2 requests", keyOf(destination(), c.b^1<<41), repeat(".", len(key)))
+				c.expectString(what+": key of the request", keyOf(destination(), c.b), c.trusted(len(key), "."))
+			}
 		})
 
 		c.run("equal strings of 1 decoder", func(t *testing.T) {

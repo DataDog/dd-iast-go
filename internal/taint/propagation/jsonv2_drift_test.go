@@ -42,9 +42,10 @@ func TestJSONV2Drift(t *testing.T) {
 		functionHashes(t, root, "encoding/json/internal/jsonwire", "AppendUnquote",
 			// UnquoteMayCopy gives a part of its input for a string with no escape.
 			"UnquoteMayCopy") +
-		functionHashes(t, root, "encoding/json/v2", "makeString", "Unmarshal",
-			// unmarshalDecode runs the unmarshal functions of the options.
-			"unmarshalDecode") +
+		functionHashes(t, root, "encoding/json/v2", "makeString", "Unmarshal", "unmarshalObjectAny",
+			// unmarshalDecode runs the unmarshal functions of the options. unmarshalValueAny makes each string of
+			// a value with no static type with makeString.
+			"unmarshalDecode", "unmarshalValueAny") +
 		// The first implementation has functions with the same names, in other files.
 		functionHashesOfFiles(t, root, "encoding/json", func(file string) bool { return strings.HasPrefix(file, "v2_") },
 			"Decoder.Decode",

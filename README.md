@@ -95,8 +95,7 @@ with Go 1.27), with its packages `encoding/json/v2` and
   has no taint. One exception: a string with no escape that is decoded into a
   value of type `any` inside a map or a slice (for example in a
   `map[string]any`), or into a map key, keeps the taint of the bytes that the
-  current request sent. With the second implementation, the exception is only
-  for the keys of an object that is decoded into a value of type `any`.
+  current request sent. The second implementation has no such exception.
 - A decode into a type that can run code of the application (a type with an
   `UnmarshalJSON` or `UnmarshalText` method, or a type that contains an
   interface, such as `any`) gives a finding only when the bytes of the document
