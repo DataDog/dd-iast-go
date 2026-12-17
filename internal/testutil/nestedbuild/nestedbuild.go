@@ -19,6 +19,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -86,10 +88,8 @@ func CombinedOutput(tb testing.TB, name string, limit time.Duration, cmd *exec.C
 	ownGroup(cmd)
 	cmd.WaitDelay = outputWait
 	err := Run(tb, name, limit, func(ctx context.Context) error {
-		if cmd.Env != nil {
-			// The environment of the command was made before the lock was taken.
-			cmd.Env = append(cmd.Env, heldEnv+"=1")
-		}
+		// The environment of the command was made before the lock was taken.
+		cmd.Env = append(buildEnv(cmd.Env), heldEnv+"=1")
 		if err := cmd.Start(); err != nil {
 			return err
 		}
@@ -104,6 +104,25 @@ func CombinedOutput(tb testing.TB, name string, limit time.Duration, cmd *exec.C
 		}
 	})
 	return output.Bytes(), err
+}
+
+// startGOMAXPROCS is the GOMAXPROCS variable that this process got when it
+// started, before a test changed it.
+var startGOMAXPROCS, hadGOMAXPROCS = os.LookupEnv("GOMAXPROCS")
+
+// buildEnv returns the environment of a build, with the GOMAXPROCS variable
+// that this process got at its start. A test sets GOMAXPROCS for the programs
+// that it runs. A build that inherits this value compiles on that number of
+// CPUs: with GOMAXPROCS=1, it needs 3 times the time of a build on 4 CPUs.
+func buildEnv(env []string) []string {
+	if env == nil {
+		env = os.Environ()
+	}
+	env = slices.DeleteFunc(slices.Clone(env), func(entry string) bool { return strings.HasPrefix(entry, "GOMAXPROCS=") })
+	if hadGOMAXPROCS {
+		env = append(env, "GOMAXPROCS="+startGOMAXPROCS)
+	}
+	return env
 }
 
 // heldByParent tells that a parent process holds the lock for the build that

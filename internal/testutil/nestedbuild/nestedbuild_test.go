@@ -103,6 +103,40 @@ func TestCombinedOutputStopsTheCommandAtItsLimit(t *testing.T) {
 	}
 }
 
+// startGOMAXPROCS is the GOMAXPROCS variable of this test process, read before a test changes it.
+var startGOMAXPROCS, hadGOMAXPROCS = os.LookupEnv("GOMAXPROCS")
+
+// TestCombinedOutputKeepsTheGOMAXPROCSOfTheProcessStart sets GOMAXPROCS as a test does for the programs that
+// it runs. The command must get the variable that this process had at its start, with an inherited
+// environment and with an environment that was made after the change.
+func TestCombinedOutputKeepsTheGOMAXPROCSOfTheProcessStart(t *testing.T) {
+	const childEnv = "NESTEDBUILD_TEST_GOMAXPROCS_CHILD"
+	report := func(value string, set bool) string {
+		return fmt.Sprintf("child GOMAXPROCS: set=%t value=%q", set, value)
+	}
+	if os.Getenv(childEnv) != "" {
+		value, set := os.LookupEnv("GOMAXPROCS")
+		fmt.Println(report(value, set))
+		return
+	}
+	privateLock(t)
+	changed := "1"
+	if startGOMAXPROCS == changed {
+		changed = "2"
+	}
+	t.Setenv("GOMAXPROCS", changed)
+	t.Setenv(childEnv, "1")
+	want := report(startGOMAXPROCS, hadGOMAXPROCS)
+	for name, env := range map[string][]string{"inherited environment": nil, "environment made by the test": os.Environ()} {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestCombinedOutputKeepsTheGOMAXPROCSOfTheProcessStart$") //nolint:gosec // The test runs its own binary.
+		cmd.Env = env
+		output, err := nestedbuild.CombinedOutput(t, "command after a GOMAXPROCS change", time.Minute, cmd)
+		if err != nil || !strings.Contains(string(output), want) {
+			t.Errorf("%s: want %q in the output %q, error %v", name, want, output, err)
+		}
+	}
+}
+
 // TestRunInsideABuildDoesNotWait runs this test again in a child process, from a build that holds the lock:
 // the build of the child must not wait for the lock of its parent.
 func TestRunInsideABuildDoesNotWait(t *testing.T) {
