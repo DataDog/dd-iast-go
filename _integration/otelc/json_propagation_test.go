@@ -133,14 +133,11 @@ func jsonCases() []jsonCase {
 // runs a second time with the same document from a reader that has no request data: that query gives no
 // finding.
 func TestJSONPropagationInReport(t *testing.T) {
-	if jsonV2 {
-		t.Skip("this build has the second implementation of encoding/json")
-	}
 	if childMode(t) == "" {
 		runChild(t, "on", "DD_IAST_REDACTION_ENABLED=false", "DD_IAST_TRUNCATION_MAX_VALUE=4096", "DD_IAST_MAX_RANGE_COUNT=100")
 		return
 	}
-	cases := jsonCases()
+	cases := append(jsonCases(), jsonV2Cases()...)
 	var failed problems
 	db := sourcesDB(t)
 	mux := http.NewServeMux()
