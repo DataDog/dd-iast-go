@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"unsafe"
 
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 
@@ -212,6 +213,21 @@ func TestStrconvUnquote(t *testing.T) {
 	}
 }
 
+// scratchLabel is a Formatter that puts a range on the scratch array of the printer that formats it, and records
+// where this array is. The fmt.State of a Formatter is the printer.
+type scratchLabel struct {
+	origin   heapranges.Origin
+	scratch  *unsafe.Pointer
+	size     *uintptr
+	labelled *bool
+}
+
+func (l scratchLabel) Format(state fmt.State, _ rune) {
+	array := reflect.ValueOf(state).Elem().FieldByName("fmt").FieldByName("intbuf")
+	*l.scratch, *l.size = array.Addr().UnsafePointer(), array.Type().Size()
+	*l.labelled = heapranges.Set(*l.scratch, *l.size, l.origin, heapranges.Exposed) && heapranges.Any(*l.scratch, *l.size)
+}
+
 // TestQuoteThenNumberIsClean checks that the digits of a number have no range when fmt formats the number after
 // a quoted value: fmt quotes the value in the array where it later writes the digits.
 func TestQuoteThenNumberIsClean(t *testing.T) {
@@ -225,6 +241,21 @@ func TestQuoteThenNumberIsClean(t *testing.T) {
 	if !knobs.StrconvReady() || !knobs.FmtReady() {
 		t.Fatal("the wrappers are off")
 	}
+	// A printer whose scratch array has ranges when fmt releases it: the same array has no range after the
+	// release. The next format that gets this printer writes its digits there.
+	var (
+		scratch  unsafe.Pointer
+		size     uintptr
+		labelled bool
+	)
+	_ = fmt.Sprint(scratchLabel{origin: f.b, scratch: &scratch, size: &size, labelled: &labelled})
+	if !labelled {
+		t.Fatal("cannot put a range on the scratch array of the printer")
+	}
+	if ranges := heapranges.Ranges(scratch, size, nil); len(ranges) != 0 {
+		t.Fatalf("the scratch array of a released printer has the ranges %+v", ranges)
+	}
+
 	const number = 1234567890123456789
 	digits := repeat(".", 19)
 	// The quoted text fills the array of fmt, up to the place of the digits.
