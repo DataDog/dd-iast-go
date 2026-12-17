@@ -8,6 +8,7 @@ package otelc_test
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -55,6 +56,10 @@ func behaviorRequests(t *testing.T) map[string]request {
 			body: strings.NewReader("name=form-value&q=form-q&other=x"),
 		},
 		"multipart": form,
+		"json": {
+			method: http.MethodPost, target: "/behavior/user-11", contentType: "application/json",
+			body: strings.NewReader(`{"name":"json-value","escaped":"a\tb \u00e9","count":"7","tags":["x","y"]} {"name":"second-document","large":"` + large + `"}`),
+		},
 		"body": {
 			method: http.MethodPost, target: "/behavior/user-10", contentType: "text/plain",
 			body: strings.NewReader("first line of the body\nsecond line, which is longer than the buffer of the reader\n" + large),
@@ -76,6 +81,7 @@ func behaviorOf(r *http.Request) (lines []string, value string, wrapped []string
 		}
 		return strconv.Quote(text)
 	}
+	decoded := ""
 	value = r.URL.Query().Get("q")
 	add("query %s, path %s", short(value), short(r.PathValue("id")))
 	cookie, err := r.Cookie("sid")
@@ -107,6 +113,24 @@ func behaviorOf(r *http.Request) (lines []string, value string, wrapped []string
 	case contentType == "application/x-www-form-urlencoded":
 		value = r.PostFormValue("name")
 		add("form values %s %s %s", short(r.FormValue("q")), short(value), short(r.PostForm.Get("q")))
+	case contentType == "application/json":
+		var record struct {
+			Name    string   `json:"name"`
+			Escaped string   `json:"escaped"`
+			Count   int      `json:"count,string"`
+			Tags    []string `json:"tags"`
+		}
+		decoder := json.NewDecoder(r.Body)
+		err := decoder.Decode(&record)
+		add("record %s %s %d %v %v", short(record.Name), short(record.Escaped), record.Count, record.Tags, err)
+		rest, err := io.ReadAll(io.MultiReader(decoder.Buffered(), r.Body))
+		add("rest of %d bytes %v", len(rest), err)
+		var second map[string]any
+		err = json.Unmarshal(rest, &second)
+		large, _ := second["large"].(string)
+		add("second %v %s %v", second["name"], short(large), err)
+		value = record.Name
+		decoded = record.Escaped
 	case r.Method == http.MethodPost:
 		reader := bufio.NewReaderSize(r.Body, 16)
 		first, err := reader.ReadString('\n')
@@ -146,7 +170,9 @@ func behaviorOf(r *http.Request) (lines []string, value string, wrapped []string
 	escaped := url.QueryEscape(value + " /")
 	unescaped, err := url.QueryUnescape(escaped)
 	add("strconv and url %s %s %s %v", short(quoted), short(escaped), short(unescaped), err)
-	return lines, value, []string{hexadecimal, upper, replaced, fromReaders, quoted, escaped}
+	// decoded is the text of a JSON string with an escape: its bytes are new bytes that only the JSON wrappers
+	// can taint.
+	return lines, value, []string{hexadecimal, upper, replaced, fromReaders, quoted, escaped, decoded}
 }
 
 // TestWrappersKeepBehavior compares what a handler gets from each accessor of the request and from each wrapped
@@ -254,6 +280,7 @@ func TestWrappersKeepBehavior(t *testing.T) {
 			logged: []string{
 				"fmt taint propagation disabled: the fields of", "strings taint propagation disabled: the fields of",
 				"bytes taint propagation disabled: the fields of", "bufio taint propagation disabled: the fields of",
+				"taint propagation disabled: the fields of json.Decoder",
 			},
 		},
 		{

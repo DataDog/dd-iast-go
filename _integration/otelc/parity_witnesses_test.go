@@ -24,6 +24,7 @@ var parityWitnesses = []struct{ what, hook string }{
 	{"the allocator clears the ranges of a dead object before it gives its address again", "heap_sweep_reuse"},
 	{"a copy of the runtime keeps the ranges", "heap_concat_copy"},
 	{"io.ReadAll keeps the ranges of a result of several chunks", "io_readall_chunks"},
+	{"the decoder of encoding/json keeps the ranges when it moves its buffer and when it grows it", "json_refill_ranges"},
 }
 
 // TestParityWitnesses runs each witness with the tool that built the test: CI runs the test with the 2 tools.

@@ -17,6 +17,16 @@ form	strings "FORM-VALUE" "form-value+form-value" "form-v<a>lu" "FORM-VALUE"
 form	bytes "form-value|FORM-VALUE" <nil> "form-value&fofo"
 form	readers "form-val/rm-value" <nil>
 form	strconv and url "\"form-value\"" "form-value+%2F" "form-value /" <nil>
+json	query "", path "user-11"
+json	cookie error http: named cookie not present, 0 cookies, 0 named
+json	record "json-value" "a\tb é" 7 [x y] <nil>
+json	rest of 6038 bytes <nil>
+json	second second-document 6000 bytes, "a large field. a lar"..."eld. a large field. " <nil>
+json	fmt "json-value|\"json-value\"|       jso|json-value  |6a736f6e2d76616c7565"
+json	strings "JSON-VALUE" "json-value+json-value" "json-v<a>lu" "JSON-VALUE"
+json	bytes "json-value|JSON-VALUE" <nil> "json-value&jsjs"
+json	readers "json-val/on-value" <nil>
+json	strconv and url "\"json-value\"" "json-value+%2F" "json-value /" <nil>
 multipart	query "query-of-the-form", path "user-9"
 multipart	cookie error http: named cookie not present, 0 cookies, 0 named
 multipart	parse <nil>

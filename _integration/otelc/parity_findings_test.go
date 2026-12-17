@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"crypto/des" //nolint:gosec // Deliberately exercise weak cipher detection.
 	"crypto/md5" //nolint:gosec // Deliberately exercise weak hash detection.
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -36,6 +37,9 @@ const (
 // parityScenario is 1 request whose handler must give 1 finding or more.
 type parityScenario struct {
 	name string
+	// golden is the golden file of the findings of the scenario. Empty is the file of the scenarios that each
+	// build has.
+	golden string
 	// request returns the request to send. value is a value that only this scenario uses.
 	request func(t *testing.T, value string) request
 	handle  func(r *http.Request, sink func(query string)) error
@@ -101,6 +105,31 @@ func parityScenarios() []parityScenario {
 		return b.String()
 	}))
 	add("strconv and net/url", false, fromQuery(func(v string) string { return strconv.Quote(v) + url.QueryEscape(v+" /") }))
+	// The same 2 scenarios run with the implementation of encoding/json that the build has.
+	document := func(_ *testing.T, value string) request {
+		body := `{"name":"` + value + `","note":"a\tnote of ` + value + `","tags":["x"]}`
+		return request{method: http.MethodPost, target: "/", contentType: "application/json", body: strings.NewReader(body)}
+	}
+	scenarios = append(scenarios,
+		parityScenario{name: "json/Decoder.Decode", request: document, handle: func(r *http.Request, sink func(string)) error {
+			var decoded struct{ Name, Note string }
+			err := json.NewDecoder(r.Body).Decode(&decoded)
+			sink(decoded.Name + "|" + decoded.Note)
+			return err
+		}},
+		parityScenario{name: "json/Unmarshal", request: document, handle: func(r *http.Request, sink func(string)) error {
+			raw, err := io.ReadAll(r.Body)
+			if err != nil {
+				return err
+			}
+			var decoded map[string]any
+			err = json.Unmarshal(raw, &decoded)
+			name, _ := decoded["name"].(string)
+			note, _ := decoded["note"].(string)
+			sink(name + "|" + note)
+			return err
+		}},
+	)
 	add("readers/bufio lines", true, func(r *http.Request, sink func(string)) error {
 		reader := bufio.NewReaderSize(r.Body, 16)
 		first, err := reader.ReadString('\n')
@@ -129,7 +158,8 @@ func parityScenarios() []parityScenario {
 		_, err := des.NewCipher([]byte("8 bytes!")) //nolint:gosec // Deliberately exercise weak cipher detection.
 		return err
 	})
-	return scenarios
+	// These scenarios are the last ones: the value of each other scenario is the same in each build.
+	return append(scenarios, jsonV2ParityScenarios(document)...)
 }
 
 var parityBuffer []byte
@@ -182,7 +212,7 @@ func TestToolParityOfFindings(t *testing.T) {
 	}
 	failed.check(t)
 	sent := a.finishedSpans(t)
-	var lines []string
+	lines := make(map[string][]string)
 	for _, scenario := range scenarios {
 		event, _ := spanOf(t, sent, scenario.name).event(t)
 		if len(event.Vulnerabilities) == 0 {
@@ -206,26 +236,32 @@ func TestToolParityOfFindings(t *testing.T) {
 			findings = append(findings, fmt.Sprintf("%s\t%v\t%s\t%s", scenario.name, vulnerability.Type, location, evidence))
 		}
 		sort.Strings(findings)
-		lines = append(lines, findings...)
+		golden := scenario.golden
+		if golden == "" {
+			golden = parityGolden
+		}
+		lines[golden] = append(lines[golden], findings...)
 	}
-	got := strings.Join(lines, "\n") + "\n"
-	path := filepath.Join("testdata", parityGolden)
-	if os.Getenv(parityUpdateEnv) != "" {
-		if err := os.WriteFile(path, []byte(got), 0o600); err != nil {
+	for golden, findings := range lines {
+		got := strings.Join(findings, "\n") + "\n"
+		path := filepath.Join("testdata", golden)
+		if os.Getenv(parityUpdateEnv) != "" {
+			if err := os.WriteFile(path, []byte(got), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		want, err := os.ReadFile(path) //nolint:gosec // The path is a fixed test input.
+		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	want, err := os.ReadFile(path) //nolint:gosec // The path is a fixed test input.
-	if err != nil {
-		t.Fatal(err)
-	}
-	wanted := strings.Split(string(want), "\n")
-	for i, line := range strings.Split(got, "\n") {
-		if i >= len(wanted) || line != wanted[i] {
-			t.Fatalf("%s: finding %d: %s\nwant: %s", build.Tool(), i+1, line, strings.Join(wanted[min(i, len(wanted)):min(i+1, len(wanted))], ""))
+		wanted := strings.Split(string(want), "\n")
+		for i, line := range strings.Split(got, "\n") {
+			if i >= len(wanted) || line != wanted[i] {
+				t.Fatalf("%s, %s: finding %d: %s\nwant: %s", build.Tool(), golden, i+1, line, strings.Join(wanted[min(i, len(wanted)):min(i+1, len(wanted))], ""))
+			}
 		}
-	}
-	if len(wanted) != len(lines)+1 {
-		t.Fatalf("%s: %d findings, want %d", build.Tool(), len(lines), len(wanted)-1)
+		if len(wanted) != len(findings)+1 {
+			t.Fatalf("%s, %s: %d findings, want %d", build.Tool(), golden, len(findings), len(wanted)-1)
+		}
 	}
 }

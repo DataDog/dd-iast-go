@@ -62,6 +62,10 @@ type wrapperFamily struct {
 	// tainted reports whether the wrappers give ranges now.
 	tainted func(f fixture) bool
 	stops   []wrapperStop
+	// present reports whether the build has the wrappers. Nil is for wrappers that each build has.
+	present func() bool
+	// pace returns the function that runs after each script of the table. Nil is a wait of 12 ms.
+	pace func(t *testing.T) func()
 }
 
 func disabled(name, reason string) string {
@@ -125,6 +129,20 @@ var wrapperFamilies = []wrapperFamily{
 		}},
 	},
 	{
+		// Go 1.26 builds the first implementation of encoding/json, and Go 1.27 builds the second one, or the
+		// first one with GOEXPERIMENT=nojsonv2.
+		name: "json", golden: "json-behavior.golden", lines: 2000, present: firstJSON,
+		table: func(f fixture, pace func()) string { return jsonBehavior(f.b, pace) },
+		ready: func() bool { return knobs.JSONReady() }, tainted: jsonTainted, pace: jsonPace,
+		stops: startFailures(func(failure string) { knobs.RestartJSON(failure) }, map[string]string{"encoding/json": "json.Decoder"}),
+	},
+	{
+		name: "json-v2", golden: "json-behavior-v2.golden", lines: 2000, present: func() bool { return !firstJSON() },
+		table: func(f fixture, pace func()) string { return jsonBehavior(f.b, pace) },
+		ready: func() bool { return knobs.JSONReady() }, tainted: jsonTainted, pace: jsonPace,
+		stops: startFailures(func(failure string) { knobs.RestartJSON(failure) }, map[string]string{"encoding/json/v2": "json.Decoder or of jsontext.Decoder"}),
+	},
+	{
 		name: "readers", golden: "reader-behavior.golden", lines: 500,
 		table:   func(f fixture, pace func()) string { return readerBehavior(f.b, f.value, pace) },
 		ready:   allReadersReady,
@@ -178,6 +196,19 @@ var wrapperFamilies = []wrapperFamily{
 			logged: []string{disabled("io.ReadAll", "self-test: a result of several chunks lost its ranges")},
 		}},
 	},
+}
+
+// jsonPace returns the wait of the JSON table: the worker of the range store must take back the records of
+// each operation, and a collection after each group of operations keeps the garbage of the table small.
+func jsonPace(t *testing.T) func() {
+	operations := 0
+	return func() {
+		if operations++; operations%64 == 0 {
+			collectThenWaitForRangeStore(t)
+			return
+		}
+		waitForRangeStore(t)
+	}
 }
 
 func allReadersReady() bool {
@@ -515,6 +546,9 @@ func TestWrappersKeepBehavior(t *testing.T) {
 	if !build.Instrumented() {
 		const text = "a\"é\n\x00😀z"
 		for _, family := range wrapperFamilies {
+			if family.present != nil && !family.present() {
+				continue
+			}
 			got := family.table(fixture{value: text, last: "😀z"}, func() {})
 			if *updateWrapperBehavior {
 				if err := os.WriteFile(filepath.Join("testdata", family.golden), []byte(got), 0o600); err != nil {
@@ -528,6 +562,9 @@ func TestWrappersKeepBehavior(t *testing.T) {
 	// Each family has its own process: a start check that failed stays failed, as in an application.
 	for _, family := range wrapperFamilies {
 		t.Run(family.name, func(t *testing.T) {
+			if family.present != nil && !family.present() {
+				t.Skip("this build does not have these wrappers")
+			}
 			if !runChild(t) {
 				for _, stop := range family.stops {
 					for _, logged := range stop.logged {
@@ -544,6 +581,9 @@ func TestWrappersKeepBehavior(t *testing.T) {
 			// when it has no record. A table writes labels faster than that: each script waits for the worker,
 			// so that every wrapper does its range work.
 			pace := func() { time.Sleep(12 * time.Millisecond) }
+			if family.pace != nil {
+				pace = family.pace(t)
+			}
 			f, finish, ok := waitForFixture()
 			defer finish()
 			if !ok || !family.ready() || !eventually(func() bool { return family.tainted(f) }) {
