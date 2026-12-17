@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
@@ -132,8 +131,7 @@ func moreJSONRanges(c *readerCase) {
 			"string of a quoted value": strings.Index(document, "12"),
 		} {
 			for _, other := range []heapranges.Origin{0, c.b ^ 1<<41} {
-				// The runtime gets the records of its labels from a worker that runs each 10 ms.
-				time.Sleep(12 * time.Millisecond)
+				collectThenWaitForRangeStore(t)
 				body := &bodyReader{data: []byte(document), label: c.b, cleanFrom: clean, clean: 1, other: other}
 				var value jsonDocument
 				if err := json.NewDecoder(body).Decode(&value); err != nil || value.Name != "request\tvalue" || value.Count != "12" {
