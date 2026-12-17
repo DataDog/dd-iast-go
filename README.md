@@ -30,6 +30,44 @@ Many of the functionality provided by this module relies on taint tracking:
   query execution function), and no corresponding safety _mark_ has been placed,
   a _vulnerability_ is reported.
 
+### SQL Sanitizers
+
+A request value that goes through one of these functions gets the SQL injection
+_mark_, and a query that contains only marked request data reports no SQL
+injection:
+
+Package | Function
+---|---
+`github.com/lib/pq` | `QuoteIdentifier`, `QuoteLiteral`, `BufferQuoteIdentifier`
+`github.com/jackc/pgx/v5` | `Identifier.Sanitize`
+`github.com/jackc/pgx/v5/pgconn` | `(*PgConn).EscapeString`
+
+`EscapeString` returns its argument itself when the argument contains no quote.
+For a tainted argument, it then returns a copy of the argument that has the
+mark (1 allocation), because a mark on the argument would mark the raw value
+too.
+
+These functions are tested with `lib/pq` `v1.12.3` and `pgx` `v5.13.0`. Known
+limits:
+
+- The mark follows exact copies only (concatenation, `fmt` with `%s`,
+  `strings.Builder`, `bytes.Buffer`). A function that changes the bytes of a
+  sanitized value (for example `strings.ToUpper`) removes the mark, and the
+  query can report a finding that is not a vulnerability.
+- The SQL context is not checked. An identifier sanitizer that is used for a
+  string literal, or the result of `EscapeString` that is used outside quotes,
+  is treated as safe: a vulnerability can be missed.
+- When the mark cannot be written (for example when the taint memory is full),
+  the whole memory allocation that holds the sanitized value loses its known
+  origins, not only the sanitized value. With `BufferQuoteIdentifier`, this
+  includes a request value that is already in the buffer. The allocation then
+  reads as taint of an unknown origin, not as clean data. This has 2 effects:
+  no finding names these bytes, so a vulnerability on them can be missed; and
+  when a different value makes a finding for the same query, the evidence
+  redacts these bytes.
+- With otelc, a driver release that changes the signature of one of these
+  functions needs a new release of this module.
+
 ## Cost Control
 
 Taint tracking has non-trivial associated cost; both in terms of memory and

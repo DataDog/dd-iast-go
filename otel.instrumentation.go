@@ -26,6 +26,8 @@ import (
 	_ "github.com/DataDog/dd-iast-go/instrumentation/chi"
 	_ "github.com/DataDog/dd-iast-go/instrumentation/httptrace"
 	_ "github.com/DataDog/dd-iast-go/instrumentation/nethttp"
+	_ "github.com/DataDog/dd-iast-go/instrumentation/pgx"
+	_ "github.com/DataDog/dd-iast-go/instrumentation/pq"
 	_ "github.com/DataDog/dd-iast-go/instrumentation/spans" // Reports the vulnerabilities when a span finishes
 	_ "github.com/DataDog/dd-iast-go/instrumentation/stdlib"
 	_ "github.com/DataDog/dd-iast-go/internal/build" // Marks the build as instrumented

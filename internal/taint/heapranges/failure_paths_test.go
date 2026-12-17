@@ -16,22 +16,22 @@ func TestUnavailableRuntimeHooks(t *testing.T) {
 		t.Skip("requires tracking off")
 	}
 	oldMay, oldAny := runtimeMayHaveTaint, runtimeAny
-	oldSet, oldCopy, oldClear, oldMap := runtimeSet, runtimeCopy, runtimeClear, runtimeMap
+	oldSet, oldCopy, oldClear, oldMap, oldMark := runtimeSet, runtimeCopy, runtimeClear, runtimeMap, runtimeMark
 	oldTake, oldReclaim := runtimeTakeReclaimBatch, runtimeReclaimBatch
 	oldCAS, oldCounters := runtimeGateCAS, runtimeReadMemoryCounters
 	defer func() {
 		runtimeMayHaveTaint, runtimeAny = oldMay, oldAny
-		runtimeSet, runtimeCopy, runtimeClear, runtimeMap = oldSet, oldCopy, oldClear, oldMap
+		runtimeSet, runtimeCopy, runtimeClear, runtimeMap, runtimeMark = oldSet, oldCopy, oldClear, oldMap, oldMark
 		runtimeTakeReclaimBatch, runtimeReclaimBatch = oldTake, oldReclaim
 		runtimeGateCAS, runtimeReadMemoryCounters = oldCAS, oldCounters
 	}()
 	runtimeGateCAS, runtimeReadMemoryCounters = nil, nil
 	runtimeMayHaveTaint, runtimeAny = nil, nil
-	runtimeSet, runtimeCopy, runtimeClear, runtimeMap = nil, nil, nil, nil
+	runtimeSet, runtimeCopy, runtimeClear, runtimeMap, runtimeMark = nil, nil, nil, nil, nil
 	runtimeTakeReclaimBatch, runtimeReclaimBatch = nil, nil
 	var data [4]byte
 	p := addr(&data[0])
-	if MayHaveTaint(p, 4) || Any(p, 4) || Set(p, 4, 1, Immutable) || Copy(p, p, 4, Immutable, NoOwner) || Map(p, 4, nil, nil, Immutable, NoOwner) {
+	if MayHaveTaint(p, 4) || Any(p, 4) || Set(p, 4, 1, Immutable) || Copy(p, p, 4, Immutable, NoOwner) || Map(p, 4, nil, nil, Immutable, NoOwner) || Mark(p, 4, SQLInjectionMark) {
 		t.Fatal("unavailable runtime hook reported success")
 	}
 	Clear(p, 4)

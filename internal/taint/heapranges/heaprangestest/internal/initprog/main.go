@@ -84,6 +84,7 @@ func main() {
 		SnapValid    bool              `json:"snapshot_valid"`
 		PublishValid bool              `json:"publish_valid"`
 		ClearValid   bool              `json:"clear_valid"`
+		MarkValid    bool              `json:"mark_valid"`
 		OwnerValid   bool              `json:"owner_valid"`
 		SetValid     bool              `json:"set_valid"`
 		OperationsOK bool              `json:"operations_ok"`
@@ -109,6 +110,9 @@ func main() {
 	}
 	if len(os.Args) > 1 && os.Args[1] == "set-copy-clear" {
 		result.OperationsOK = exerciseSetCopyClear()
+	}
+	if len(os.Args) > 1 && os.Args[1] == "concurrent-mark" {
+		result.OperationsOK = exerciseConcurrentMark()
 	}
 	if len(os.Args) > 1 && os.Args[1] == "concurrent-neighbours" {
 		result.OperationsOK = exerciseConcurrentNeighbours()
@@ -246,6 +250,9 @@ func main() {
 	}
 	if len(os.Args) > 1 && os.Args[1] == "clear" {
 		result.ClearValid = exerciseClear()
+	}
+	if len(os.Args) > 2 && os.Args[1] == "mark" {
+		result.MarkValid = exerciseMark(os.Args[2])
 	}
 	if len(os.Args) > 2 && os.Args[1] == "tiny" {
 		result.ReuseError = exerciseTinyFinalizer()

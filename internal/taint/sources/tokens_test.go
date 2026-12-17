@@ -37,6 +37,8 @@ var bypassTokens = map[int]string{
 	38: "Request.Cookie", 39: "Request.Cookies", 40: "Request.CookiesNamed", 41: "Request.PathValue",
 	42: "Context.URLParam", 43: "URLParam", 44: "URLParamFromCtx",
 	50: "buffer.write", 51: "buffer.writeString", 52: "fmt.writePadding", 53: "fmt.fmtSbx", 54: "fmt.fmtQ",
+	120: "QuoteIdentifier", 121: "QuoteLiteral", 122: "BufferQuoteIdentifier",
+	123: "Identifier.Sanitize", 124: "PgConn.EscapeString",
 }
 
 var (
@@ -262,6 +264,7 @@ func TestHookTargetsDoNotKeepPointers(t *testing.T) {
 		"internal/taint/propagation": {
 			"EnterFmtFormatter": true, "FmtWrote": true, "FmtPadded": true, "FmtHex": true, "FmtQuoted": true, "FmtFreed": true,
 		},
+		"internal/taint/sanitizers": {"SQLString": true, "SQLStrings": true, "SQLEscaped": true, "SQLBuffer": true},
 	}
 	for dir, functions := range targets {
 		pkg := "github.com/DataDog/dd-iast-go/" + dir
