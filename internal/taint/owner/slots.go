@@ -39,6 +39,8 @@ type slot struct {
 	// bodyAddr is the address of the registered request body, for a scan with no lock.
 	// A match is confirmed with bodyWeak under mu.
 	bodyAddr atomic.Uintptr
+	// bodyCounted is true after the first body read of the request added to the executed source metric.
+	bodyCounted atomic.Bool
 	// +checklocks:mu
 	bodyWeak weak.Pointer[byte]
 	// bodyRecord is 0 before the first body read, then 1 plus the index of the body record, or noBodyRecord.
@@ -213,6 +215,14 @@ func (t *table) tryPin(owner heapranges.Owner) (*slot, *atomic.Uint64) {
 	return nil, &telemetry.TaintDropped[telemetry.OwnerBusy]
 }
 
+func (t *table) live(owner heapranges.Owner) bool {
+	if s, _ := t.tryPin(owner); s == nil {
+		return false
+	}
+	t.unpin(owner)
+	return true
+}
+
 func (t *table) finishSpan(span *tracer.Span, id uint64) {
 	if t == nil || span == nil || id == 0 {
 		return
@@ -295,6 +305,7 @@ func (t *table) clean(index uint32, generation uint64) {
 	clear(s.records[:])
 	clear(s.arena[:])
 	s.bodyAddr.Store(0)
+	s.bodyCounted.Store(false)
 	s.bodyWeak = weak.Pointer[byte]{}
 	s.bodyRecord, s.bodyLimit, s.bodyRead = 0, 0, 0
 	s.spanID.Store(0)
