@@ -40,6 +40,7 @@ var (
 	runtimeSetURLReady     func(bool)
 	runtimeSetReaderReady  func(bool)
 	runtimeSetJSONReady    func(bool)
+	runtimeSetJSONV2Ready  func(bool)
 )
 
 // Reset empties the log.
@@ -155,5 +156,12 @@ func SetReaderReady(ready bool) {
 func SetJSONReady(ready bool) {
 	if runtimeSetJSONReady != nil {
 		runtimeSetJSONReady(ready)
+	}
+}
+
+// SetJSONV2Ready turns the woven hooks of the second implementation of encoding/json on or off.
+func SetJSONV2Ready(ready bool) {
+	if runtimeSetJSONV2Ready != nil {
+		runtimeSetJSONV2Ready(ready)
 	}
 }

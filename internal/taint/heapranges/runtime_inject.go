@@ -686,6 +686,23 @@ func ddiastTakeGoroutinePrivateRead() bool {
 	return true
 }
 
+// ddiastSwapGoroutineDecoder sets the decoder word of the goroutine, and returns the word that it replaces.
+// The word is the address of the JSON decoder whose Decode method runs on this goroutine, with 1 in its low bit
+// when that decoder reads its next value. The address is only compared: it keeps nothing alive.
+//
+//go:linkname ddiastSwapGoroutineDecoder github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSwapGoroutineDecoder
+//go:nosplit
+func ddiastSwapGoroutineDecoder(decoder uintptr) uintptr {
+	gp := getg()
+	old := gp.ddiastDecoder
+	gp.ddiastDecoder = decoder
+	return old
+}
+
+//go:linkname ddiastGoroutineDecoder github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenGoroutineDecoder
+//go:nosplit
+func ddiastGoroutineDecoder() uintptr { return getg().ddiastDecoder }
+
 //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
 func ddiastHeapRangesNeedRuntime() {}
 
@@ -830,6 +847,24 @@ func ddiastSetJSONReady(ready bool) {
 		ddiastJSONReady.Store(1)
 	} else {
 		ddiastJSONReady.Store(0)
+	}
+}
+
+var ddiastJSONV2Ready ddheapatomic.Uint32
+
+// ddiastJSONV2IsReady is the guard of the woven hooks of the second implementation of encoding/json. The flag
+// is in the runtime for the same reason as the io.ReadAll flag.
+//
+//go:linkname ddiastJSONV2IsReady
+//go:nosplit
+func ddiastJSONV2IsReady() bool { return ddiastJSONV2Ready.Load() != 0 }
+
+//go:linkname ddiastSetJSONV2Ready github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetJSONV2Ready
+func ddiastSetJSONV2Ready(ready bool) {
+	if ready {
+		ddiastJSONV2Ready.Store(1)
+	} else {
+		ddiastJSONV2Ready.Store(0)
 	}
 }
 
