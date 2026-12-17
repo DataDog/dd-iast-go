@@ -47,7 +47,7 @@ Integer values outside a documented range are clamped to that range.
 Environment variable | Type | Default | Description
 ---|---|---:|---
 `DD_IAST_ENABLED` | Boolean | `true` | Enables IAST.
-`DD_IAST_TAINT_TRACKING_ENABLED` | Boolean | `false` | Enables experimental heap taint tracking when IAST is enabled.
+`DD_IAST_TAINT_TRACKING_ENABLED` | Boolean | `false` | Enables experimental heap taint tracking when IAST is enabled. It taints the `net/http` request data (URI, path, query, header values, cookies, path wildcards and body) of the requests that the dd-trace-go HTTP server integration traces. To turn it off, restart the application with `false`.
 `DD_IAST_TAINT_MEMORY_LIMIT` | Non-negative integer in bytes | `67108864` | Limits memory used for heap taint tracking. `0` disables it. Other values are clamped to `1048576`–`1073741824` bytes. Invalid values use the default.
 `DD_IAST_REQUEST_SAMPLING` | Integer from `0` to `100` | `30` | Percentage of requests sampled for IAST analysis.
 `DD_IAST_MAX_CONCURRENT_REQUESTS` | Non-negative integer | `2` | Maximum number of requests that IAST processes concurrently.
@@ -56,7 +56,7 @@ Environment variable | Type | Default | Description
 `DD_IAST_REDACTION_ENABLED` | Boolean | `true` | Enables sensitive data redaction.
 `DD_IAST_REDACTION_NAME_PATTERN` | `regexp` regular expression | Sensible built-in pattern | Pattern used to identify source names that must be redacted; matched without regard to case.
 `DD_IAST_REDACTION_VALUE_PATTERN` | `regexp` regular expression | Sensible built-in pattern | Pattern used to identify source values that must be redacted; matched without regard to case.
-`DD_IAST_TRUNCATION_MAX_VALUE` | Non-negative integer | `250` | Maximum number of Unicode characters retained before truncating source values, vulnerability evidence, redacted patterns, and individual evidence value parts.
+`DD_IAST_TRUNCATION_MAX_VALUE` | Non-negative integer | `250` | Maximum number of Unicode characters retained before truncating source values, vulnerability evidence, redacted patterns, and individual evidence value parts. It also limits the text of a request body that is kept for a report.
 `DD_IAST_MAX_RANGE_COUNT` | Non-negative integer | `10` | Maximum number of taint ranges retained for one value.
 `DD_IAST_TELEMETRY_VERBOSITY` | `OFF`, `MANDATORY`, `INFORMATION`, or `DEBUG` | `INFORMATION` | Sets IAST telemetry verbosity.
 `DD_IAST_DB_ROWS_TO_TAINT` | Non-negative integer | `1` | Number of database rows tainted for each request.
