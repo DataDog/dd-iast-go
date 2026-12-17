@@ -31,7 +31,8 @@ func (s *switchedReader) Read(p []byte) (int, error) { return s.current.Read(p) 
 // reads is detected.
 //
 // A JSON decoder reads the documents of request A, with a part of them still in its buffer, then the documents
-// of request B. No report has the source or the bytes of the other request.
+// of request B. No report has the source or the bytes of the other request. With the first implementation of
+// encoding/json, the value that each request decodes from its own body is detected.
 func TestResetReaderGetsNewOwner(t *testing.T) {
 	if childMode(t) == "" {
 		runChild(t, "on", "DD_IAST_REDACTION_ENABLED=false", "DD_IAST_DEDUPLICATION_ENABLED=false")
@@ -225,6 +226,22 @@ func TestResetReaderGetsNewOwner(t *testing.T) {
 			}
 			if bytes.Contains(span.raw, []byte(markers[1])) {
 				t.Errorf("%s/%s: the span has data of the other request", c.name, role)
+			}
+			if jsonV2 {
+				continue
+			}
+			// Each request decodes 1 document of its own body: that value is detected. The document of request A
+			// that request B decodes gives no finding.
+			findings := findingsOf(event, constants.VulnerabilityTypeSqlInjection)
+			if len(findings) != 1 {
+				t.Errorf("%s/%s: %d findings, want 1: %+v", c.name, role, len(findings), event)
+				continue
+			}
+			value := "one-" + markers[0]
+			text, parts := evidenceOf(event, findings[0])
+			if text != queryPrefix+value+querySuffix || len(parts) != 1 || parts[0].value != value ||
+				parts[0].origin != constants.OriginHttpRequestBody || !strings.Contains(parts[0].source, markers[0]) {
+				t.Errorf("%s/%s: finding %q with %+v, want the value %q from the body of the request", c.name, role, text, parts, value)
 			}
 		}
 	}

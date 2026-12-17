@@ -23,6 +23,7 @@
 //	90 to 99    net/url     90 to 91
 //	100 to 109  bufio       100 to 102
 //	110 to 119  io readers  110 to 113 (the readers of bytes and of strings)
+//	130 to 139  encoding/json  130 to 133 (the first implementation; 120 to 129 belong to the SQL sanitizers)
 package stdlib
 
 import _ "github.com/DataDog/dd-iast-go/internal/taint/propagation" // The hooks call into this package.

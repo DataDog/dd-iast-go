@@ -1,0 +1,5 @@
+Unmarshal into a struct	13
+Unmarshal into a map	26
+Unmarshal with no static type	21
+Decoder	17
+Decoder that grows its buffer, 2 documents	13

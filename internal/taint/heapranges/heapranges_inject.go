@@ -222,6 +222,15 @@ func wovenSetURLReady(bool)
 //go:linkname wovenSetReaderReady
 func wovenSetReaderReady(bool)
 
+//go:linkname wovenSetJSONReady
+func wovenSetJSONReady(bool)
+
+//go:linkname wovenSetGoroutinePrivateRead
+func wovenSetGoroutinePrivateRead()
+
+//go:linkname wovenTakeGoroutinePrivateRead
+func wovenTakeGoroutinePrivateRead() bool
+
 //go:linkname testRecord
 func testRecord(uint32, uint32, uint32) uint32
 
@@ -568,6 +577,9 @@ var _ = func() bool {
 	runtimeSetStrconvReady = wovenSetStrconvReady
 	runtimeSetURLReady = wovenSetURLReady
 	runtimeSetReaderReady = wovenSetReaderReady
+	runtimeSetJSONReady = wovenSetJSONReady
+	runtimeSetPrivateRead = wovenSetGoroutinePrivateRead
+	runtimeTakePrivateRead = wovenTakeGoroutinePrivateRead
 	runtimeGoroutineOwner = wovenGoroutineOwner
 	runtimeSetGoroutineOwner = wovenSetGoroutineOwner
 	runtimeSetGoroutineToken = wovenSetGoroutineToken

@@ -22,26 +22,32 @@ const noBodyRecord = ^uint16(0)
 // labelBody finds the owner from the registered body, never from the goroutine: another goroutine can read the
 // body. The slot of the goroutine owner is only tried first, because it is the usual match.
 func (t *table) labelBody(receiver, p unsafe.Pointer, n uintptr) {
+	t.labelBodyKind(receiver, p, n, heapranges.Exposed)
+}
+
+// labelBodyKind is labelBody with the kind of the label: Exposed, or Private for a destination that only
+// instrumented code can write.
+func (t *table) labelBodyKind(receiver, p unsafe.Pointer, n uintptr, kind heapranges.Kind) {
 	first := -1
 	if t.backend.goroutineOwner != nil {
 		if owner := t.backend.goroutineOwner(); owner != heapranges.NoOwner {
 			if index, _ := ownerParts(owner); int(index) < len(t.slots) {
 				first = int(index)
-				if t.labelBodyInSlot(first, receiver, p, n) {
+				if t.labelBodyInSlot(first, receiver, p, n, kind) {
 					return
 				}
 			}
 		}
 	}
 	for i := range t.slots {
-		if i != first && t.labelBodyInSlot(i, receiver, p, n) {
+		if i != first && t.labelBodyInSlot(i, receiver, p, n, kind) {
 			return
 		}
 	}
 }
 
 // labelBodyInSlot reports whether the slot has the receiver as its registered body, so that the scan stops.
-func (t *table) labelBodyInSlot(index int, receiver, p unsafe.Pointer, n uintptr) bool {
+func (t *table) labelBodyInSlot(index int, receiver, p unsafe.Pointer, n uintptr, kind heapranges.Kind) bool {
 	s := &t.slots[index]
 	state := s.state.Load()
 	if state&(transitionBit|liveBit|closingBit) != liveBit || s.bodyAddr.Load() != uintptr(receiver) {
@@ -62,11 +68,11 @@ func (t *table) labelBodyInSlot(index int, receiver, p unsafe.Pointer, n uintptr
 	}
 	defer s.mu.Unlock() // +checklocksignore — TryLock is not modeled by checklocks.
 
-	return t.labelBodyLocked(s, owner, receiver, p, n) // +checklocksforce
+	return t.labelBodyLocked(s, owner, receiver, p, n, kind) // +checklocksforce
 }
 
 // +checklocks:s.mu
-func (t *table) labelBodyLocked(s *slot, owner heapranges.Owner, receiver, p unsafe.Pointer, n uintptr) bool {
+func (t *table) labelBodyLocked(s *slot, owner heapranges.Owner, receiver, p unsafe.Pointer, n uintptr, kind heapranges.Kind) bool {
 	if s.bodyAddr.Load() != uintptr(receiver) || s.bodyWeak.Value() != (*byte)(receiver) {
 		return false
 	}
@@ -75,7 +81,7 @@ func (t *table) labelBodyLocked(s *slot, owner heapranges.Owner, receiver, p uns
 	}
 	// The read wrote new bytes: a label from before the read describes bytes that are gone.
 	t.backend.clear(p, n)
-	switch t.backend.set(p, n, s.bodyLabel(owner, p, n), heapranges.Exposed) {
+	switch t.backend.set(p, n, s.bodyLabel(owner, p, n), kind) {
 	case heapranges.SetNothing:
 		telemetry.TaintDropped[telemetry.TaintSetRefused].Add(1)
 	case heapranges.SetPartial:
