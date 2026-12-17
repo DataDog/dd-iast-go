@@ -21,4 +21,5 @@ var witnesses = map[string]func() error{
 	"io_readall_chunks":        ioReadAllChunks,
 	"http_request_sql_finding": httpRequestSQLFinding,
 	"chi_route_parameters":     chiRouteParameters,
+	"fmt_sprintf_ranges":       fmtSprintfRanges,
 }

@@ -18,3 +18,64 @@ io_read_all:
   do:
     - inject_code:
         raw: if __dd_iast_readall_ready() && __dd_iast_enter_readall(33) { return __dd_iast_readall(r) }
+
+fmt_declarations:
+  target: fmt
+  do:
+    - add_file:
+        file: otelc_decl_fmt.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+fmt_buffer_write:
+  target: fmt
+  where:
+    func: write
+    recv: "*buffer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_write(50, b, p) { return }
+
+fmt_buffer_write_string:
+  target: fmt
+  where:
+    func: writeString
+    recv: "*buffer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_write_string(51, b, s) { return }
+
+fmt_write_padding:
+  target: fmt
+  where:
+    func: writePadding
+    recv: "*fmt"
+  do:
+    - inject_code:
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_write_padding(52, f, n) { return }
+
+fmt_hex_string:
+  target: fmt
+  where:
+    func: fmtSbx
+    recv: "*fmt"
+  do:
+    - inject_code:
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_sbx(53, f, s, b, digits) { return }
+
+fmt_quoted_string:
+  target: fmt
+  where:
+    func: fmtQ
+    recv: "*fmt"
+  do:
+    - inject_code:
+        raw: if __dd_iast_fmt_ready() && __dd_iast_fmt_q(54, f, s) { return }
+
+fmt_printer_free:
+  target: fmt
+  where:
+    func: free
+    recv: "*pp"
+  do:
+    - inject_code:
+        raw: if __dd_iast_fmt_ready() { __dd_iast_fmt_free(p) }

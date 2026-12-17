@@ -1,0 +1,214 @@
+// Unless explicitly stated otherwise all files in this repository are licensed
+// under the Apache License Version 2.0.
+// This product includes software developed at Datadog (https://www.datadoghq.com/).
+// Copyright 2026-present Datadog, Inc.
+
+package otelc_test
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/DataDog/dd-iast-go/internal/model/constants"
+)
+
+// textStringer gives its text to fmt through its String method.
+type textStringer struct{ text string }
+
+func (s textStringer) String() string { return s.text }
+
+// constantStringer has a tainted field, and a String method that does not use it.
+type constantStringer struct{ text string }
+
+func (constantStringer) String() string { return "a-constant-text-that-is-longer-than-32-bytes" }
+
+// textFormatter writes its 2 texts to the state of fmt.
+type textFormatter struct{ first, second string }
+
+func (f textFormatter) Format(state fmt.State, _ rune) {
+	_, _ = io.WriteString(state, f.first)
+	_, _ = state.Write([]byte("+"))
+	_, _ = state.Write([]byte(f.second))
+}
+
+// TestStandardLibraryTextPropagationInReport checks that a query that a standard library text function builds
+// from request data gives a finding with the exact tainted parts and their sources.
+func TestStandardLibraryTextPropagationInReport(t *testing.T) {
+	if childMode(t) == "" {
+		// The evidence shows every range in full: no query of this test has more characters or more parts.
+		runChild(t, "on", "DD_IAST_REDACTION_ENABLED=false", "DD_IAST_TRUNCATION_MAX_VALUE=4096", "DD_IAST_MAX_RANGE_COUNT=100")
+		return
+	}
+	const v, w = reportQueryValue, reportHeaderValue
+	fromQuery := func(value string) taintedPart {
+		return taintedPart{value: value, origin: constants.OriginHttpRequestParameter, name: "v", source: v}
+	}
+	fromHeader := func(value string) taintedPart {
+		return taintedPart{value: value, origin: constants.OriginHttpRequestHeader, name: "X-W", source: w}
+	}
+	quoted := strconv.Quote(w)
+	ascii := strconv.QuoteToASCII(w)
+	var failed problems
+	cases := []struct {
+		name  string
+		build func(v, w string) string
+		text  string
+		parts []taintedPart
+	}{
+		{"fmt-string", func(v, _ string) string { return fmt.Sprintf("id=%s;", v) }, "id=" + v + ";", []taintedPart{fromQuery(v)}},
+		{"fmt-value", func(_, w string) string { return fmt.Sprintf("%v", w) }, w, []taintedPart{fromHeader(w)}},
+		{"fmt-sprint", func(v, w string) string { return fmt.Sprint(v, w, 7) }, v + w + "7", []taintedPart{fromQuery(v), fromHeader(w)}},
+		{"fmt-width", func(v, _ string) string { return fmt.Sprintf("%60s|%-60s|", v, v) },
+			strings.Repeat(" ", 12) + v + "|" + v + strings.Repeat(" ", 12) + "|", []taintedPart{fromQuery(v), fromQuery(v)}},
+		{"fmt-precision", func(v, w string) string { return fmt.Sprintf("%.10s|%.3s", v, w) }, v[:10] + "|hél", []taintedPart{fromQuery(v[:10]), fromHeader("hél")}},
+		{"fmt-quoted", func(_, w string) string { return fmt.Sprintf("%q", w) }, quoted, []taintedPart{fromHeader(quoted[1 : len(quoted)-1])}},
+		{"fmt-quoted-ascii", func(_, w string) string { return fmt.Sprintf("%+120q", w) },
+			strings.Repeat(" ", 120-len(ascii)) + ascii, []taintedPart{fromHeader(ascii[1 : len(ascii)-1])}},
+		{"fmt-hexadecimal", func(v, _ string) string { return fmt.Sprintf("%x|% X", v[:20], v[:3]) },
+			fmt.Sprintf("%x|% X", v[:20], v[:3]), []taintedPart{fromQuery(fmt.Sprintf("%x", v[:20])), fromQuery("61"), fromQuery("62"), fromQuery("63")}},
+		{"fmt-string-method", func(v, _ string) string { return fmt.Sprintf("<%v>", textStringer{text: v}) }, "<" + v + ">", []taintedPart{fromQuery(v)}},
+		{"fmt-formatter", func(v, w string) string { return fmt.Sprintf("<%v>", textFormatter{first: v, second: w}) },
+			"<" + v + "+" + w + ">", []taintedPart{fromQuery(v), fromHeader(w)}},
+		{"fmt-tainted-format", func(v, _ string) string { return fmt.Sprintf(v+" %d %s", 7, "clean") }, v + " 7 clean", []taintedPart{fromQuery(v)}},
+		{"fmt-error", func(v, w string) string { return fmt.Errorf("%s: %w", v, fmt.Errorf("cause %s", w)).Error() },
+			v + ": cause " + w, []taintedPart{fromQuery(v), fromHeader(w)}},
+	}
+	db := sourcesDB(t)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/case/{name}", func(_ http.ResponseWriter, r *http.Request) {
+		name := r.Header.Get("X-Case")
+		tagCase(r, name)
+		for _, c := range cases {
+			if c.name == r.PathValue("name") {
+				runQuery(r.Context(), db, c.build(r.URL.Query().Get("v"), r.Header.Get("X-W")))
+				return
+			}
+		}
+		failed.add("%s: unknown case", name)
+	})
+	a := startAgent(t, true)
+	var names []string
+	for _, tr := range transports(t, mux) {
+		for _, c := range cases {
+			name := fmt.Sprintf("%s/%s", tr.name, c.name)
+			tr.do(t, request{method: http.MethodGet, target: "/case/" + c.name + "?v=" + v, headers: map[string]string{"X-Case": name, "X-W": w}})
+			names = append(names, name)
+		}
+	}
+	failed.check(t)
+	sent := a.finishedSpans(t)
+	for i, name := range names {
+		c := cases[i%len(cases)]
+		checkFinding(t, name, spanOf(t, sent, name), constants.VulnerabilityTypeSqlInjection, queryPrefix+c.text+querySuffix, c.parts...)
+	}
+}
+
+// TestNoFindingOnCleanValues checks that a query with no request data gives no finding. Each case has a control
+// in the same handler: the query that has the value of the case with %s gives a finding.
+func TestNoFindingOnCleanValues(t *testing.T) {
+	if childMode(t) == "" {
+		runChild(t, "on", "DD_IAST_REDACTION_ENABLED=false", "DD_IAST_TRUNCATION_MAX_VALUE=4096", "DD_IAST_MAX_RANGE_COUNT=100")
+		return
+	}
+	const (
+		v      = reportQueryValue
+		number = "12345678901234567"
+	)
+	db := sourcesDB(t)
+	query := func(build func(v, number string) string) func(context.Context, *sql.DB, string, string) {
+		return func(ctx context.Context, db *sql.DB, v, number string) { runQuery(ctx, db, build(v, number)) }
+	}
+	cases := []struct {
+		name string
+		// clean runs a query that has no request data.
+		clean func(ctx context.Context, db *sql.DB, v, number string)
+		// value returns the value of the case: the control puts it in a query with %s.
+		value func(v, number string) string
+	}{
+		{"constant", query(func(_, _ string) string { return "a-constant-value-that-is-longer-than-32-bytes" }), nil},
+		{"clean-values", query(func(v, _ string) string {
+			// A tainted value goes through the pooled buffer of fmt first.
+			_ = fmt.Sprintf("%s|%x|%q", v, v, v)
+			return fmt.Sprintf("%s-%d-%s-%x-%q", "clean", 7, []byte("bytes"), "hexadecimal", "quoted")
+		}), nil},
+		{"number-conversion", query(func(_, number string) string {
+			parsed, err := strconv.Atoi(number)
+			if err != nil {
+				return "not-a-number"
+			}
+			return strconv.Itoa(parsed)
+		}), func(_, number string) string { return number }},
+		{"bound-argument", func(ctx context.Context, db *sql.DB, v, _ string) {
+			if rows, err := db.QueryContext(ctx, "SELECT * FROM t WHERE c = ?", v); err == nil {
+				_ = rows.Close()
+			}
+		}, nil},
+		{"constant-string-method", query(func(v, _ string) string {
+			return fmt.Sprintf("%s|%v", constantStringer{text: v}, constantStringer{text: v})
+		}), nil},
+		{"type-verb", query(func(v, _ string) string { return fmt.Sprintf("%T|%T", reportID(v), []byte(v)) }), nil},
+		{"pointer-verb", query(func(v, _ string) string { return fmt.Sprintf("%p-padding-to-keep-the-result-on-the-heap", []byte(v)) }), nil},
+		{"zero-precision", query(func(v, _ string) string {
+			return fmt.Sprintf("%.0s|%.0q|%.0x|padding-to-keep-the-result-on-the-heap", v, v, v)
+		}), nil},
+		{"byte-slice-values", query(func(v, _ string) string { return fmt.Sprintf("%v|%d", []byte(v), []byte(v)) }), nil},
+		{"numbers-after-tainted-text", query(func(v, _ string) string {
+			return fmt.Sprintf("%.0s%d|%t|%c|%08.3f|%v", v, len(v), true, 'x', 1.5, []int{1, 2}) + "|padding-to-keep-the-result-on-the-heap"
+		}), nil},
+	}
+	var failed problems
+	mux := http.NewServeMux()
+	mux.HandleFunc("/case/{name}", func(_ http.ResponseWriter, r *http.Request) {
+		name := r.Header.Get("X-Case")
+		tagCase(r, name)
+		v, number := r.URL.Query().Get("v"), r.URL.Query().Get("number")
+		for _, c := range cases {
+			if c.name != r.PathValue("name") {
+				continue
+			}
+			if r.URL.Query().Get("control") == "" {
+				c.clean(r.Context(), db, v, number)
+				return
+			}
+			value := v
+			if c.value != nil {
+				value = c.value(v, number)
+			}
+			runQuery(r.Context(), db, fmt.Sprintf("%s;", value))
+			return
+		}
+		failed.add("%s: unknown case", name)
+	})
+	a := startAgent(t, true)
+	var names []string
+	for _, tr := range transports(t, mux) {
+		for _, c := range cases {
+			for _, control := range []string{"", "1"} {
+				name := fmt.Sprintf("%s/%s/control=%s", tr.name, c.name, control)
+				tr.do(t, request{method: http.MethodGet, target: "/case/" + c.name + "?v=" + v + "&number=" + number + "&control=" + control, headers: map[string]string{"X-Case": name}})
+				names = append(names, name)
+			}
+		}
+	}
+	failed.check(t)
+	sent := a.finishedSpans(t)
+	for i, name := range names {
+		c := cases[i/2%len(cases)]
+		span := spanOf(t, sent, name)
+		if i%2 == 0 {
+			checkNoFinding(t, name, span, constants.VulnerabilityTypeSqlInjection)
+			continue
+		}
+		part := taintedPart{value: v, origin: constants.OriginHttpRequestParameter, name: "v", source: v}
+		if c.value != nil {
+			part = taintedPart{value: number, origin: constants.OriginHttpRequestParameter, name: "number", source: number}
+		}
+		checkFinding(t, name, span, constants.VulnerabilityTypeSqlInjection, queryPrefix+part.value+";"+querySuffix, part)
+	}
+}
