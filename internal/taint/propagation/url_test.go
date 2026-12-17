@@ -109,3 +109,32 @@ func TestURLScansStopAtTheBudgetAndAtAWrongText(t *testing.T) {
 	check("another escaped text", "a b", "a%21b", func(m *mapping) bool { return mapEscaped(m, "a b", "a%21b") }, 0, 2, false)
 	check("a percent sign that is not escaped", "a%b", "a%b", func(m *mapping) bool { return mapEscaped(m, "a%b", "a%b") }, 0, 2, false)
 }
+
+func TestUnescapedScanReadsNoByteAfterTheBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name, input string
+		mapped      int
+	}{
+		// The scan must not read this escape, which net/url does not accept: it starts at the budget.
+		{"an escape that starts at the budget", strings.Repeat("a", scanBudget) + "%4", scanBudget},
+		{"an escape that the budget cuts", strings.Repeat("a", scanBudget-1) + "%41b", scanBudget - 1},
+	} {
+		output := make([]byte, len(tc.input))
+		calls := record(t)
+		var m mapping
+		startMapping(t, &m, output, tc.input)
+		before := scannedBytes.Load()
+		complete := mapUnescaped(&m, tc.input)
+		failed := m.failed
+		m.finish(complete)
+		if complete || failed || scannedBytes.Load()-before != uint64(tc.mapped) { //nolint:gosec // The count is small.
+			t.Errorf("%s: complete: %v, failed: %v, %d bytes read, want %d", tc.name, complete, failed, scannedBytes.Load()-before, tc.mapped)
+		}
+		for i, origin := range origins(t, *calls, len(output)) {
+			if (i < tc.mapped && origin != i) || (i >= tc.mapped && origin != -2) {
+				t.Errorf("%s: output byte %d has the origin %d", tc.name, i, origin)
+				break
+			}
+		}
+	}
+}

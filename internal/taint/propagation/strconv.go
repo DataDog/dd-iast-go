@@ -203,33 +203,36 @@ func mapUnquoted(m *mapping, in string) bool {
 // scanQuoted is mapUnquoted. It also returns the number of bytes of in that it read.
 func scanQuoted(m *mapping, in string) (int, bool) {
 	quote := in[0]
+	// The scan reads no byte after the budget: a character that the budget cuts is not read.
+	cut := len(in) > scanBudget
+	if cut {
+		in = in[:scanBudget]
+	}
 	offset := 1
 	if quote == '`' {
 		// A raw string keeps its bytes, without the carriage returns.
 		for ; offset < len(in) && in[offset] != quote; offset++ {
-			if offset >= scanBudget {
-				return offset, false
-			}
 			if in[offset] != '\r' {
 				m.from(1, offset, 1)
 			}
 		}
-		return offset, true
+		return offset, !cut || offset < len(in)
 	}
 	if quote != '"' && quote != '\'' {
 		m.failed = true
 		return offset, false
 	}
 	for offset < len(in) && in[offset] != quote {
+		if cut && !utf8.FullRuneInString(in[offset:]) {
+			return offset, false
+		}
 		r, multibyte, tail, err := strconv.UnquoteChar(in[offset:], quote)
 		if err != nil {
-			m.failed = true
+			// An escape that the budget cuts is not a wrong text.
+			m.failed = !cut || len(in)-offset >= maxEscape
 			return offset, false
 		}
 		used := len(in) - offset - len(tail)
-		if offset+used > scanBudget {
-			return offset, false
-		}
 		width := 1
 		if r >= utf8.RuneSelf && multibyte {
 			width = utf8.RuneLen(r)
@@ -240,8 +243,11 @@ func scanQuoted(m *mapping, in string) (int, bool) {
 			break
 		}
 	}
-	return offset, true
+	return offset, !cut || offset < len(in)
 }
+
+// maxEscape is the size of the longest escape of a quoted text, the form \U0001f600.
+const maxEscape = 10
 
 func init() {
 	if strconvWoven {
