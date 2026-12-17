@@ -211,11 +211,20 @@ func mapHexOutput(state formatter, array unsafe.Pointer, out []byte, src unsafe.
 // ranges.
 func FmtQuoted(f unsafe.Pointer, n int, s string) {
 	state := formatter{p: f, layout: &fmtFields}
+	clearScratch(f)
 	buf := state.buffer()
 	if n < 0 || len(buf) <= n || len(s) == 0 || !heapranges.MayHaveTaint(stringData(s), uintptr(len(s))) {
 		return
 	}
 	mapQuotedOutput(state, bytesData(buf), buf[n:], s)
+}
+
+// clearScratch removes the ranges of the scratch array of the formatter f. strconv.AppendQuote, which fmt calls
+// with this array, gives it the ranges of a quoted value; fmt later writes the digits of a number there.
+func clearScratch(f unsafe.Pointer) {
+	if scratch := unsafe.Add(f, fmtFields.intbuf); heapranges.MayHaveTaint(scratch, fmtFields.intbufSize) {
+		clearRanges(scratch, int(fmtFields.intbufSize))
+	}
 }
 
 //go:noinline
@@ -250,7 +259,7 @@ func mapQuotedOutput(state formatter, array unsafe.Pointer, out []byte, s string
 	m.kind, m.owner = heapranges.Private, heapranges.GoroutineOwner()
 	keepPrivate(array)
 	m.constant(text)
-	scan := mapQuoted(&m, s, limit, state.flag(state.layout.plus))
+	scan := mapQuoted(&m, s, limit, state.flag(state.layout.plus), false)
 	if scan.complete {
 		padding := 0
 		if state.flag(state.layout.widPresent) {
@@ -277,6 +286,7 @@ func FmtFreed(p unsafe.Pointer) {
 	if heapranges.GoroutineOwner() != heapranges.NoOwner && heapranges.Enabled() {
 		telemetry.ExecutedPropagation.Add(1)
 	}
+	clearScratch(unsafe.Add(p, fmtFields.printerFmt))
 	buf := *(*[]byte)(unsafe.Add(p, fmtFields.printerBuf))
 	if len(buf) == 0 {
 		return
@@ -287,6 +297,7 @@ func FmtFreed(p unsafe.Pointer) {
 }
 
 func init() {
+	knobs.FmtHookPoints = fmtHookPoints
 	knobs.FmtReady = fmtReady.Load
 	knobs.RestartFmt = func(failure string) {
 		setFmtReady(false)

@@ -7,6 +7,8 @@ package main
 
 import (
 	"bytes"
+	"net/url"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -64,4 +66,22 @@ func texts(text string, raw []byte, number int) int {
 	total += len(bytes.ToUpper(local[:])) + len(bytes.ToLower(raw))
 	total += len(bytes.Map(c.upper, local[:])) + len(bytes.Map(func(r rune) rune { return r + shift }, raw))
 	return total + c.calls
+}
+
+//go:noinline
+func transforms(text string, number int) int {
+	var local [64]byte
+	copy(local[:], text)
+	total := len(strconv.Quote(text)) + len(strconv.QuoteToASCII(text)) + len(strconv.QuoteToGraphic(text))
+	total += len(strconv.AppendQuote(local[:0], text))
+	total += len(strconv.AppendQuoteToASCII(local[:8], text))
+	total += len(strconv.AppendQuoteToGraphic(local[:number], text))
+	unquoted, _ := strconv.Unquote(text)
+	prefix, _ := strconv.QuotedPrefix(text)
+	query, _ := url.QueryUnescape(text)
+	path, _ := url.PathUnescape(text)
+	total += len(unquoted) + len(prefix) + len(query) + len(path)
+	total += len(url.QueryEscape(text)) + len(url.PathEscape(text))
+	location := url.URL{Path: text, RawQuery: text}
+	return total + len(location.EscapedPath()) + len(location.Query())
 }

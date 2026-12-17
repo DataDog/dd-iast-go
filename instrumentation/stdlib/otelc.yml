@@ -266,3 +266,73 @@ bytes_map:
   do:
     - inject_code:
         raw: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_map(78, mapping, s); ok { return result } }
+
+strconv_declarations:
+  target: strconv
+  do:
+    - add_file:
+        file: otelc_decl_strconv.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+strconv_quote_with:
+  target: strconv
+  where:
+    func: quoteWith
+  do:
+    - inject_code:
+        raw: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(80) { out := quoteWith(s, quote, ASCIIonly, graphicOnly); __dd_iast_strconv_quoted(out, s, quote, ASCIIonly, graphicOnly); return out }
+
+strconv_unquote:
+  target: strconv
+  where:
+    func: unquote
+  do:
+    - inject_code:
+        raw: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(81) { o, r, e := unquote(in, unescape); if unescape && e == nil { __dd_iast_strconv_unquoted(o, in) }; return o, r, e }
+
+strconv_append_quote:
+  target: strconv
+  where:
+    func: AppendQuote
+  do:
+    - inject_code:
+        raw: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(82) { out := AppendQuote(dst, s); __dd_iast_strconv_appended(out, dst, s, false, false); return out }
+
+strconv_append_quote_to_ascii:
+  target: strconv
+  where:
+    func: AppendQuoteToASCII
+  do:
+    - inject_code:
+        raw: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(83) { out := AppendQuoteToASCII(dst, s); __dd_iast_strconv_appended(out, dst, s, true, false); return out }
+
+strconv_append_quote_to_graphic:
+  target: strconv
+  where:
+    func: AppendQuoteToGraphic
+  do:
+    - inject_code:
+        raw: if __dd_iast_strconv_ready() && __dd_iast_strconv_enter(84) { out := AppendQuoteToGraphic(dst, s); __dd_iast_strconv_appended(out, dst, s, false, true); return out }
+
+url_text_declarations:
+  target: net/url
+  do:
+    - add_file:
+        file: otelc_decl_url_text.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+url_unescape:
+  target: net/url
+  where:
+    func: unescape
+  do:
+    - inject_code:
+        raw: if __dd_iast_url_ready() && __dd_iast_url_enter(90) { out, err := unescape(s, mode); if err == nil { __dd_iast_url_unescaped(out, s) }; return out, err }
+
+url_escape:
+  target: net/url
+  where:
+    func: escape
+  do:
+    - inject_code:
+        raw: if __dd_iast_url_ready() && __dd_iast_url_enter(91) { out := escape(s, mode); __dd_iast_url_escaped(out, s); return out }
