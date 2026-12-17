@@ -73,9 +73,11 @@ limits:
 A value that `encoding/json` decodes from a tainted request body keeps its
 taint and its source, with `json.Unmarshal` and with `json.Decoder`. The
 [JSON coverage matrix](_docs/json-coverage-matrix.md) gives the result for each
-way to read the body. This applies to the first implementation of
-`encoding/json`: all builds with Go 1.26, and the builds with Go 1.27 that set
-`GOEXPERIMENT=nojsonv2`. Known limits:
+way to read the body. This applies to the 2 implementations of
+`encoding/json`: the first one (all builds with Go 1.26, and the builds with
+Go 1.27 that set `GOEXPERIMENT=nojsonv2`), and the second one (the other builds
+with Go 1.27), with its packages `encoding/json/v2` and
+`encoding/json/jsontext`. Known limits:
 
 - A body that the application reads into memory that it can write (for example
   with `io.ReadAll` or a `bufio.Reader`) keeps its taint for its first 64 KiB.
@@ -84,22 +86,34 @@ way to read the body. This applies to the first implementation of
   between the body and the decoder (for example `http.MaxBytesReader`) brings
   the limit back for all the bytes that it reads: such a reader can change
   the bytes after the body wrote them.
+- With the second implementation, only `json.NewDecoder(r.Body).Decode` reads
+  the body into a buffer of its own. `UnmarshalRead` and `UnmarshalDecode` of
+  `encoding/json/v2`, a `jsontext.Decoder` of the application, and a
+  `json.Decoder` after a call of its `Buffered`, `Token` or `More` method, read
+  into memory that the application can get: the limit of 64 KiB applies.
 - A JSON string that has bytes of 2 requests, or bytes that no request sent,
   has no taint. One exception: a string with no escape that is decoded into a
   value of type `any` inside a map or a slice (for example in a
   `map[string]any`), or into a map key, keeps the taint of the bytes that the
-  current request sent.
+  current request sent. With the second implementation, the exception is only
+  for the keys of an object that is decoded into a value of type `any`.
 - A decode into a type that can run code of the application (a type with an
   `UnmarshalJSON` or `UnmarshalText` method, or a type that contains an
   interface, such as `any`) gives a finding only when the bytes of the document
   did not change after they were read, and for the first 64 KiB of tainted
-  data of the request.
+  data of the request. With the second implementation, this is also true for a
+  type with an `UnmarshalJSONFrom` method (`json.Number` is one), and for a
+  call of `Unmarshal` of `encoding/json/v2` with unmarshal functions in its
+  options.
 - A document with more than 1 024 types in its destination type is handled as a
   type that can run code of the application.
 - Other JSON decoders (packages that are not `encoding/json`) give no finding.
 - With a Go version that this module does not know, the JSON hooks are off, and
   a decoded value has taint only when it is a string with no escape that is
-  decoded directly from the bytes of the body.
+  decoded directly from the bytes of the body. The hooks of the second
+  implementation know only Go 1.27. With the hooks off, the second
+  implementation can give a string that it made for an earlier request to a
+  later request that sends the same text: that value gives no finding.
 
 ## Cost Control
 

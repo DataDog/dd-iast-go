@@ -147,8 +147,8 @@ jobs:
             echo "scripts/otelc-test.sh ./... exited with ${status}, want 2" >&2
             exit 1
           fi
-      # On Go stable, encoding/json uses its v2 implementation, and the tests of
-      # the hooks of the v1 implementation skip. This step runs them with the v1
+      # On Go stable, encoding/json uses its v2 implementation, and the tests run
+      # with the hooks of that implementation. This step runs them with the v1
       # implementation of the same Go version.
       - name: Unit tests of the encoding/json hooks with JSON v1
         if: matrix.go == 'stable'
