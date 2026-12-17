@@ -143,3 +143,46 @@ func TestUnquotedScanStopsAtTheBudgetAndAtAWrongText(t *testing.T) {
 		}
 	}
 }
+
+func TestQuotedBeforeGrowthIsWhatStrconvWrites(t *testing.T) {
+	// 0xfe is never a byte of a quoted form.
+	const free = 0xfe
+	appenders := []struct {
+		name           string
+		quote          func([]byte, string) []byte
+		ascii, graphic bool
+	}{
+		{"AppendQuote", strconv.AppendQuote, false, false},
+		{"AppendQuoteToASCII", strconv.AppendQuoteToASCII, true, false},
+		{"AppendQuoteToGraphic", strconv.AppendQuoteToGraphic, false, true},
+	}
+	for _, text := range []string{"", "a", "plain text", "a\"é\n\x00\xff😀z", "\\\"\\\"", "\a\b\f\n\r\t\v", "é😀é😀", "\u00a0\u3000\u00ad", "\U000e0001\x7f\x01", "\x80\xfe\xff"} {
+		for _, appender := range appenders {
+			quoted := len(appender.quote(nil, text))
+			for room := 0; room < quoted; room++ {
+				for _, prefix := range []int{0, 3} {
+					old := make([]byte, prefix+room)
+					for i := prefix; i < len(old); i++ {
+						old[i] = free
+					}
+					out := appender.quote(old[:prefix], text)
+					if len(old) != 0 && &out[0] == &old[0] {
+						t.Fatalf("%s of %q with a room of %d bytes did not take a new array", appender.name, text, room)
+					}
+					written := 0
+					for written < room && old[prefix+written] != free {
+						written++
+					}
+					if got := quotedBeforeGrowth(text, room, appender.ascii, appender.graphic); got != written {
+						t.Errorf("%s of %q with a room of %d bytes after %d bytes: %d bytes before the growth, strconv wrote %d", appender.name, text, room, prefix, got, written)
+					}
+				}
+			}
+		}
+	}
+	// After the scan budget, the result is the whole room.
+	long := strings.Repeat("a", scanBudget+10)
+	if got := quotedBeforeGrowth(long, len(long)+1, false, false); got != len(long)+1 {
+		t.Errorf("a text longer than the scan budget: %d bytes, want %d", got, len(long)+1)
+	}
+}

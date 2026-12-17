@@ -127,6 +127,24 @@ func TestStrconvQuote(t *testing.T) {
 	check("AppendQuote of a clean value in place", bytesText(strconv.AppendQuote(room[:25], "clean")), f.last+`"a\"é"`+filled[12:25]+`"clean"`,
 		"BBBBB.AAAAA."+repeat("B", 13)+repeat(".", 7))
 
+	// A slice with free room for a part of the quoted text: strconv writes this part in the old array, then takes
+	// a new array. The bytes that it wrote have the ranges of the quoted text in the 2 arrays, also when they are
+	// equal to the bytes that they replace, and the other bytes of the old array keep their ranges.
+	reused := []byte("x" + f.first[1:2] + f.first[:1])
+	check("the array before the growth", bytesText(reused), `x"a`, ".AA")
+	check("AppendQuote of a clean value that grows after a write", bytesText(strconv.AppendQuote(reused[:1:3], "a")), `x"a"`, "....")
+	check("the old array after the growth", bytesText(reused), `x"a`, "...")
+	reused = []byte("x" + f.first[1:2] + f.first[:1])
+	check("AppendQuote of a tainted value that grows after a write", bytesText(strconv.AppendQuote(reused[:1:3], f.last[4:])), `x"z"`, "..B.")
+	check("the old array after the growth, with a tainted value", bytesText(reused), `x"z`, "..B")
+	// The 2 bytes of the "é" do not fit in the last free byte: strconv does not write this byte.
+	reused = []byte("x" + f.last)
+	check("AppendQuote that grows before a rune", bytesText(strconv.AppendQuoteToGraphic(reused[:1:4], "aé")), `x"aé"`, repeat(".", 6))
+	check("the old array, with a byte that strconv did not write", bytesText(reused), `x"a`+f.last[2:], "...BBB")
+	reused = []byte(f.last)
+	check("AppendQuoteToASCII into an empty slice that grows after a write", bytesText(strconv.AppendQuoteToASCII(reused[:0:3], "ab")), `"ab"`, "....")
+	check("the old array of the empty slice", bytesText(reused), `"ab`+f.last[3:], "...BB")
+
 	// A value longer than the scan budget: the output of the bytes after the budget has the unknown origin.
 	long := labelledText(t, strings.Repeat("0123456789abcdef", 5000), f.b)
 	got := strconv.Quote(long)

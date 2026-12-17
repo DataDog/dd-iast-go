@@ -85,7 +85,9 @@ func mapQuotedResult(dst unsafe.Pointer, size int, s string, known, ascii, graph
 }
 
 // StrconvAppended runs after strconv appended the quoted form of s to dst, and returned out. The content of dst
-// keeps its ranges, also in a new array, and the bytes of each quoted rune get the range of that rune.
+// keeps its ranges, also in a new array, and the bytes of each quoted rune get the range of that rune. When
+// strconv wrote a part of the quoted form in the free room of dst before it took a new array, these bytes of
+// the old array get the same ranges as in out.
 func StrconvAppended(out, dst []byte, s string, ascii, graphic bool) {
 	n := len(dst)
 	if len(out) <= n {
@@ -93,11 +95,11 @@ func StrconvAppended(out, dst []byte, s string, ascii, graphic bool) {
 	}
 	array, old := bytesData(out), bytesData(dst)
 	tainted := len(s) != 0 && heapranges.MayHaveTaint(stringData(s), uintptr(len(s)))
-	moved := array != old && n != 0
-	if !tainted && !heapranges.MayHaveTaint(array, uintptr(len(out))) && (!moved || !heapranges.MayHaveTaint(old, uintptr(n))) {
+	grew := array != old && cap(dst) != 0
+	if !tainted && !heapranges.MayHaveTaint(array, uintptr(len(out))) && (!grew || !heapranges.MayHaveTaint(old, uintptr(cap(dst)))) {
 		return
 	}
-	if moved {
+	if grew && n != 0 {
 		copyAppended(array, old, n)
 	}
 	added := out[n:]
@@ -109,6 +111,50 @@ func StrconvAppended(out, dst []byte, s string, ascii, graphic bool) {
 		known := !overlaps(bytesData(added), len(added), stringData(s), len(s))
 		mapQuotedResult(bytesData(added), len(added), s, known, ascii, graphic, heapranges.Exposed)
 	}
+	if !grew {
+		return
+	}
+	if written := quotedBeforeGrowth(s, cap(dst)-n, ascii, graphic); written != 0 {
+		copyAppended(unsafe.Add(old, n), bytesData(added), min(written, len(added)))
+	}
+}
+
+// quotedBeforeGrowth returns the number of bytes of the quoted form of s that strconv writes in a free room of
+// room bytes, before it takes a larger array. strconv takes a new array first when the room is smaller than s.
+// If not, it appends the quoted form in groups of bytes, and a group that does not fit is not written. When the
+// scan budget ends before the room is full, the result is the whole room: the bytes after the budget have the
+// unknown origin in the output.
+func quotedBeforeGrowth(s string, room int, ascii, graphic bool) int {
+	if room < len(s) || room < 1 {
+		return 0
+	}
+	written := 1
+	for offset := 0; offset < len(s); {
+		r, width := utf8.DecodeRuneInString(s[offset:])
+		if offset+width > scanBudget {
+			return room
+		}
+		out := quotedWidth(r, width, ascii, graphic)
+		// first is the size of the first group of the rune, and each other byte is a group of its own.
+		first := 2
+		switch {
+		case out == width && r >= utf8.RuneSelf:
+			first = out
+		case out == 1 || (out == 2 && (r == '"' || r == '\\')):
+			first = 1
+		}
+		for group := first; out > 0; out, group = out-group, 1 {
+			if written+group > room {
+				return written
+			}
+			written += group
+		}
+		offset += width
+	}
+	if written < room {
+		written++
+	}
+	return written
 }
 
 //go:noinline
