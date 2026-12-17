@@ -13,6 +13,8 @@ import (
 var (
 	runtimeSetPrivateRead  func()
 	runtimeTakePrivateRead func() bool
+	runtimeSwapDecoder     func(uintptr) uintptr
+	runtimeDecoder         func() uintptr
 	// privateReads holds, for each owner slot, the address of the reader whose next read writes into an array
 	// that a decoder allocated for itself. The address is only compared: it keeps nothing alive.
 	privateReads [MaxOwners]atomic.Uintptr
@@ -67,4 +69,23 @@ func EndPrivateRead() bool {
 		slot.Store(0)
 	}
 	return true
+}
+
+// SwapGoroutineDecoder sets the decoder word of this goroutine, and returns the word that it replaces. The
+// word names the JSON decoder whose Decode method runs on this goroutine: see GoroutineDecoder. Without the
+// woven runtime, the word is always 0.
+func SwapGoroutineDecoder(decoder uintptr) uintptr {
+	if runtimeSwapDecoder == nil {
+		return 0
+	}
+	return runtimeSwapDecoder(decoder)
+}
+
+// GoroutineDecoder returns the decoder word of this goroutine. The runtime sets it to 0 when the goroutine
+// ends, and when a new goroutine gets the structure of an old one.
+func GoroutineDecoder() uintptr {
+	if runtimeDecoder == nil {
+		return 0
+	}
+	return runtimeDecoder()
 }

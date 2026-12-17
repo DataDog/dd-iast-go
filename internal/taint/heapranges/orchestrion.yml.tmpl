@@ -40,6 +40,36 @@ __RUNTIME__
     advice:
       - prepend-statements:
           template: gp.ddiastOwner = 0
+  - id: heap.goroutine-decoder
+    tracer-internal: true
+    join-point:
+      struct-definition: runtime.g
+    advice:
+      - add-struct-field:
+          name: ddiastDecoder
+          type: uintptr
+  - id: heap.goroutine-decoder-destroy
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: gdestroy
+    advice:
+      - prepend-statements:
+          template: gp.ddiastDecoder = 0
+  - id: heap.goroutine-decoder-start
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: gostartcallfn
+    advice:
+      - prepend-statements:
+          template: if ddiastNew := gobuf.g.ptr(); ddiastNew != nil { ddiastNew.ddiastDecoder = 0 }
   - id: heap.lowering.concatstrings
     tracer-internal: true
     join-point:

@@ -254,3 +254,56 @@ func probeJSONLayout() (layout jsonLayout, ok bool) {
 	}
 	return jsonLayout{r: reader.Offset, buf: buffer.Offset, scanp: scanned.Offset, data: data.Offset, off: offset.Offset}, true
 }
+
+// jsonV2Layout holds the offsets of the unexported fields that the wrappers of the second implementation of
+// encoding/json read: dec of json.Decoder, and buf, prevStart, prevEnd, baseOffset and rd of the decoder of
+// the jsontext package.
+type jsonV2Layout struct{ dec, buf, prevStart, prevEnd, baseOffset, rd uintptr }
+
+// probeJSONV2Layout finds the fields of json.Decoder and of the jsontext decoder with reflect. It reports false
+// when the build has another implementation of encoding/json, or when a field is missing, has another type, or
+// when the state of the jsontext decoder does not start at the address of the decoder: the wrappers must then
+// stay off.
+func probeJSONV2Layout() (layout jsonV2Layout, ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	if layoutFailure || jsonVariant() != jsonVariantV2 {
+		return layout, false
+	}
+	inner, found := fieldOf(reflect.TypeOf(json.Decoder{}), "dec", reflect.Pointer)
+	if !found || inner.Type.Elem().Kind() != reflect.Struct {
+		return layout, false
+	}
+	// The hooks get a pointer to the decoder, or to its state: the wrappers compare the 2 addresses.
+	state, found := fieldOf(inner.Type.Elem(), "s", reflect.Struct)
+	if !found || state.Offset != 0 {
+		return layout, false
+	}
+	buffer, found := fieldOf(state.Type, "buf", reflect.Slice)
+	if !found || !isBytes(buffer.Type) {
+		return layout, false
+	}
+	reader, found := fieldOf(state.Type, "rd", reflect.Interface)
+	if !found {
+		return layout, false
+	}
+	layout = jsonV2Layout{dec: inner.Offset, buf: buffer.Offset, rd: reader.Offset}
+	for _, field := range []struct {
+		name   string
+		kind   reflect.Kind
+		offset *uintptr
+	}{
+		{"prevStart", reflect.Int, &layout.prevStart}, {"prevEnd", reflect.Int, &layout.prevEnd},
+		{"baseOffset", reflect.Int64, &layout.baseOffset},
+	} {
+		found, ok := fieldOf(state.Type, field.name, field.kind)
+		if !ok {
+			return layout, false
+		}
+		*field.offset = found.Offset
+	}
+	return layout, true
+}
