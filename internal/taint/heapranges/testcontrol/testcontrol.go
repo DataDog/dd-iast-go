@@ -88,3 +88,12 @@ func SetGate(state uint32) {
 		knobs.SetGate(state)
 	}
 }
+
+// GoroutineSize returns the size of the goroutine structure of the runtime, and the size of the word that this
+// module adds to it. Both are 0 in a build whose runtime is not woven.
+func GoroutineSize() (structure, word uintptr) {
+	if knobs.GoroutineSize == nil {
+		return 0, 0
+	}
+	return knobs.GoroutineSize()
+}
