@@ -4,6 +4,8 @@
 # Copyright 2026-present Datadog, Inc.
 version: v1.3.0
 
+# The number that each hook gives to its hook target is a bypass token. The table of the token ranges is in the
+# package comment of stdlib.go.
 io_declarations:
   target: io
   do:
@@ -79,3 +81,188 @@ fmt_printer_free:
   do:
     - inject_code:
         raw: if __dd_iast_fmt_ready() { __dd_iast_fmt_free(p) }
+
+strings_declarations:
+  target: strings
+  do:
+    - add_file:
+        file: otelc_decl_strings.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+strings_builder_write:
+  target: strings
+  where:
+    func: Write
+    recv: "*Builder"
+  do:
+    - inject_code:
+        raw: if __dd_iast_strings_ready() { if n, ok := __dd_iast_strings_write(60, b, p); ok { return n, nil } }
+
+strings_builder_write_string:
+  target: strings
+  where:
+    func: WriteString
+    recv: "*Builder"
+  do:
+    - inject_code:
+        raw: if __dd_iast_strings_ready() { if n, ok := __dd_iast_strings_write_string(61, b, s); ok { return n, nil } }
+
+strings_builder_grow:
+  target: strings
+  where:
+    func: grow
+    recv: "*Builder"
+  do:
+    - inject_code:
+        raw: if __dd_iast_strings_ready() { if __dd_iast_strings_grow(62, b, n) { return } }
+
+strings_to_upper:
+  target: strings
+  where:
+    func: ToUpper
+  do:
+    - inject_code:
+        raw: if __dd_iast_strings_ready() { if result, ok := __dd_iast_strings_to_upper(63, s); ok { return result } }
+
+strings_to_lower:
+  target: strings
+  where:
+    func: ToLower
+  do:
+    - inject_code:
+        raw: if __dd_iast_strings_ready() { if result, ok := __dd_iast_strings_to_lower(64, s); ok { return result } }
+
+strings_map:
+  target: strings
+  where:
+    func: Map
+  do:
+    - inject_code:
+        raw: if __dd_iast_strings_ready() { if result, ok := __dd_iast_strings_map(65, mapping, s); ok { return result } }
+
+strings_replacer_replace:
+  target: strings
+  where:
+    func: Replace
+    recv: "*Replacer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_strings_ready() { if result, ok := __dd_iast_strings_replace(66, r, s); ok { return result } }
+
+strings_replacer_write_string:
+  target: strings
+  where:
+    func: WriteString
+    recv: "*Replacer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_strings_ready() { if count, failure, ok := __dd_iast_strings_replacer_write(67, r, w, s); ok { return count, failure } }
+
+bytes_declarations:
+  target: bytes
+  do:
+    - add_file:
+        file: otelc_decl_bytes.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+bytes_buffer_write:
+  target: bytes
+  where:
+    func: Write
+    recv: "*Buffer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { if count, failure, ok := __dd_iast_bytes_write(70, b, p); ok { return count, failure } }
+
+bytes_buffer_write_string:
+  target: bytes
+  where:
+    func: WriteString
+    recv: "*Buffer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { if count, failure, ok := __dd_iast_bytes_write_string(71, b, s); ok { return count, failure } }
+
+bytes_buffer_grow:
+  target: bytes
+  where:
+    func: grow
+    recv: "*Buffer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { if m, ok := __dd_iast_bytes_grow(72, b, n); ok { return m } }
+
+bytes_buffer_reset:
+  target: bytes
+  where:
+    func: Reset
+    recv: "*Buffer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { __dd_iast_bytes_reset(b) }
+
+bytes_buffer_truncate:
+  target: bytes
+  where:
+    func: Truncate
+    recv: "*Buffer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { __dd_iast_bytes_truncate(b, n) }
+
+bytes_buffer_read_from:
+  target: bytes
+  where:
+    func: ReadFrom
+    recv: "*Buffer"
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { __dd_iast_bytes_read_from(b) }
+
+bytes_join:
+  target: bytes
+  where:
+    func: Join
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_join(73, s, sep); ok { return result } }
+
+bytes_repeat:
+  target: bytes
+  where:
+    func: Repeat
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_repeat(74, b, count); ok { return result } }
+
+bytes_replace:
+  target: bytes
+  where:
+    func: Replace
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_replace(75, s, old, new, n); ok { return result } }
+
+bytes_to_upper:
+  target: bytes
+  where:
+    func: ToUpper
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_to_upper(76, s); ok { return result } }
+
+bytes_to_lower:
+  target: bytes
+  where:
+    func: ToLower
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_to_lower(77, s); ok { return result } }
+
+bytes_map:
+  target: bytes
+  where:
+    func: Map
+  do:
+    - inject_code:
+        raw: if __dd_iast_bytes_ready() { if result, ok := __dd_iast_bytes_map(78, mapping, s); ok { return result } }

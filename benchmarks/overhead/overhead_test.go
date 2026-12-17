@@ -7,6 +7,7 @@ package overhead_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/des"  //nolint:gosec // Intentionally weak: this benchmarks the IAST sink.
 	"crypto/md5"  //nolint:gosec // Intentionally weak: this benchmarks the IAST sink.
@@ -469,6 +470,54 @@ func BenchmarkFmt(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				resultInt.Store(int64(len(shape.format())))
+			}
+		})
+	}
+}
+
+// BenchmarkStringsAndBytes measures the strings and bytes hooks on the calls that build a query from a value:
+// writes to a strings.Builder and to a bytes.Buffer, a join, a replacement and a case change.
+//
+// The runner leaves taint tracking off: it then compares the hooks with the gate off to the control. With
+// DD_IAST_TAINT_TRACKING_ENABLED=true, the value is tainted, so each hook does its range work.
+func BenchmarkStringsAndBytes(b *testing.B) {
+	data := []byte(strings.Repeat("value ", 8))
+	p := unsafe.Pointer(unsafe.SliceData(data)) //nolint:gosec // The value stays live through the benchmark.
+	if heapranges.Enabled() && !heapranges.Set(p, uintptr(len(data)), 1, heapranges.Immutable) {
+		b.Fatal("cannot label the value")
+	}
+	b.Cleanup(func() { heapranges.Clear(p, uintptr(len(data))) })
+	value := unsafe.String(unsafe.SliceData(data), len(data)) //nolint:gosec // The value stays live through the benchmark.
+	parts := []string{"SELECT * FROM t WHERE a = '", value, "' AND b = '", value, "'"}
+	var buffer bytes.Buffer
+	for _, shape := range []struct {
+		name string
+		call func() int
+	}{
+		{"builder", func() int {
+			var builder strings.Builder
+			builder.Grow(160)
+			for _, part := range parts {
+				builder.WriteString(part)
+			}
+			return len(builder.String())
+		}},
+		{"join", func() int { return len(strings.Join(parts, "")) }},
+		{"buffer", func() int {
+			buffer.Reset()
+			for _, part := range parts {
+				buffer.WriteString(part)
+			}
+			buffer.WriteByte(';')
+			return buffer.Len()
+		}},
+		{"replace", func() int { return len(strings.ReplaceAll(value, " ", "_")) }},
+		{"upper", func() int { return len(strings.ToUpper(value)) }},
+	} {
+		b.Run(shape.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				resultInt.Store(int64(shape.call()))
 			}
 		})
 	}

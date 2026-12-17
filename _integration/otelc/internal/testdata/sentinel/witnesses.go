@@ -22,4 +22,6 @@ var witnesses = map[string]func() error{
 	"http_request_sql_finding": httpRequestSQLFinding,
 	"chi_route_parameters":     chiRouteParameters,
 	"fmt_sprintf_ranges":       fmtSprintfRanges,
+	"strings_builder_ranges":   stringsBuilderRanges,
+	"bytes_buffer_ranges":      bytesBufferRanges,
 }

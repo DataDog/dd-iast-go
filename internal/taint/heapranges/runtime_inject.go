@@ -699,6 +699,42 @@ func ddiastSetFmtReady(ready bool) {
 	}
 }
 
+var ddiastStringsReady ddheapatomic.Uint32
+
+// ddiastStringsIsReady is the guard of the woven strings hooks. The flag is in the runtime for the same reason
+// as the io.ReadAll flag.
+//
+//go:linkname ddiastStringsIsReady
+//go:nosplit
+func ddiastStringsIsReady() bool { return ddiastStringsReady.Load() != 0 }
+
+//go:linkname ddiastSetStringsReady github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetStringsReady
+func ddiastSetStringsReady(ready bool) {
+	if ready {
+		ddiastStringsReady.Store(1)
+	} else {
+		ddiastStringsReady.Store(0)
+	}
+}
+
+var ddiastBytesReady ddheapatomic.Uint32
+
+// ddiastBytesIsReady is the guard of the woven bytes hooks. The flag is in the runtime for the same reason as
+// the io.ReadAll flag.
+//
+//go:linkname ddiastBytesIsReady
+//go:nosplit
+func ddiastBytesIsReady() bool { return ddiastBytesReady.Load() != 0 }
+
+//go:linkname ddiastSetBytesReady github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetBytesReady
+func ddiastSetBytesReady(ready bool) {
+	if ready {
+		ddiastBytesReady.Store(1)
+	} else {
+		ddiastBytesReady.Store(0)
+	}
+}
+
 //go:linkname ddiastHeapRangesGate github.com/DataDog/dd-iast-go/internal/taint/heapranges.runtimeGate
 func ddiastHeapRangesGate() uint32 {
 	return ddiastHeapGate.Load()

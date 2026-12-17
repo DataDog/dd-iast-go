@@ -6,9 +6,11 @@
 package propagation
 
 import (
+	"bytes"
 	"math"
 	"strconv"
 	"sync/atomic"
+	"unicode"
 	"unicode/utf8"
 	"unsafe"
 
@@ -41,6 +43,8 @@ type mapping struct {
 	// failed means that a segment did not fit in the output: the transform is not the expected one.
 	failed bool
 	list   [heapranges.MaxSegments]heapranges.Segment
+	// other is the second input of a transform of 2 values. Its segments name it with the index 1.
+	other heapranges.Input
 }
 
 // mappable reports whether a mapping can describe an output of size bytes made from srcLen input bytes. The
@@ -92,6 +96,28 @@ func (m *mapping) from(n, srcOff, srcLen int) {
 	m.add(heapranges.Segment{DstLen: uint32(n), SrcOff: uint32(srcOff), SrcLen: uint32(srcLen)}) //nolint:gosec // start checked that the offsets fit.
 }
 
+// exact adds n output bytes that are a copy of the n bytes at srcOff of the input number src.
+func (m *mapping) exact(n, src, srcOff int) {
+	m.add(heapranges.Segment{DstLen: uint32(n), SrcOff: uint32(srcOff), SrcLen: uint32(n), Src: uint8(src), Flags: heapranges.SegmentExact}) //nolint:gosec // mappable checked that the offsets fit.
+}
+
+// aligned adds n output bytes that come, each one, from the input byte at the same place after srcOff. ranges
+// are the ranges of the input, in the order of their offsets: the bytes of 1 range make 1 segment, so each
+// output byte gets the origin of its input byte, and no mark.
+func (m *mapping) aligned(n, srcOff int, ranges []heapranges.Range) {
+	at, end := srcOff, srcOff+n
+	for _, r := range ranges {
+		from, to := max(int(r.Off), at), min(int(r.Off)+int(r.Len), end)
+		if from >= to {
+			continue
+		}
+		m.constant(from - at)
+		m.from(to-from, from, to-from)
+		at = to
+	}
+	m.constant(end - at)
+}
+
 func (m *mapping) flush() {
 	if m.count == 0 {
 		return
@@ -105,8 +131,12 @@ func (m *mapping) publish(size uint32, segments []heapranges.Segment) {
 	if observeMap != nil {
 		observeMap(m.sent, size, append([]heapranges.Segment(nil), segments...))
 	}
-	inputs := [1]heapranges.Input{m.src}
-	heapranges.Map(unsafe.Add(m.dst, m.sent), uintptr(size), inputs[:], segments, m.kind, m.owner)
+	inputs := [2]heapranges.Input{m.src, m.other}
+	count := 1
+	if m.other.P != nil {
+		count = 2
+	}
+	heapranges.Map(unsafe.Add(m.dst, m.sent), uintptr(size), inputs[:count], segments, m.kind, m.owner)
 }
 
 // finish publishes the segments. The output bytes that no segment covers get the unknown origin. When the
@@ -240,4 +270,107 @@ func mapHex(m *mapping, shape hexShape) bool {
 	}
 	scannedBytes.Add(uint64(count)) //nolint:gosec // The count is not negative.
 	return count == shape.count
+}
+
+// mapCase adds the segments of the upper case form (or of the lower case form) of s, as strings.ToUpper and
+// bytes.ToUpper make it: each rune gives the bytes of its mapped rune, and an invalid byte gives the 3 bytes of
+// the replacement character. It reports whether it covered all the input bytes.
+func mapCase(m *mapping, s string, upper bool, ranges []heapranges.Range) bool {
+	offset, run := 0, 0
+	for offset < len(s) {
+		if offset >= scanBudget {
+			break
+		}
+		if s[offset] < utf8.RuneSelf {
+			// The case forms of an ASCII character are ASCII.
+			offset++
+			continue
+		}
+		r, width := utf8.DecodeRuneInString(s[offset:])
+		if offset+width > scanBudget {
+			break
+		}
+		out := utf8.RuneLen(utf8.RuneError)
+		if r != utf8.RuneError || width != 1 {
+			mapped := unicode.ToLower(r)
+			if upper {
+				mapped = unicode.ToUpper(r)
+			}
+			if size := utf8.RuneLen(mapped); size > 0 {
+				out = size
+			}
+		}
+		if out != width {
+			m.aligned(offset-run, run, ranges)
+			m.from(out, offset, width)
+			run = offset + width
+		}
+		offset += width
+	}
+	m.aligned(offset-run, run, ranges)
+	scannedBytes.Add(uint64(offset))
+	return offset == len(s)
+}
+
+// mapReplace adds the segments of bytes.Replace(s, old, replacement, n), where replacement has size bytes:
+// the parts of s (the input 0) and the copies of the replacement (the input 1), found again from left to right.
+// It reports whether it covered all the bytes of s.
+func mapReplace(m *mapping, s, old []byte, size, n int) bool {
+	limit := min(len(s), scanBudget)
+	start := 0
+	complete := true
+	for count := 0; n < 0 || count < n; count++ {
+		match := start
+		if len(old) != 0 {
+			index := -1
+			if start <= limit {
+				index = bytes.Index(s[start:limit], old)
+			}
+			if index < 0 {
+				// A match can be after the part that the scan reads.
+				complete = limit == len(s)
+				break
+			}
+			match += index
+		} else if count != 0 {
+			// An empty old value matches before the first rune, and after each rune.
+			if start == len(s) {
+				break
+			}
+			if start >= limit {
+				complete = false
+				break
+			}
+			_, width := utf8.DecodeRune(s[start:])
+			match += width
+		}
+		m.exact(match-start, 0, start)
+		m.exact(size, 1, 0)
+		start = match + len(old)
+	}
+	scannedBytes.Add(uint64(min(start, limit)))
+	if complete {
+		m.exact(len(s)-start, 0, start)
+	}
+	return complete
+}
+
+// copiedPrefix returns the number of bytes of s that strings.Map copies before the first rune that it does not
+// keep. That rune is the one of the call number first of the mapping function (no call when first is negative),
+// or an invalid byte before it. When the scan budget ends first, the result is the number of bytes that the
+// scan read: they are a part of the copied prefix.
+func copiedPrefix(s string, first int) int {
+	offset := 0
+	for calls := 0; offset < len(s) && offset < scanBudget && calls != first; calls++ {
+		width := 1
+		if s[offset] >= utf8.RuneSelf {
+			var r rune
+			if r, width = utf8.DecodeRuneInString(s[offset:]); r == utf8.RuneError && width == 1 {
+				break
+			}
+		}
+		offset += width
+	}
+	scannedBytes.Add(uint64(offset))
+	return offset
 }
