@@ -45,8 +45,8 @@ func ReadersReady() bool {
 	return bufio && bytes && strings
 }
 
-// RestartWrappers runs the start checks of the wrappers of fmt, strings, bytes, strconv and net/url, and of the
-// reader wrappers, again. It reports whether all these wrappers are on. A failure of "layout" makes the layout
+// RestartWrappers runs the start checks of the wrappers of fmt, strings, bytes, strconv, net/url and
+// encoding/json, and of the reader wrappers, again. It reports whether all these wrappers are on. A failure of "layout" makes the layout
 // checks fail, and "minor" gives an unsupported Go version. The wrappers of strconv and of net/url have no
 // layout check: each failure gives them an unsupported Go version.
 func RestartWrappers(failure string) bool {
@@ -57,6 +57,7 @@ func RestartWrappers(failure string) bool {
 	knobs.RestartStrings(failure)
 	knobs.RestartBytes(failure)
 	knobs.RestartReaders(failure)
+	knobs.RestartJSON(failure)
 	if failure != "" {
 		failure = "minor"
 	}
@@ -65,10 +66,10 @@ func RestartWrappers(failure string) bool {
 	return WrappersReady()
 }
 
-// WrappersReady reports whether the wrappers of fmt, strings, bytes, strconv and net/url, and the reader
-// wrappers, are all on.
+// WrappersReady reports whether the wrappers of fmt, strings, bytes, strconv, net/url and encoding/json, and
+// the reader wrappers, are all on.
 func WrappersReady() bool {
-	return knobs.FmtReady != nil && knobs.FmtReady() && knobs.StringsReady() && knobs.BytesReady() && ReadersReady() && knobs.StrconvReady() && knobs.URLReady()
+	return knobs.FmtReady != nil && knobs.FmtReady() && knobs.StringsReady() && knobs.BytesReady() && ReadersReady() && knobs.StrconvReady() && knobs.URLReady() && knobs.JSONReady()
 }
 
 // StopReadAll makes the self-test of the io.ReadAll wrapper fail, which turns the wrapper off. No control turns

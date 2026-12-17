@@ -41,11 +41,16 @@ var updateAllocations = flag.Bool("update-allocations", false, "write the alloca
 var allocationGroups = []struct {
 	name    string
 	measure func() string
+	// present reports whether the build has the hooks of the group. Nil is for hooks that each build has.
+	present func() bool
 }{
-	{"fmt", fmtAllocations},
-	{"strings-bytes", textAllocations},
-	{"strconv-url", transformAllocations},
-	{"runtime-sources", sourceAllocations},
+	{name: "fmt", measure: fmtAllocations},
+	{name: "strings-bytes", measure: textAllocations},
+	{name: "strconv-url", measure: transformAllocations},
+	{name: "runtime-sources", measure: sourceAllocations},
+	// The 2 implementations of encoding/json do not allocate the same: each one has its goldens.
+	{name: "json", measure: jsonAllocations, present: firstJSON},
+	{name: "json-v2", measure: jsonAllocations, present: func() bool { return !firstJSON() }},
 }
 
 var (
@@ -212,6 +217,9 @@ func TestNoExtraAllocationsWhenOff(t *testing.T) {
 	compare := func(t *testing.T, state string) {
 		t.Helper()
 		for _, group := range allocationGroups {
+			if group.present != nil && !group.present() {
+				continue
+			}
 			path, _ := allocationGolden(group.name)
 			want, err := os.ReadFile(path) //nolint:gosec // The path is derived from a fixed Go version list.
 			if err != nil {
@@ -225,6 +233,9 @@ func TestNoExtraAllocationsWhenOff(t *testing.T) {
 	if !build.Instrumented() {
 		if *updateAllocations {
 			for _, group := range allocationGroups {
+				if group.present != nil && !group.present() {
+					continue
+				}
 				path, _ := allocationGolden(group.name)
 				if err := os.WriteFile(path, []byte(group.measure()), 0o600); err != nil {
 					t.Fatal(err)
@@ -285,10 +296,17 @@ func checkEscapes(t *testing.T) {
 	}
 	approved := approvedEscapes(t)
 	plainOutput, wovenOutput := buildEscapeProgram(t, ""), buildEscapeProgram(t, build.Tool())
-	for _, hook := range []string{
+	hooks := []string{
 		"__dd_iast_fmt_free", "__dd_iast_strings_write_string", "__dd_iast_bytes_write_string", "__dd_iast_strconv_appended", "__dd_iast_url_escaped", "__dd_iast_bufio_fill", "__dd_iast_reader_read_at",
 		"__dd_iast_readall", "__dd_iast_multipart_read_form", "__dd_iast_request_parameter", "__dd_iast_query_value",
-	} {
+	}
+	if firstJSON() {
+		hooks = append(hooks, "__dd_iast_json_refill", "__dd_iast_json_literal_store", "__dd_iast_json_unquote_bytes", "__dd_iast_json_value_quoted", "__dd_iast_json_before_unmarshal")
+	} else {
+		// The other hooks of the second implementation are in packages that hookedPackages does not have.
+		hooks = append(hooks, "__dd_iast_json_decode")
+	}
+	for _, hook := range hooks {
 		if !strings.Contains(wovenOutput, hook) {
 			t.Fatalf("the instrumented build has no hook %s", hook)
 		}
@@ -302,6 +320,7 @@ func checkEscapes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dropWrapperRepeats(woven)
 	if added := newEscapes(plain, woven, approved); len(added) != 0 {
 		t.Errorf("the hooks add %d heap escapes that testdata/approved-escapes.txt does not list:\n%s", len(added), strings.Join(added, "\n"))
 	}

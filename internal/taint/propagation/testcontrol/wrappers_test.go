@@ -64,7 +64,7 @@ func TestRestartWrappers(t *testing.T) {
 			t.Errorf("a restart with no failure gave %q to the start check of %s", failure, name)
 		}
 	}
-	if len(restarts) < 6 {
+	if len(restarts) != 7 {
 		t.Errorf("the restart ran %d start checks: %v", len(restarts), restarts)
 	}
 
@@ -73,7 +73,7 @@ func TestRestartWrappers(t *testing.T) {
 		t.Error("the bytes wrappers are off, and the restart reports that all the wrappers are on")
 	}
 	// The wrappers of strconv and of net/url have no layout check.
-	if restarts["fmt"] != "layout" || restarts["strings"] != "layout" || restarts["bytes"] != "layout" || restarts["readers"] != "layout" ||
+	if restarts["fmt"] != "layout" || restarts["strings"] != "layout" || restarts["bytes"] != "layout" || restarts["readers"] != "layout" || restarts["json"] != "layout" ||
 		restarts["strconv"] != "minor" || restarts["url"] != "minor" {
 		t.Errorf("failures of the start checks: %v", restarts)
 	}
@@ -89,7 +89,7 @@ func TestWrappersReady(t *testing.T) {
 	if !testcontrol.WrappersReady() {
 		t.Fatal("all the wrappers are on, and the control reports that they are not")
 	}
-	for _, name := range []string{"fmt", "strings", "bytes", "strconv", "url", "readers"} {
+	for _, name := range []string{"fmt", "strings", "bytes", "strconv", "url", "readers", "json"} {
 		*on[name] = false
 		if testcontrol.WrappersReady() {
 			t.Errorf("the %s wrappers are off, and the control reports that all the wrappers are on", name)
