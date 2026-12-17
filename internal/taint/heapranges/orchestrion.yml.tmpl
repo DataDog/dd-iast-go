@@ -1,0 +1,62 @@
+meta:
+  name: github.com/DataDog/dd-iast-go/internal/taint/heapranges
+  description: Heap taint tracking
+aspects:
+  - id: heap.span
+    tracer-internal: true
+    join-point:
+      struct-definition: runtime.mspan
+    advice:
+      - add-struct-field:
+          name: ddiastTaint
+          type: internal/runtime/atomic.Uint64
+      - add-blank-import: unsafe
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/heapranges
+          imports:
+            ddheapatomic: internal/runtime/atomic
+            ddheapgc: internal/runtime/gc
+            ddheapunsafe: unsafe
+          template: |-
+__RUNTIME__
+  - id: heap.sweep
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: countAlloc
+              - receiver: "*runtime.mspan"
+    advice:
+      - prepend-statements:
+          template: ddiastSweepTaint(s)
+  - id: heap.reusable
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: runtime
+        - function-body:
+            function:
+              - name: addReusableNoscan
+              - receiver: "*runtime.mcache"
+    advice:
+      - prepend-statements:
+          template: ddiastReusableTaint(ptr)
+  - id: heap.package
+    tracer-internal: true
+    join-point:
+      all-of:
+        - import-path: github.com/DataDog/dd-iast-go/internal/taint/heapranges
+        - function-body:
+            function:
+              - name: Enabled
+    advice:
+      - add-blank-import: unsafe
+      - inject-declarations:
+          imports:
+            ddheapknobs: github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs
+            ddheapunsafe: unsafe
+          template: |-
+__PACKAGE__

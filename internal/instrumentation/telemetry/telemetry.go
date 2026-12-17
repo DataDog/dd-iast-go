@@ -62,9 +62,32 @@ var (
 	// DroppedReport is the number of reports dropped since the last heartbeat
 	// because the root span of the request had finished.
 	DroppedReport atomic.Uint64
+	// HeapTaintTrips is the number of heap taint circuit breaker trips since the last heartbeat.
+	HeapTaintTrips atomic.Uint64
+	// HeapTaintProbeFailures is the number of heap taint self-test failures since the last heartbeat.
+	HeapTaintProbeFailures atomic.Uint64
 	// ExecutedSink is the number of instrumented sinks that have actually been executed since the last heartbeat.
 	ExecutedSink executedSink
 )
+
+var heapTaintMemory atomic.Pointer[func(func(name, tag string, bytes uint64))]
+
+// SetHeapTaintMemory sets the provider of heap taint memory gauges.
+func SetHeapTaintMemory(f func(func(name, tag string, bytes uint64))) {
+	if f == nil {
+		heapTaintMemory.Store(nil)
+		return
+	}
+	heapTaintMemory.Store(&f)
+}
+
+// HeapTaintMemory returns the heap taint memory gauge provider, if set.
+func HeapTaintMemory() func(func(name, tag string, bytes uint64)) {
+	if f := heapTaintMemory.Load(); f != nil {
+		return *f
+	}
+	return nil
+}
 
 type executedSource struct {
 	HttpRequestParameter          atomic.Uint64

@@ -348,6 +348,6 @@ func init() {
 	// avoid creating circular dependencies when instrumenting packages the tracer itself uses. The metrics are
 	// submitted by [heartbeat.Report].
 	instrumentation.Instance.TelemetryMetrics().OnHeartbeat(func(c instrumentation.TelemetryMetrics) {
-		heartbeat.Report(heartbeat.Count(c))
+		heartbeat.Report(heartbeat.Metrics{Count: heartbeat.Count(c), Gauge: heartbeat.Gauge(c)})
 	})
 }
