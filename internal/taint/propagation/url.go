@@ -77,17 +77,16 @@ func mapURLResult(out, s string, escaped bool) {
 // mapUnescaped adds the segments of the text that net/url makes from the escaped text s: the 3 bytes of an
 // escape give 1 byte, and each other byte gives 1 byte. It reports whether it covered all of s.
 func mapUnescaped(m *mapping, s string) bool {
+	// The scan reads no byte after the budget: an escape that the budget cuts is not read.
+	scanned := s[:min(len(s), scanBudget)]
 	offset := 0
-	for offset < len(s) {
+	for offset < len(scanned) {
 		used := 1
-		if s[offset] == '%' {
+		if scanned[offset] == '%' {
 			used = 3
 		}
-		if offset+used > len(s) {
-			m.failed = true
-			break
-		}
-		if offset+used > scanBudget {
+		if offset+used > len(scanned) {
+			m.failed = len(scanned) == len(s)
 			break
 		}
 		m.from(1, offset, used)

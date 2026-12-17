@@ -186,3 +186,33 @@ func TestQuotedBeforeGrowthIsWhatStrconvWrites(t *testing.T) {
 		t.Errorf("a text longer than the scan budget: %d bytes, want %d", got, len(long)+1)
 	}
 }
+
+func TestUnquotedScanReadsNoByteAfterTheBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name, input string
+		mapped      int
+	}{
+		// The scan must not read this escape, which strconv does not accept: it starts at the budget.
+		{"an escape that starts at the budget", `"` + strings.Repeat("a", scanBudget-1) + `\q` + `b"`, scanBudget - 1},
+		{"a rune that the budget cuts", `"` + strings.Repeat("a", scanBudget-2) + "é" + `b"`, scanBudget - 2},
+		{"a raw string", "`" + strings.Repeat("a", scanBudget-1) + "b`", scanBudget - 1},
+	} {
+		output := make([]byte, len(tc.input))
+		calls := record(t)
+		var m mapping
+		startMapping(t, &m, output, tc.input)
+		before := scannedBytes.Load()
+		complete := mapUnquoted(&m, tc.input)
+		failed := m.failed
+		m.finish(complete)
+		if complete || failed || scannedBytes.Load()-before != uint64(tc.mapped)+1 { //nolint:gosec // The count is small.
+			t.Errorf("%s: complete: %v, failed: %v, %d bytes read, want %d", tc.name, complete, failed, scannedBytes.Load()-before, tc.mapped+1)
+		}
+		for i, origin := range origins(t, *calls, len(output)) {
+			if want := i + 1; (i < tc.mapped && origin != want) || (i >= tc.mapped && origin != -2) {
+				t.Errorf("%s: output byte %d has the origin %d", tc.name, i, origin)
+				break
+			}
+		}
+	}
+}
