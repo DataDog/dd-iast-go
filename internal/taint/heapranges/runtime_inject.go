@@ -686,22 +686,23 @@ func ddiastTakeGoroutinePrivateRead() bool {
 	return true
 }
 
-// ddiastSwapGoroutineDecoder sets the decoder word of the goroutine, and returns the word that it replaces.
-// The word is the address of the JSON decoder whose Decode method runs on this goroutine, with 1 in its low bit
-// when that decoder reads its next value. The address is only compared: it keeps nothing alive.
-//
-//go:linkname ddiastSwapGoroutineDecoder github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSwapGoroutineDecoder
+// Bit 47 of the owner word of a goroutine: this goroutine holds the decoder record of its request owner.
+const ddiastDecoderBit = uint64(1) << 47
+
+//go:linkname ddiastSetGoroutineDecoderMark github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetGoroutineDecoderMark
 //go:nosplit
-func ddiastSwapGoroutineDecoder(decoder uintptr) uintptr {
+func ddiastSetGoroutineDecoderMark(held bool) {
 	gp := getg()
-	old := gp.ddiastDecoder
-	gp.ddiastDecoder = decoder
-	return old
+	if held {
+		gp.ddiastOwner |= ddiastDecoderBit
+	} else {
+		gp.ddiastOwner &^= ddiastDecoderBit
+	}
 }
 
-//go:linkname ddiastGoroutineDecoder github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenGoroutineDecoder
+//go:linkname ddiastGoroutineDecoderMark github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenGoroutineDecoderMark
 //go:nosplit
-func ddiastGoroutineDecoder() uintptr { return getg().ddiastDecoder }
+func ddiastGoroutineDecoderMark() bool { return getg().ddiastOwner&ddiastDecoderBit != 0 }
 
 //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
 func ddiastHeapRangesNeedRuntime() {}

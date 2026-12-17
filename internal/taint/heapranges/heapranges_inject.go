@@ -234,11 +234,11 @@ func wovenTakeGoroutinePrivateRead() bool
 //go:linkname wovenSetJSONV2Ready
 func wovenSetJSONV2Ready(bool)
 
-//go:linkname wovenSwapGoroutineDecoder
-func wovenSwapGoroutineDecoder(uintptr) uintptr
+//go:linkname wovenSetGoroutineDecoderMark
+func wovenSetGoroutineDecoderMark(bool)
 
-//go:linkname wovenGoroutineDecoder
-func wovenGoroutineDecoder() uintptr
+//go:linkname wovenGoroutineDecoderMark
+func wovenGoroutineDecoderMark() bool
 
 //go:linkname testRecord
 func testRecord(uint32, uint32, uint32) uint32
@@ -590,8 +590,8 @@ var _ = func() bool {
 	runtimeSetPrivateRead = wovenSetGoroutinePrivateRead
 	runtimeTakePrivateRead = wovenTakeGoroutinePrivateRead
 	runtimeSetJSONV2Ready = wovenSetJSONV2Ready
-	runtimeSwapDecoder = wovenSwapGoroutineDecoder
-	runtimeDecoder = wovenGoroutineDecoder
+	runtimeSetDecoderMark = wovenSetGoroutineDecoderMark
+	runtimeDecoderMark = wovenGoroutineDecoderMark
 	runtimeGoroutineOwner = wovenGoroutineOwner
 	runtimeSetGoroutineOwner = wovenSetGoroutineOwner
 	runtimeSetGoroutineToken = wovenSetGoroutineToken

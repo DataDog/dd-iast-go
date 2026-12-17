@@ -441,6 +441,7 @@ func init() {
 		jsonV2Off.Store(off)
 	}
 	knobs.JSONDecoderWord = heapranges.GoroutineDecoder
+	knobs.ForgetJSONDecoderWords = heapranges.ForgetGoroutineDecoders
 	knobs.SetJSONDecoderWord = heapranges.SwapGoroutineDecoder
 	knobs.PrivateArray = func(array []byte) bool {
 		if cap(array) == 0 {

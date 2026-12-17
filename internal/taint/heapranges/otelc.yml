@@ -24,29 +24,6 @@ goroutine_destroy:
   do:
     - inject_code:
         raw: gp.ddiastOwner = 0
-goroutine_decoder_field:
-  target: runtime
-  where:
-    struct: g
-  do:
-    - add_struct_fields:
-        new_field:
-          - name: ddiastDecoder
-            type: uintptr
-goroutine_decoder_destroy:
-  target: runtime
-  where:
-    func: gdestroy
-  do:
-    - inject_code:
-        raw: gp.ddiastDecoder = 0
-goroutine_decoder_start:
-  target: runtime
-  where:
-    func: gostartcallfn
-  do:
-    - inject_code:
-        raw: if ddiastNew := gobuf.g.ptr(); ddiastNew != nil { ddiastNew.ddiastDecoder = 0 }
 lowering_concatstrings:
   target: runtime
   where:
