@@ -65,3 +65,34 @@ func jsonRefillRanges() error {
 		return nil
 	})
 }
+
+// jsonV2DecodeRanges decodes 2 documents of a request body with 1 json.Decoder, with the cases of the second
+// implementation of encoding/json: its first array has 64 bytes, so it moves the first document to larger
+// arrays; it moves the start of the second document to the start of its buffer; and it makes the second of 2
+// equal strings from the first one.
+func jsonV2DecodeRanges() error {
+	const text = "sentinel-equal-text-0123456789"
+	long := "sentinel-long-document-" + strings.Repeat("y", 300)
+	request := sentinelRequest{method: http.MethodPost, target: "/", contentType: "application/json",
+		body: `{"name":"` + long + `"} ["` + text + `","` + text + `","sentinel\tjson \"escaped\" value"]`}
+	return request.serve(func(r *http.Request) error {
+		decoder := json.NewDecoder(r.Body)
+		var value jsonValue
+		if err := decoder.Decode(&value); err != nil || value.Name != long {
+			return fmt.Errorf("decoded %.40q: %w", value.Name, err)
+		}
+		if err := stringFromBody(r, value.Name); err != nil {
+			return fmt.Errorf("string that the decoder moved: %w", err)
+		}
+		var texts []string
+		if err := decoder.Decode(&texts); err != nil || len(texts) != 3 || texts[0] != text || texts[1] != text {
+			return fmt.Errorf("decoded %.40q: %w", texts, err)
+		}
+		for i, got := range texts {
+			if err := stringFromBody(r, got); err != nil {
+				return fmt.Errorf("string %d of the second document: %w", i+1, err)
+			}
+		}
+		return nil
+	})
+}
