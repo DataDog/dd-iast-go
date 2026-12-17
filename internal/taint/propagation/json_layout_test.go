@@ -53,3 +53,48 @@ func TestJSONLayoutMatchesTheStateOfTheDecoder(t *testing.T) {
 		t.Error("the layout check passes with a forced difference")
 	}
 }
+
+func TestJSONV2LayoutMatchesTheStateOfTheDecoder(t *testing.T) {
+	layout, ok := probeJSONV2Layout()
+	if jsonVariant() != jsonVariantV2 {
+		if ok {
+			t.Fatal("the layout check of the second implementation passes in a build of the first one")
+		}
+		return
+	}
+	if !minorIn(jsonV2Minors[:]) {
+		t.Skipf("unsupported Go version %s", runtimeVersion())
+	}
+	if !ok {
+		t.Fatal("the layout check of json.Decoder and of jsontext.Decoder fails")
+	}
+	jsonV2Fields = layout
+	source := strings.NewReader(`{"a":1} {"b":2}`)
+	reader := json.NewDecoder(source)
+	var value map[string]int
+	if err := reader.Decode(&value); err != nil {
+		t.Fatal(err)
+	}
+	inner := *(*unsafe.Pointer)(unsafe.Add(unsafe.Pointer(reader), layout.dec)) //nolint:gosec // The decoder stays live through the test.
+	if inner == nil {
+		t.Fatal("the decoder has no jsontext decoder")
+	}
+	state := fetchStateOf(inner)
+	if !state.valid() || state.size != 15 || state.prevStart != 0 || state.prevEnd != 7 || state.base != 0 || state.cap != 64 || state.newArray() {
+		t.Errorf("state %+v of a decoder that decoded the first of 2 documents", state)
+	}
+	if state.readerObject != unsafe.Pointer(source) || state.readerType == bytesBufferReader { //nolint:gosec // The decoder stays live through the test.
+		t.Errorf("the reader of the decoder is at %p, want %p", state.readerObject, source)
+	}
+	// A decoder with a full buffer and no value before its unread bytes reads into a larger array.
+	state.size, state.prevEnd = state.cap, 0
+	if !state.newArray() {
+		t.Errorf("state %+v: the rule of fetch gives no larger array", state)
+	}
+
+	layoutFailure = true
+	defer func() { layoutFailure = false }()
+	if _, ok := probeJSONV2Layout(); ok {
+		t.Error("the layout check passes with a forced difference")
+	}
+}

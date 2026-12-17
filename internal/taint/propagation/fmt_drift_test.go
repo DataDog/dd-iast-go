@@ -27,9 +27,16 @@ var updateDriftGoldens = flag.Bool("update-drift-goldens", false, "update the dr
 // source. A name is "function" or "receiver.method".
 func functionHashes(t *testing.T, root, pkg string, names ...string) string {
 	t.Helper()
+	return functionHashesOfFiles(t, root, pkg, func(string) bool { return true }, names...)
+}
+
+// functionHashesOfFiles is functionHashes for the files of the package that the filter accepts: a package can
+// have 2 functions with 1 name, in files with opposite build constraints.
+func functionHashesOfFiles(t *testing.T, root, pkg string, accept func(file string) bool, names ...string) string {
+	t.Helper()
 	fset := token.NewFileSet()
 	parsed, err := parser.ParseDir(fset, filepath.Join(root, "src", pkg), func(info os.FileInfo) bool { //nolint:staticcheck // The test needs only the syntax of each file.
-		return !strings.HasSuffix(info.Name(), "_test.go")
+		return !strings.HasSuffix(info.Name(), "_test.go") && accept(info.Name())
 	}, 0)
 	if err != nil {
 		t.Fatal(err)

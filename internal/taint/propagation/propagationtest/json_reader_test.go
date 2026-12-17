@@ -32,7 +32,7 @@ func (r *betweenReader) Read(p []byte) (int, error) {
 // it has. Only the reader of the decoder itself can label that read as memory that only instrumented code
 // writes: a reader between the decoder and the source can change the bytes after the source labelled them.
 func TestJSONDecoderArrayAndItsReader(t *testing.T) {
-	skipOtherJSON(t)
+	requireJSONBuild(t)
 	bothTrustRules(t, func(c *readerCase) {
 		requireJSONHooks(t)
 		const first, second, changed = "first-value-of-the-request", "second-value-of-the-request", "bytes-that-no-request-sent!"
