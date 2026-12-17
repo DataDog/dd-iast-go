@@ -28,7 +28,15 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/propagation/internal/knobs"
 )
 
-var updateJSONBehavior = flag.Bool("update-json-behavior", false, "write the JSON behavior golden; the build must have the first implementation of encoding/json and no instrumentation")
+var updateJSONBehavior = flag.Bool("update-json-behavior", false, "write the JSON behavior golden of the implementation of encoding/json of this build; the build must have no instrumentation")
+
+// jsonBehaviorGolden returns the path of the table of the implementation of encoding/json of this build.
+func jsonBehaviorGolden() string {
+	if firstJSON() {
+		return filepath.Join("testdata", "json-behavior.golden")
+	}
+	return filepath.Join("testdata", "json-behavior-v2.golden")
+}
 
 // jsonSource is a reader that follows a script, 1 step for each Read, as behaviorSource does. It labels the
 // bytes that it gives as the body of a request does.
@@ -249,13 +257,19 @@ func reflectElem(destination any) any {
 // jsonTainted reports whether the wrappers give ranges: for a value that the decoder moves to a larger array,
 // and for a value with an escape.
 func jsonTainted(f fixture) bool {
-	document := `{"name":"request-value","escaped":"a\tb","pad":"` + strings.Repeat("p", 700) + `"}`
+	// The second implementation of encoding/json keeps the strings that it made, and gives them again for an
+	// equal text: each call decodes a text that no earlier call decoded.
+	jsonTaintedCalls++
+	call := strconv.Itoa(jsonTaintedCalls)
+	document := `{"name":"request-value-` + call + `","escaped":"a\tb` + call + `","pad":"` + strings.Repeat("p", 700) + `"}`
 	var value jsonDocument
 	if err := json.NewDecoder(&bodyReader{data: []byte(document), label: f.b}).Decode(&value); err != nil {
 		return false
 	}
 	return f.mask(value.Name) == repeat("B", len(value.Name)) && len(stringRanges(value.Escaped)) == 1
 }
+
+var jsonTaintedCalls int
 
 // restartJSON runs the start checks of the JSON wrappers with no forced failure, and reports whether the
 // wrappers are on. See restartReaders.
@@ -274,7 +288,7 @@ func restartJSON() bool {
 
 func compareJSONBehavior(t *testing.T, when, got string) {
 	t.Helper()
-	want, err := os.ReadFile(filepath.Join("testdata", "json-behavior.golden"))
+	want, err := os.ReadFile(jsonBehaviorGolden())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,29 +303,26 @@ func compareJSONBehavior(t *testing.T, when, got string) {
 	}
 }
 
-// TestJSONWrappersKeepBehavior compares the results of the first implementation of encoding/json, the errors,
+// TestJSONWrappersKeepBehavior compares the results of the implementation of encoding/json of the build, the errors,
 // the panics, the calls of the methods of the destination and the calls of the reader, with a table that a
 // build with no instrumentation made. In an instrumented build the table runs with tainted documents, so each
 // wrapper does its range work, and with clean documents. The table is also the same when a start check turned
 // the wrappers off.
 func TestJSONWrappersKeepBehavior(t *testing.T) {
-	if !firstJSON() {
-		t.Skip("this build has the second implementation of encoding/json")
-	}
 	if !build.Instrumented() {
 		got := jsonBehavior(0, func() {})
 		if *updateJSONBehavior {
-			if err := os.WriteFile(filepath.Join("testdata", "json-behavior.golden"), []byte(got), 0o600); err != nil {
+			if err := os.WriteFile(jsonBehaviorGolden(), []byte(got), 0o600); err != nil {
 				t.Fatal(err)
 			}
 		}
 		compareJSONBehavior(t, "no instrumentation", got)
 		return
 	}
-	const (
-		layout = "encoding/json taint propagation disabled: the fields of json.Decoder changed"
-		minor  = "encoding/json taint propagation disabled: unsupported Go version go1.25.0"
-	)
+	layout, minor := jsonDisabled()+"the fields of json.Decoder changed", jsonDisabled()+"unsupported Go version go1.25.0"
+	if !firstJSON() {
+		layout = jsonDisabled() + "the fields of json.Decoder or of jsontext.Decoder changed"
+	}
 	if !runChild(t) {
 		for _, logged := range []string{layout, minor} {
 			if count := strings.Count(childOutput, logged); count != 1 {
@@ -368,7 +379,7 @@ func TestJSONWrappersKeepBehavior(t *testing.T) {
 // n. The failure stops taint tracking for the process, and the table of TestJSONWrappersKeepBehavior stays the
 // one of a build with no instrumentation.
 func TestJSONCircuitBreaker(t *testing.T) {
-	skipOtherJSON(t)
+	requireJSONBuild(t)
 	const tripped = 3
 	for n := int64(1); n <= 10; n++ {
 		t.Run(strconv.FormatInt(n, 10), func(t *testing.T) {

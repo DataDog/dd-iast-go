@@ -20,26 +20,41 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/taint/propagation/internal/knobs"
 )
 
-// firstJSON reports whether the build has the first implementation of encoding/json, which the hooks are for:
-// the decoder of the second one has a decoder of the jsontext package.
+// firstJSON reports whether the build has the first implementation of encoding/json: the decoder of the second
+// one has a decoder of the jsontext package.
 func firstJSON() bool {
 	_, second := reflect.TypeOf(json.Decoder{}).FieldByName("dec")
 	return !second
 }
 
-// skipOtherJSON skips a test of the hooks of the first implementation of encoding/json in a build that has the
-// second one. It runs before the test starts its child process.
-func skipOtherJSON(t *testing.T) {
+// requireJSONBuild skips a test of the encoding/json hooks in a build with no instrumentation, and checks that
+// the layout check finds the implementation of encoding/json that the build has. It runs before the test
+// starts its child process.
+func requireJSONBuild(t *testing.T) {
 	t.Helper()
 	if !build.Instrumented() {
 		t.Skip("instrumentation required")
 	}
-	if !firstJSON() {
-		t.Skip("this build has the second implementation of encoding/json")
+	if want := map[bool]string{true: "v1", false: "v2"}[firstJSON()]; knobs.JSONVariant() != want {
+		t.Fatalf("the layout check finds the implementation %q of encoding/json, want %q", knobs.JSONVariant(), want)
 	}
-	if variant := knobs.JSONVariant(); variant != "v1" {
-		t.Fatalf("the layout check finds the implementation %q of encoding/json", variant)
+}
+
+// jsonDisabled starts the log line that says that the wrappers of the implementation of this build are off.
+func jsonDisabled() string {
+	if firstJSON() {
+		return "encoding/json taint propagation disabled: "
 	}
+	return "encoding/json/v2 taint propagation disabled: "
+}
+
+// jsonHookNames returns the names that the self-test gives to the hooks of the implementation of this build.
+func jsonHookNames() []string {
+	if firstJSON() {
+		return []string{"(*Decoder).refill", "unquoteBytes", "(*decodeState).valueQuoted", "(*decodeState).literalStore", "(*decodeState).unmarshal"}
+	}
+	return []string{"(*Decoder).Decode", "jsontext.(*Decoder).ReadValue", "jsontext.(*decoderState).fetch", "v2.Unmarshal", "v2.makeString",
+		"jsonwire.AppendUnquote", "jsontext.(*Decoder).UnreadBuffer"}
 }
 
 // pendingRecordBytes is the size of the records that the worker of the range store has not taken back yet,
@@ -140,7 +155,7 @@ type jsonDocument struct {
 }
 
 func TestJSONRanges(t *testing.T) {
-	skipOtherJSON(t)
+	requireJSONBuild(t)
 	bothTrustRules(t, func(c *readerCase) {
 		requireJSONHooks(t)
 		pad := strings.Repeat("p", 700)

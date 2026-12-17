@@ -46,6 +46,9 @@ func (*jsonMethod) UnmarshalJSON([]byte) error { return nil }
 func (*textMethod) UnmarshalText([]byte) error { return nil }
 func (valueMethod) UnmarshalJSON([]byte) error { return nil }
 
+// moreDestinationTypeChecks has the checks for the second implementation of encoding/json, in a build that has it.
+var moreDestinationTypeChecks func(t *testing.T)
+
 // TestDestinationTypeCheck checks the answer of the type check of a JSON destination, its table of answers,
 // and its effect on the buffer of a decoder.
 func TestDestinationTypeCheck(t *testing.T) {
@@ -145,8 +148,8 @@ func TestDestinationTypeCheck(t *testing.T) {
 		}
 	})
 
-	if !firstJSON() {
-		return
+	if moreDestinationTypeChecks != nil {
+		moreDestinationTypeChecks(t)
 	}
 	bothTrustRules(t, func(c *readerCase) {
 		requireJSONHooks(t)
