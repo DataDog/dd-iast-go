@@ -9,8 +9,10 @@ import (
 	"encoding/json"
 	"io"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
@@ -38,6 +40,35 @@ func skipOtherJSON(t *testing.T) {
 	if variant := knobs.JSONVariant(); variant != "v1" {
 		t.Fatalf("the layout check finds the implementation %q of encoding/json", variant)
 	}
+}
+
+// pendingRecordBytes is the size of the records that the worker of the range store has not taken back yet,
+// below which a test continues. It is 1/8 of the smallest size that fills the queue of 1 processor.
+const pendingRecordBytes = 16 << 10
+
+// waitForRangeStore waits until the worker of the range store has taken back the records of the labels that
+// are gone. The runtime puts these records in a queue of fixed size for each processor, and the worker empties
+// the queues. When a queue is full, the runtime drops each new label until the worker runs. A test that changes
+// many labels calls this wait between its steps, so that no step starts with a queue that is almost full.
+func waitForRangeStore(t *testing.T) {
+	t.Helper()
+	const limit = 30 * time.Second
+	start := time.Now()
+	for heapranges.ReadMemoryStats().PendingBytes > pendingRecordBytes {
+		if waited := time.Since(start); waited > limit {
+			t.Fatalf("the worker of the range store did not take back %d bytes of records after %s", heapranges.ReadMemoryStats().PendingBytes, waited.Round(time.Millisecond))
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// collectThenWaitForRangeStore frees the labelled objects that are garbage, then waits for the worker. The
+// garbage collector puts the records of all these objects in the queues at 1 time: a test calls this function
+// to make this occur between 2 steps, and not during a step.
+func collectThenWaitForRangeStore(t *testing.T) {
+	t.Helper()
+	runtime.GC()
+	waitForRangeStore(t)
 }
 
 func requireJSONHooks(t *testing.T) {

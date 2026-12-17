@@ -150,10 +150,11 @@ func jsonBehaviorDocuments() [][2]string {
 // jsonBehavior decodes each document of the table into each destination, through a decoder on each reader
 // script and with Unmarshal, and returns 1 line for each operation: its results, the calls of the methods of
 // the destination, and the calls of the reader. label is the label of the bytes of the documents. pace runs
-// after each document.
+// before each operation.
 func jsonBehavior(label heapranges.Origin, pace func()) string {
 	var lines strings.Builder
 	operation := func(name, step string, run func() string) {
+		pace()
 		callbacks = 0
 		result := func() (result string) {
 			defer func() {
@@ -226,7 +227,6 @@ func jsonBehavior(label heapranges.Origin, pace func()) string {
 				}
 			}
 		}
-		pace()
 	}
 	return lines.String()
 }
@@ -327,20 +327,20 @@ func TestJSONWrappersKeepBehavior(t *testing.T) {
 	if !knobs.JSONReady() || !jsonTainted(f) {
 		t.Fatal("the JSON wrappers do not work before the checks")
 	}
-	// See TestReaderWrappersKeepBehavior: each document waits for the worker that gives the records of the labels.
-	pace := func() { time.Sleep(12 * time.Millisecond) }
-	// The results must be equal in each run. 1 run must have a label for each document: on a busy machine the
-	// worker can be late, so the table runs again with a longer wait.
-	for wait := 12 * time.Millisecond; ; wait *= 2 {
-		dropped := heapranges.DroppedWrites()
-		compareJSONBehavior(t, "wrappers on, tainted documents", jsonBehavior(f.b, func() { time.Sleep(wait) }))
-		got := heapranges.DroppedWrites() - dropped
-		if got == 0 {
-			break
+	// The runtime must write a label for each tainted document of the table.
+	operations := 0
+	pace := func() {
+		// A collection after each group of operations keeps the garbage of the table small.
+		if operations++; operations%64 == 0 {
+			collectThenWaitForRangeStore(t)
+			return
 		}
-		if wait >= 96*time.Millisecond {
-			t.Fatalf("the runtime dropped %d labels of the table", got)
-		}
+		waitForRangeStore(t)
+	}
+	dropped := heapranges.DroppedWrites()
+	compareJSONBehavior(t, "wrappers on, tainted documents", jsonBehavior(f.b, pace))
+	if got := heapranges.DroppedWrites() - dropped; got != 0 {
+		t.Fatalf("the runtime dropped %d labels of the table", got)
 	}
 	compareJSONBehavior(t, "wrappers on, clean documents", jsonBehavior(0, pace))
 	for _, failure := range []string{"layout", "minor"} {
@@ -357,6 +357,7 @@ func TestJSONWrappersKeepBehavior(t *testing.T) {
 	// The tables used the memory that a request has for the copies of its writable bytes: the last check uses a
 	// new request.
 	finish()
+	collectThenWaitForRangeStore(t)
 	f, finish = newFixture(t)
 	if !restartJSON() || !jsonTainted(f) {
 		t.Fatal("the JSON wrappers do not work after a start with no failure")
