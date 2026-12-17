@@ -603,7 +603,7 @@ const (
 	ddiastKnobHookCounts
 	ddiastKnobRuneGate
 	ddiastKnobMarkFailures
-	ddiastKnobMarkNoEntry
+	ddiastKnobWriteNoEntry
 )
 
 var (
@@ -619,7 +619,7 @@ var (
 	ddiastCopyFailures   ddheapatomic.Uint32
 	ddiastMapFailures    ddheapatomic.Uint32
 	ddiastMarkFailures   ddheapatomic.Uint32
-	ddiastMarkNoEntry    ddheapatomic.Uint32
+	ddiastWriteNoEntry   ddheapatomic.Uint32
 	ddiastClearHooksOff  ddheapatomic.Uint32
 	ddiastWatchM         ddheapatomic.Uint64
 	ddiastWatchCount     uint32
@@ -1812,9 +1812,9 @@ func ddiastTestMarkFailures(count uint32) {
 	ddiastSetTestKnob(&ddiastMarkFailures, ddiastKnobMarkFailures, count)
 }
 
-//go:linkname ddiastTestMarkNoEntry github.com/DataDog/dd-iast-go/internal/taint/heapranges.testMarkNoEntry
-func ddiastTestMarkNoEntry(value uint32) {
-	ddiastSetTestKnob(&ddiastMarkNoEntry, ddiastKnobMarkNoEntry, value)
+//go:linkname ddiastTestWriteNoEntry github.com/DataDog/dd-iast-go/internal/taint/heapranges.testWriteNoEntry
+func ddiastTestWriteNoEntry(value uint32) {
+	ddiastSetTestKnob(&ddiastWriteNoEntry, ddiastKnobWriteNoEntry, value)
 }
 
 //go:linkname ddiastTestClearFailures github.com/DataDog/dd-iast-go/internal/taint/heapranges.testClearFailures
@@ -2143,7 +2143,7 @@ func ddiastMark(p ddheapunsafe.Pointer, n uintptr, marks uint8, scratch ddheapun
 		return false
 	}
 	mp, processor := ddiastEnter()
-	if mp != nil && knobs&ddiastKnobMarkNoEntry != 0 {
+	if mp != nil && knobs&ddiastKnobWriteNoEntry != 0 {
 		ddiastLeave(mp, processor)
 		mp = nil
 	}

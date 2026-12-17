@@ -609,7 +609,7 @@ aspects:
             	ddiastKnobHookCounts
             	ddiastKnobRuneGate
             	ddiastKnobMarkFailures
-            	ddiastKnobMarkNoEntry
+            	ddiastKnobWriteNoEntry
             )
             
             var (
@@ -625,7 +625,7 @@ aspects:
             	ddiastCopyFailures   ddheapatomic.Uint32
             	ddiastMapFailures    ddheapatomic.Uint32
             	ddiastMarkFailures   ddheapatomic.Uint32
-            	ddiastMarkNoEntry    ddheapatomic.Uint32
+            	ddiastWriteNoEntry   ddheapatomic.Uint32
             	ddiastClearHooksOff  ddheapatomic.Uint32
             	ddiastWatchM         ddheapatomic.Uint64
             	ddiastWatchCount     uint32
@@ -1818,9 +1818,9 @@ aspects:
             	ddiastSetTestKnob(&ddiastMarkFailures, ddiastKnobMarkFailures, count)
             }
             
-            //go:linkname ddiastTestMarkNoEntry github.com/DataDog/dd-iast-go/internal/taint/heapranges.testMarkNoEntry
-            func ddiastTestMarkNoEntry(value uint32) {
-            	ddiastSetTestKnob(&ddiastMarkNoEntry, ddiastKnobMarkNoEntry, value)
+            //go:linkname ddiastTestWriteNoEntry github.com/DataDog/dd-iast-go/internal/taint/heapranges.testWriteNoEntry
+            func ddiastTestWriteNoEntry(value uint32) {
+            	ddiastSetTestKnob(&ddiastWriteNoEntry, ddiastKnobWriteNoEntry, value)
             }
             
             //go:linkname ddiastTestClearFailures github.com/DataDog/dd-iast-go/internal/taint/heapranges.testClearFailures
@@ -2149,7 +2149,7 @@ aspects:
             		return false
             	}
             	mp, processor := ddiastEnter()
-            	if mp != nil && knobs&ddiastKnobMarkNoEntry != 0 {
+            	if mp != nil && knobs&ddiastKnobWriteNoEntry != 0 {
             		ddiastLeave(mp, processor)
             		mp = nil
             	}
@@ -5448,8 +5448,8 @@ aspects:
             //go:linkname testMarkFailures
             func testMarkFailures(uint32)
             
-            //go:linkname testMarkNoEntry
-            func testMarkNoEntry(uint32)
+            //go:linkname testWriteNoEntry
+            func testWriteNoEntry(uint32)
             
             //go:linkname testSetFailures
             func testSetFailures(uint32)
@@ -5743,7 +5743,7 @@ aspects:
             	ddheapknobs.SetRangeLimit = testRangeLimit
             	ddheapknobs.ClearFailures = testClearFailures
             	ddheapknobs.MarkFailures = testMarkFailures
-            	ddheapknobs.MarkNoEntry = testMarkNoEntry
+            	ddheapknobs.WriteNoEntry = testWriteNoEntry
             	ddheapknobs.SetFailures = testSetFailures
             	ddheapknobs.CopyFailures = testCopyFailures
             	ddheapknobs.MapFailures = testMapFailures
