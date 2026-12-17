@@ -29,7 +29,6 @@ func setStrconvReady(ready bool) {
 	heapranges.SetStrconvReady(ready)
 }
 
-// strconvHookPoints is the number of functions of strconv that the rules hook.
 const strconvHookPoints = 5
 
 // EnterStrconv reports whether a strconv hook wraps the current call. It returns false in the call that the

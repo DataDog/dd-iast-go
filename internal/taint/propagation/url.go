@@ -27,7 +27,6 @@ func setURLReady(ready bool) {
 	heapranges.SetURLReady(ready)
 }
 
-// urlHookPoints is the number of functions of net/url that the rules hook.
 const urlHookPoints = 2
 
 // EnterURL reports whether a net/url hook wraps the current call. It returns false in the call that the wrapper
