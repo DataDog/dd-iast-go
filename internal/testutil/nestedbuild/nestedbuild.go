@@ -28,6 +28,10 @@ import (
 // machine. All the test processes of the machine use the same file.
 const lockName = "dd-iast-go-nested-build.lock"
 
+// outputWait is the longest wait for the output of a command after the
+// command ended or was stopped.
+const outputWait = 10 * time.Second
+
 // heldEnv is set while this process holds the lock. A build that runs tests
 // (a nested "go test") gives it to these tests, which must not wait for the
 // lock of their parent.
@@ -76,6 +80,11 @@ func CombinedOutput(tb testing.TB, name string, limit time.Duration, cmd *exec.C
 	tb.Helper()
 	var output bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &output, &output
+	// A build tool starts the compiler and other tools as child processes. They get the output of the
+	// command, and the wait for the command ends only when the last of them closes it. So the limit must stop
+	// the whole group, and the wait for the output must have a bound.
+	ownGroup(cmd)
+	cmd.WaitDelay = outputWait
 	err := Run(tb, name, limit, func(ctx context.Context) error {
 		if cmd.Env != nil {
 			// The environment of the command was made before the lock was taken.
@@ -90,7 +99,7 @@ func CombinedOutput(tb testing.TB, name string, limit time.Duration, cmd *exec.C
 		case err := <-done:
 			return err
 		case <-ctx.Done():
-			_ = cmd.Process.Kill()
+			killGroup(cmd)
 			return errors.Join(ctx.Err(), <-done)
 		}
 	})
