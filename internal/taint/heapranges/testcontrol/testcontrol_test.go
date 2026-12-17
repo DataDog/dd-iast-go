@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
@@ -35,6 +36,15 @@ func TestProductionCodeDoesNotImportTestControl(t *testing.T) {
 	}
 	if slices.Contains(deps, pkg) {
 		t.Fatalf("production code depends on %s", pkg)
+	}
+}
+
+func TestWaitForFreeMemory(t *testing.T) {
+	if !testcontrol.WaitForFreeMemory(0, 0) {
+		t.Error("a wait for 0 bytes failed")
+	}
+	if testcontrol.WaitForFreeMemory(1<<62, 10*time.Millisecond) {
+		t.Error("a wait for more memory than a process can map passed")
 	}
 }
 
