@@ -6,6 +6,8 @@
 // Package knobs exposes test hooks for the propagation wrappers.
 package knobs
 
+import "unsafe"
+
 var (
 	// Ready reports whether the io.ReadAll wrapper is on.
 	Ready func() bool
@@ -70,8 +72,8 @@ var (
 )
 
 var (
-	// JSONHookPoints is the number of functions of encoding/json that the rules hook in this build: 0 in a
-	// build that has the second implementation of encoding/json.
+	// JSONHookPoints is the number of functions of encoding/json that the rules hook in this build, for the
+	// implementation of encoding/json that the build has.
 	JSONHookPoints uint64
 	// JSONReady reports whether the encoding/json wrappers are on.
 	JSONReady func() bool
@@ -92,4 +94,25 @@ var (
 	FillTypeAnswers func() (restore func())
 	// SetTypeWalkLimit sets the number of types that 1 check of a destination type visits. 0 sets the default.
 	SetTypeWalkLimit func(limit int)
+)
+
+var (
+	// SetJSONV2HooksOff turns off the named hooks of the second implementation of encoding/json, and turns
+	// the other ones on. The names are those of the self-test.
+	SetJSONV2HooksOff func(hooks ...string)
+	// JSONDecoderWord returns the decoder word of this goroutine: 0, or the address of the decoder whose
+	// Decode method runs, with 1 in its low bit when that decoder reads its value.
+	JSONDecoderWord func() uintptr
+	// SetJSONDecoderWord sets the decoder word of this goroutine, and returns the word that it replaces.
+	SetJSONDecoderWord func(word uintptr) uintptr
+	// ForgetJSONDecoderWords removes the decoder word that a goroutine left when it ended.
+	ForgetJSONDecoderWords func()
+	// PrivateArray reports whether the array of a slice is memory that only instrumented code writes: each of
+	// its ranges has that kind, or, with no range, the array has that record.
+	PrivateArray func(array []byte) bool
+	// KeepPrivate records that only instrumented code writes the array of a slice, which has no range.
+	KeepPrivate func(array []byte)
+	// JSONDecoderBuffer returns the jsontext decoder of a json.Decoder of the second implementation of
+	// encoding/json, and its read buffer.
+	JSONDecoderBuffer func(decoder unsafe.Pointer) (inner unsafe.Pointer, buffer []byte)
 )

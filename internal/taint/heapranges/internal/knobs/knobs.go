@@ -10,6 +10,7 @@ import "unsafe"
 
 var (
 	HookWord        func(uint64, bool) uint64
+	GoroutineSize   func() (uintptr, uintptr)
 	SetHookOwner    func(uint64)
 	OnStack         func(unsafe.Pointer) bool
 	StackConcat     func() bool

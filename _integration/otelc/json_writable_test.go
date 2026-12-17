@@ -330,9 +330,6 @@ func (w *writableJSON) concurrentMap() {
 // application can write, or that the decoder gives to code of the application. A value is reported only when
 // its bytes are those that the request sent, and each report has only the data of its own request.
 func TestJSONOnWritableBuffers(t *testing.T) {
-	if jsonV2 {
-		t.Skip("this build has the second implementation of encoding/json")
-	}
 	if childMode(t) == "" {
 		runChild(t, "on", "DD_IAST_REDACTION_ENABLED=false", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TRUNCATION_MAX_VALUE=4096")
 		return
@@ -357,6 +354,7 @@ func TestJSONOnWritableBuffers(t *testing.T) {
 			w.unmarshalMethods()
 			w.interfaceField()
 			w.concurrentMap()
+			w.v2Cases()
 		}
 	}
 	testcontrol.ObservedWritesOnly(false)

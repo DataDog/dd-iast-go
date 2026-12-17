@@ -136,9 +136,6 @@ func (s *sharedLabels) expectDecoded(name, value, body string, trusted bool) {
 // was made with its array, and while no code of the application can get a part of it. Both rules then trust its
 // labels. In the other cases its labels are those of memory that the application can write.
 func (s *sharedLabels) decoderBuffers() {
-	if jsonV2 {
-		return
-	}
 	first, second := longValue("first-document"), longValue("second-document")
 	one := `{"name":"` + second + `"}`
 	// The second document starts at the end of the first one: the decoder then has no unread byte when it reads

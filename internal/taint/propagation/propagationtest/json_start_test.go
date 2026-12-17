@@ -20,11 +20,11 @@ import (
 // not work, with 1 log line and 1 count, that the decoder then gives the same values with no range, and that
 // the wrappers work again after a start with no failure.
 func TestJSONSelfTestFindsAMissingHook(t *testing.T) {
-	skipOtherJSON(t)
-	hooks := []string{"(*Decoder).refill", "unquoteBytes", "(*decodeState).valueQuoted", "(*decodeState).literalStore", "(*decodeState).unmarshal"}
+	requireJSONBuild(t)
+	hooks := jsonHookNames()
 	if !runChild(t) {
 		for _, hook := range hooks {
-			if logged := "encoding/json taint propagation disabled: self-test: the hook of " + hook + " does not work"; strings.Count(childOutput, logged) != 1 {
+			if logged := jsonDisabled() + "self-test: the hook of " + hook + " does not work"; strings.Count(childOutput, logged) != 1 {
 				t.Errorf("the child logged %q %d times:\n%s", logged, strings.Count(childOutput, logged), childOutput)
 			}
 		}
@@ -59,14 +59,19 @@ func TestJSONSelfTestFindsAMissingHook(t *testing.T) {
 // TestJSONTelemetry checks that the count of the executed propagations has 1 for each call of a hooked JSON
 // function in a request that is analyzed, and 0 in other cases.
 func TestJSONTelemetry(t *testing.T) {
-	skipOtherJSON(t)
+	requireJSONBuild(t)
 	count := func(call func()) uint64 {
 		before := telemetry.ExecutedPropagation.Load()
 		call()
 		return telemetry.ExecutedPropagation.Load() - before
 	}
-	// Unmarshal calls unmarshal 1 time, then literalStore and unquoteBytes for the string: bytes has no hook on
-	// this path.
+	// The first implementation: Unmarshal calls unmarshal 1 time, then literalStore and unquoteBytes for the
+	// string: bytes has no hook on this path. The second one: Unmarshal, makeString, and 2 calls of fetch, which
+	// look for more input before and after the value.
+	calls := uint64(3)
+	if !firstJSON() {
+		calls = 4
+	}
 	decode := func() {
 		var value string
 		if err := json.Unmarshal([]byte(`"text"`), &value); err != nil || value != "text" {
@@ -84,8 +89,8 @@ func TestJSONTelemetry(t *testing.T) {
 	defer mock.Stop()
 	_, finish := newFixture(t)
 	defer finish()
-	if got := count(decode); got != 3 {
-		t.Errorf("in a request: %d calls counted, want 3", got)
+	if got := count(decode); got != calls {
+		t.Errorf("in a request: %d calls counted, want %d", got, calls)
 	}
 	done := make(chan uint64)
 	go func() { done <- count(decode) }()

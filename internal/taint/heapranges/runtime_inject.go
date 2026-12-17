@@ -204,6 +204,15 @@ func ddiastTestHookWord(value uint64, write bool) uint64 {
 	return gp.ddiastOwner
 }
 
+// ddiastTestGoroutineSize returns the size of the goroutine structure, and the size of the word that this
+// module adds to it.
+//
+//go:linkname ddiastTestGoroutineSize github.com/DataDog/dd-iast-go/internal/taint/heapranges.testGoroutineSize
+func ddiastTestGoroutineSize() (uintptr, uintptr) {
+	var gp g
+	return ddheapunsafe.Sizeof(gp), ddheapunsafe.Sizeof(gp.ddiastOwner)
+}
+
 //go:linkname ddiastTestHookCounts github.com/DataDog/dd-iast-go/internal/taint/heapranges.testHookCounts
 func ddiastTestHookCounts(enable bool, hook uint32) uint64 {
 	if hook == 0 {
@@ -686,6 +695,24 @@ func ddiastTakeGoroutinePrivateRead() bool {
 	return true
 }
 
+// Bit 47 of the owner word of a goroutine: this goroutine holds the decoder record of its request owner.
+const ddiastDecoderBit = uint64(1) << 47
+
+//go:linkname ddiastSetGoroutineDecoderMark github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetGoroutineDecoderMark
+//go:nosplit
+func ddiastSetGoroutineDecoderMark(held bool) {
+	gp := getg()
+	if held {
+		gp.ddiastOwner |= ddiastDecoderBit
+	} else {
+		gp.ddiastOwner &^= ddiastDecoderBit
+	}
+}
+
+//go:linkname ddiastGoroutineDecoderMark github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenGoroutineDecoderMark
+//go:nosplit
+func ddiastGoroutineDecoderMark() bool { return getg().ddiastOwner&ddiastDecoderBit != 0 }
+
 //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
 func ddiastHeapRangesNeedRuntime() {}
 
@@ -830,6 +857,24 @@ func ddiastSetJSONReady(ready bool) {
 		ddiastJSONReady.Store(1)
 	} else {
 		ddiastJSONReady.Store(0)
+	}
+}
+
+var ddiastJSONV2Ready ddheapatomic.Uint32
+
+// ddiastJSONV2IsReady is the guard of the woven hooks of the second implementation of encoding/json. The flag
+// is in the runtime for the same reason as the io.ReadAll flag.
+//
+//go:linkname ddiastJSONV2IsReady
+//go:nosplit
+func ddiastJSONV2IsReady() bool { return ddiastJSONV2Ready.Load() != 0 }
+
+//go:linkname ddiastSetJSONV2Ready github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetJSONV2Ready
+func ddiastSetJSONV2Ready(ready bool) {
+	if ready {
+		ddiastJSONV2Ready.Store(1)
+	} else {
+		ddiastJSONV2Ready.Store(0)
 	}
 }
 

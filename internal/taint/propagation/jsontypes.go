@@ -113,6 +113,7 @@ func walkDestination(t reflect.Type) (answer, complete bool) {
 	if limit <= 0 {
 		limit = typeWalkTypes
 	}
+	streamMethods := jsonVariant() == jsonVariantV2
 	seen := map[reflect.Type]struct{}{t: {}}
 	pending := []reflect.Type{t}
 	add := func(next reflect.Type) {
@@ -136,6 +137,9 @@ func walkDestination(t reflect.Type) (answer, complete bool) {
 				return true, true
 			}
 		}
+		if streamMethods && hasStreamMethod(current) {
+			return true, true
+		}
 		switch current.Kind() {
 		case reflect.Pointer, reflect.Array, reflect.Slice:
 			add(current.Elem())
@@ -150,6 +154,20 @@ func walkDestination(t reflect.Type) (answer, complete bool) {
 		}
 	}
 	return false, true
+}
+
+// hasStreamMethod reports whether t, or a pointer to t, has the unmarshal method of the second implementation of
+// encoding/json, which gets the decoder. The method is found by its name: the interface that has it is in a
+// package that the first implementation does not have.
+func hasStreamMethod(t reflect.Type) bool {
+	if _, found := t.MethodByName("UnmarshalJSONFrom"); found {
+		return true
+	}
+	if t.Kind() == reflect.Pointer {
+		return false
+	}
+	_, found := reflect.PointerTo(t).MethodByName("UnmarshalJSONFrom")
+	return found
 }
 
 func init() {
