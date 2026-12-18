@@ -63,7 +63,7 @@ func raceBuild() bool {
 
 func exerciseMark(scenario string) bool {
 	if knobs.InitSlabWorker == nil || knobs.SetGate == nil || knobs.CompareEntry == nil || knobs.ReadEntry == nil ||
-		knobs.MakeRecord == nil || knobs.RecordDetails == nil || knobs.MarkFailures == nil || knobs.MarkNoEntry == nil {
+		knobs.MakeRecord == nil || knobs.RecordDetails == nil || knobs.MarkFailures == nil || knobs.WriteNoEntry == nil {
 		return false
 	}
 	stopCollector()
@@ -187,15 +187,15 @@ func exerciseMark(scenario string) bool {
 			return false
 		}
 		// A thread that cannot enter the taint store drops the labels of a labeled object, and counts them.
-		knobs.MarkNoEntry(1)
+		knobs.WriteNoEntry(1)
 		clean := !heapranges.Mark(p, 8, sqlMark) && knobs.ReadEntry(p) == 0 && heapranges.DroppedWrites() == drops
-		knobs.MarkNoEntry(0)
+		knobs.WriteNoEntry(0)
 		if !clean || !heapranges.Set(p, 8, a, heapranges.Immutable) {
 			return false
 		}
-		knobs.MarkNoEntry(1)
+		knobs.WriteNoEntry(1)
 		failed = !heapranges.Mark(p, 8, sqlMark)
-		knobs.MarkNoEntry(0)
+		knobs.WriteNoEntry(0)
 		if !failed || !poisoned() || heapranges.DroppedWrites() != drops+1 {
 			return false
 		}

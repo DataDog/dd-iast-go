@@ -94,7 +94,8 @@ func (log *RangeLog) Apply(dst unsafe.Pointer, n uintptr, kind Kind, self Owner)
 	return ok
 }
 
-// DroppedWrites returns the number of range records that the runtime dropped because it had no room to retire them.
+// DroppedWrites returns the number of write operations that lost labels because the store had no free range
+// record or the thread had no processor.
 func DroppedWrites() uint64 {
 	if runtimeDroppedWrites == nil {
 		return 0

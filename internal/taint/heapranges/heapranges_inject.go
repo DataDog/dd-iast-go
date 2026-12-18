@@ -318,8 +318,8 @@ func testClearFailures(uint32)
 //go:linkname testMarkFailures
 func testMarkFailures(uint32)
 
-//go:linkname testMarkNoEntry
-func testMarkNoEntry(uint32)
+//go:linkname testWriteNoEntry
+func testWriteNoEntry(uint32)
 
 //go:linkname testSetFailures
 func testSetFailures(uint32)
@@ -613,7 +613,7 @@ var _ = func() bool {
 	ddheapknobs.SetRangeLimit = testRangeLimit
 	ddheapknobs.ClearFailures = testClearFailures
 	ddheapknobs.MarkFailures = testMarkFailures
-	ddheapknobs.MarkNoEntry = testMarkNoEntry
+	ddheapknobs.WriteNoEntry = testWriteNoEntry
 	ddheapknobs.SetFailures = testSetFailures
 	ddheapknobs.CopyFailures = testCopyFailures
 	ddheapknobs.MapFailures = testMapFailures
