@@ -171,15 +171,23 @@ func TestReportExecutedLowerings(t *testing.T) {
 	heartbeat.Report(record(&got))
 	assert.Equal(t, []submission{{"executed.propagation", nil, 12}}, executedPropagation(got), "heartbeat 1")
 
+	// A heartbeat with a lower verbosity reports nothing, and loses nothing.
+	config.TelemetryVerbosity = config.LogLevelInformation
+	lowerings = 7
+	got = nil
+	heartbeat.Report(record(&got))
+	assert.Empty(t, executedPropagation(got), "heartbeat 2, verbosity INFORMATION")
+
 	// The runtime count never resets: the heartbeat reports its increase only.
+	config.TelemetryVerbosity = config.LogLevelDebug
 	lowerings = 9
 	got = nil
 	heartbeat.Report(record(&got))
-	assert.Equal(t, []submission{{"executed.propagation", nil, 4}}, executedPropagation(got), "heartbeat 2")
+	assert.Equal(t, []submission{{"executed.propagation", nil, 4}}, executedPropagation(got), "heartbeat 3")
 
 	got = nil
 	heartbeat.Report(record(&got))
-	assert.Empty(t, executedPropagation(got), "heartbeat 3")
+	assert.Empty(t, executedPropagation(got), "heartbeat 4")
 }
 
 func TestCount(t *testing.T) {

@@ -441,8 +441,8 @@ func TestRuntimeDrift(t *testing.T) {
 
 func TestLoweringHookPoints(t *testing.T) {
 	for file, pattern := range map[string]string{
-		"orchestrion.yml": `(?m)^  - id: heap\.lowering\.\w+$`,
-		"otelc.yml":       `(?m)^lowering_\w+:$`,
+		"orchestrion.yml": `(?m)^  - id: heap\.lowering\.\w+\r?$`,
+		"otelc.yml":       `(?m)^lowering_\w+:\r?$`,
 	} {
 		rules, err := os.ReadFile(file) //nolint:gosec // The test reads the rule files of its package.
 		if err != nil {

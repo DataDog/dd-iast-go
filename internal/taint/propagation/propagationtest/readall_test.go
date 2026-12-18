@@ -423,8 +423,10 @@ func TestReadAllExecutedPropagation(t *testing.T) {
 			<-done
 		}
 	}
-	if got := count(func() { readTainted(); readClean(); readTainted() }); got != 3 {
-		t.Errorf("3 calls in a request: %d calls counted", got)
+	for i, call := range []func(){readTainted, readClean, readTainted} {
+		if got := count(call); got != 1 {
+			t.Errorf("call %d in a request: %d calls counted, want 1", i+1, got)
+		}
 	}
 	if got := count(outside(readTainted)); got != 0 {
 		t.Errorf("1 call on a goroutine with no request: %d calls counted", got)

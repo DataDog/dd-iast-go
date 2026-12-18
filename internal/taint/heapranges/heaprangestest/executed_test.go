@@ -114,7 +114,6 @@ func TestExecutedLowerings(t *testing.T) {
 	owner := heapranges.OwnerOf(slot, generation)
 	origin := heapranges.Origin(uint64(owner) | 1<<46)
 
-	// Index 0 is the clean input, index 1 is the tainted input.
 	var data [2][]byte
 	var text [2]string
 	var runes [2][]rune
@@ -134,7 +133,6 @@ func TestExecutedLowerings(t *testing.T) {
 		t.Fatal("cannot label the tainted input")
 	}
 
-	// want is the number of hook invocations, for the clean input and for the tainted input.
 	operations := []struct {
 		name string
 		run  func(input int)

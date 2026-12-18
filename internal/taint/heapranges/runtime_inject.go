@@ -37,11 +37,11 @@ func ddiastHookReady(hook uint64) bool {
 // ddiastCountExecuted is 1 when the telemetry verbosity is debug.
 var ddiastCountExecuted ddheapatomic.Uint32
 
-// The padding keeps the counter on cache lines that no other runtime variable uses.
+// The padding keeps the counter away from each other variable, for cache lines of 128 bytes at most.
 var ddiastExecuted struct {
-	_     [56]byte
+	_     [120]byte
 	count ddheapatomic.Uint64
-	_     [56]byte
+	_     [120]byte
 }
 
 // ddiastCountExecution is not inlined: the code that it adds to ddiastHookReady, which each guard calls, is
