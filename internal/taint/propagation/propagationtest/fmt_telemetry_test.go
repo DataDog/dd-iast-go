@@ -17,11 +17,12 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/config"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/heartbeat"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/testcontrol"
 	"github.com/DataDog/dd-iast-go/internal/taint/propagation/internal/knobs"
 )
 
 var hookedFunctions = knobs.FmtHookPoints + knobs.StringsHookPoints + knobs.BytesHookPoints + knobs.StrconvHookPoints + knobs.URLHookPoints +
-	knobs.ReaderHookPoints + knobs.JSONHookPoints
+	knobs.ReaderHookPoints + knobs.JSONHookPoints + knobs.ReadAllHookPoints + testcontrol.LoweringHookPoints()
 
 var errFormatted = errors.New("failed")
 
