@@ -28,9 +28,6 @@ func ddiastHookReady(hook uint64) bool {
 		gp.ddiastOwner &^= ddiastTokenMask
 		return false
 	}
-	if ddiastCountExecuted.Load() != 0 {
-		ddiastCountExecution(gp)
-	}
 	return ddiastSafeContext(gp)
 }
 
@@ -44,8 +41,10 @@ var ddiastExecuted struct {
 	_     [120]byte
 }
 
-// ddiastCountExecution is not inlined: the code that it adds to ddiastHookReady, which each guard calls, is
-// 1 load and 1 branch.
+// ddiastCountExecution counts 1 invocation of a hook in a goroutine that has a request owner. The taint test
+// function of each guard calls it, and not ddiastHookReady: a guard must inline ddiastHookReady, and a call
+// makes it too large for the inliner. So an invocation in a context where the hook is not ready is not counted;
+// the hook does no work there.
 //
 //go:nosplit
 //go:noinline
@@ -282,6 +281,9 @@ func ddiastKnobCountHook(hook int) { ddiastHookCounts[hook-1].Add(1) }
 //go:noinline
 //go:nosplit
 func ddiastTaintedStrings(a []string) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
 	for i := 0; i < len(a); i++ {
 		p := ddheapunsafe.Pointer(ddheapunsafe.StringData(a[i]))
 		n := uintptr(len(a[i]))
@@ -295,12 +297,26 @@ func ddiastTaintedStrings(a []string) bool {
 //go:noinline
 //go:nosplit
 func ddiastTaintedBytes(p *byte, n int) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
 	return n >= 2 && ddiastMayHaveTaint(ddheapunsafe.Pointer(p), uintptr(n)) && ddiastAny(ddheapunsafe.Pointer(p), uintptr(n))
 }
 
 //go:noinline
 //go:nosplit
 func ddiastTaintedString(s string) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
+	return ddiastStringHasTaint(s)
+}
+
+// ddiastStringHasTaint is ddiastTaintedString for the callers that are not a guard: it does not count.
+//
+//go:noinline
+//go:nosplit
+func ddiastStringHasTaint(s string) bool {
 	p, n := ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), uintptr(len(s))
 	return ddiastMayHaveTaint(p, n) && ddiastAny(p, n)
 }
@@ -308,6 +324,9 @@ func ddiastTaintedString(s string) bool {
 //go:noinline
 //go:nosplit
 func ddiastTaintedRunes(a []rune) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
 	if len(a) == 0 {
 		return false
 	}
@@ -318,6 +337,9 @@ func ddiastTaintedRunes(a []rune) bool {
 //go:noinline
 //go:nosplit
 func ddiastTaintedGrow(p ddheapunsafe.Pointer, newLen, num int, et *_type) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
 	if et.Pointers() || et.Size_ == 0 || p == nil || newLen < 0 || newLen <= num {
 		return false
 	}
@@ -341,7 +363,7 @@ func ddiastHeapCopyStrings(dst ddheapunsafe.Pointer, a []string, kind uint8) {
 		n := uintptr(len(s))
 		src := ddheapunsafe.Pointer(ddheapunsafe.StringData(s))
 		part := ddheapunsafe.Add(dst, offset)
-		if part != src && ddiastTaintedString(s) {
+		if part != src && ddiastStringHasTaint(s) {
 			ddiastHeapCopy(part, src, n, kind)
 		}
 		offset += n
