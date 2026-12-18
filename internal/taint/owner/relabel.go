@@ -22,6 +22,8 @@ func coarseOrigin(from, to constants.Origin) bool {
 		return from == constants.OriginHttpRequestHeader
 	case constants.OriginHttpRequestPathParameter:
 		return from == constants.OriginHttpRequestPath
+	case constants.OriginHttpRequestMultipartParameter:
+		return from == constants.OriginHttpRequestBody
 	default:
 		return false
 	}
@@ -62,11 +64,22 @@ func (t *table) relabelAfter(owner, inner heapranges.Owner, p unsafe.Pointer, n 
 	defer s.mu.Unlock() // +checklocksignore — TryLock is not modeled by checklocks.
 	var storage [heapranges.MaxRanges]heapranges.Range
 	ranges := t.backend.ranges(p, n, storage[:0])
-	if len(ranges) != 1 || ranges[0].Off != 0 || uintptr(ranges[0].Len) != n || ranges[0].Flags&1 != 0 || ranges[0].Origin.Owner() != owner {
+	if len(ranges) == 0 || ranges[0].Origin.Owner() != owner {
 		return
 	}
+	end := uintptr(0)
+	for _, r := range ranges {
+		if uintptr(r.Off) != end || r.Flags&1 != 0 || r.Origin != ranges[0].Origin {
+			return
+		}
+		end += uintptr(r.Len)
+	}
 	index := uint16(uint64(ranges[0].Origin) >> 46 & 0xff)
-	if index >= s.recordCount || !coarseOrigin(s.records[index].origin, to) {
+	if end != n || index >= s.recordCount || !coarseOrigin(s.records[index].origin, to) {
+		return
+	}
+	// Only the body gives a value in several reads, and so in several adjacent ranges.
+	if len(ranges) > 1 && s.records[index].origin != constants.OriginHttpRequestBody {
 		return
 	}
 	t.addSourceLocked(s, owner, p, n, heapranges.Immutable, to, name, unsafe.String((*byte)(p), n)) //nolint:gosec // The caller gives the n bytes of a live string.

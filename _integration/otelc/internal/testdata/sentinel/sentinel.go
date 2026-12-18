@@ -40,6 +40,18 @@ func Run(expectedTool string) error {
 	return run(expectedTool, manifestText, witnesses)
 }
 
+// Manifest returns the text of the expected-hook manifest.
+func Manifest() string { return manifestText }
+
+// Witness uses the named hook of the manifest, and returns an error when the hook does not work.
+func Witness(hook string) error {
+	witness, ok := witnesses[hook]
+	if !ok {
+		return fmt.Errorf("hook %q has no witness", hook)
+	}
+	return witness()
+}
+
 func run(expectedTool, manifestText string, witnesses map[string]func() error) error {
 	if !build.Instrumented() {
 		return errors.New("the program was not built with Orchestrion or otelc")

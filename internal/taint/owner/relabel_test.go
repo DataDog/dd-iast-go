@@ -46,12 +46,15 @@ func TestRelabelOnlyFromCoarseOrigins(t *testing.T) {
 		{constants.OriginHttpRequestBody, constants.OriginHttpRequestParameter, constants.OriginHttpRequestParameter},
 		{constants.OriginHttpRequestHeader, constants.OriginHttpRequestCookieValue, constants.OriginHttpRequestCookieValue},
 		{constants.OriginHttpRequestPath, constants.OriginHttpRequestPathParameter, constants.OriginHttpRequestPathParameter},
+		{constants.OriginHttpRequestBody, constants.OriginHttpRequestMultipartParameter, constants.OriginHttpRequestMultipartParameter},
 		// An origin that the accessor cannot return, and a value that already has a specific origin.
 		{constants.OriginHttpRequestHeader, constants.OriginHttpRequestParameter, constants.OriginHttpRequestHeader},
 		{constants.OriginHttpRequestUri, constants.OriginHttpRequestPathParameter, constants.OriginHttpRequestUri},
 		{constants.OriginHttpRequestQuery, constants.OriginHttpRequestCookieValue, constants.OriginHttpRequestQuery},
 		{constants.OriginHttpRequestParameter, constants.OriginHttpRequestParameter, constants.OriginHttpRequestParameter},
 		{constants.OriginHttpRequestQuery, constants.OriginHttpRequestHeader, constants.OriginHttpRequestQuery},
+		{constants.OriginHttpRequestQuery, constants.OriginHttpRequestMultipartParameter, constants.OriginHttpRequestQuery},
+		{constants.OriginHttpRequestMultipartParameter, constants.OriginHttpRequestParameter, constants.OriginHttpRequestMultipartParameter},
 	} {
 		p := value("value", tc.from, owner)
 		records := s.recordCount
@@ -100,6 +103,32 @@ func TestRelabelOnlyFromCoarseOrigins(t *testing.T) {
 	if s.recordCount != records+1 || f.sets.Load() != sets+1 {
 		t.Fatalf("a clean, foreign, mixed, partial, conflicting or unknown value was relabelled: %d records, %d labels", s.recordCount-records, f.sets.Load()-sets)
 	}
+
+	// A value that the body gave in several reads has several adjacent ranges with the label of the body.
+	body := value("body!", constants.OriginHttpRequestBody, owner)
+	records, sets = records+1, sets+1
+	label, _ = f.label(body)
+	for name, ranges := range map[string][]heapranges.Range{
+		"gap":           {{Len: 2, Origin: label}, {Off: 3, Len: 2, Origin: label}},
+		"short":         {{Len: 2, Origin: label}, {Off: 2, Len: 2, Origin: label}},
+		"late start":    {{Off: 1, Len: 2, Origin: label}, {Off: 3, Len: 2, Origin: label}},
+		"second source": {{Len: 2, Origin: label}, {Off: 2, Len: 3, Origin: label + 1<<46}},
+		"conflict":      {{Len: 2, Origin: label}, {Off: 2, Len: 3, Origin: label, Flags: 1}},
+		"other request": {{Len: 2, Origin: label}, {Off: 2, Len: 3, Origin: heapranges.Origin(uint64(other) | uint64(label)&^uint64(owner))}},
+	} {
+		f.rangeData = ranges
+		table.relabel(owner, body, 5, constants.OriginHttpRequestMultipartParameter, "key")
+		if s.recordCount != records+1 || f.sets.Load() != sets+1 {
+			t.Fatalf("%s: a value that the body does not cover in adjacent ranges was relabelled", name)
+		}
+	}
+	f.rangeData = []heapranges.Range{{Len: 2, Origin: label}, {Off: 2, Len: 1, Origin: label}, {Off: 3, Len: 2, Origin: label}}
+	table.relabel(owner, body, 5, constants.OriginHttpRequestMultipartParameter, "field")
+	f.rangeData = nil
+	if got := sourceOf(body); got.Origin != constants.OriginHttpRequestMultipartParameter || got.Name != "field" || got.Value != "body!" || s.recordCount != records+2 {
+		t.Fatalf("adjacent ranges of the body: source %+v, %d new records", got, s.recordCount-records-1)
+	}
+	records++
 
 	s.mu.Lock()
 	busy := telemetry.TaintDropped[telemetry.OwnerBusy].Load()

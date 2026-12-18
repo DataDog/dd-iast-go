@@ -3,9 +3,9 @@
 // This product includes software developed at Datadog (https://www.datadoghq.com/).
 // Copyright 2026-present Datadog, Inc.
 
-// Command fmtprog calls fmt, strings, bytes and encoding/json, and the readers of bufio, bytes and strings, with values that
-// the compiler can keep on the stack. The escape check compares the decisions of the compiler for this program
-// and for these packages, with and without instrumentation.
+// Command fmtprog calls fmt, strings, bytes and encoding/json, the readers of bufio, bytes and strings, and the
+// request sources, with values that the compiler can keep on the stack. The escape check compares the decisions
+// of the compiler for this program and for these packages, with and without instrumentation.
 package main
 
 import (
@@ -71,7 +71,7 @@ func reads(text string, raw []byte) int {
 
 func main() {
 	if formats("text", []byte("bytes"), len(os.Args))+texts("text", []byte("bytes"), len(os.Args))+transforms(`"te xt\n"`, len(os.Args))+reads("text\nmore text", []byte("bytes"))+
-		decodes([]byte(`{"name":"te\txt","count":"7","Tags":["a","b"]}`)) == 0 {
+		decodes([]byte(`{"name":"te\txt","count":"7","Tags":["a","b"]}`))+requests("text", []byte("bytes")) == 0 {
 		os.Exit(1)
 	}
 }

@@ -1,0 +1,51 @@
+body	query "", path "user-10"
+body	cookie error http: named cookie not present, 0 cookies, 0 named
+body	first line "first line of the body\n" <nil>
+body	read "second l" <nil>
+body	second line "ine, which is longer than the buffer of the reader\n" <nil>
+body	rest 6000 bytes, "a large field. a lar"..."eld. a large field. " <nil>
+body	fmt 126 bytes, "first line of the bo"..."662074686520626f6479"
+body	strings "FIRST LINE OF THE BODY" "first line of the body+first line of the body" "first lin of th body" "FIRST LINE OF THE BODY"
+body	bytes "first line of the body|FIRST LINE OF THE BODY" <nil> "first line of the body&fifi"
+body	readers "first li/rst line" <nil>
+body	strconv and url "\"first line of the body\"" "first+line+of+the+body+%2F" "first line of the body /" <nil>
+form	query "query-of-the-form", path "user-8"
+form	cookie error http: named cookie not present, 0 cookies, 0 named
+form	form values "form-q" "form-value" "form-q"
+form	fmt "form-value|\"form-value\"|       for|form-value  |666f726d2d76616c7565"
+form	strings "FORM-VALUE" "form-value+form-value" "form-v<a>lu" "FORM-VALUE"
+form	bytes "form-value|FORM-VALUE" <nil> "form-value&fofo"
+form	readers "form-val/rm-value" <nil>
+form	strconv and url "\"form-value\"" "form-value+%2F" "form-value /" <nil>
+json	query "", path "user-11"
+json	cookie error http: named cookie not present, 0 cookies, 0 named
+json	record "json-value" "a\tb é" 7 [x y] <nil>
+json	rest of 6038 bytes <nil>
+json	second second-document 6000 bytes, "a large field. a lar"..."eld. a large field. " <nil>
+json	fmt "json-value|\"json-value\"|       jso|json-value  |6a736f6e2d76616c7565"
+json	strings "JSON-VALUE" "json-value+json-value" "json-v<a>lu" "JSON-VALUE"
+json	bytes "json-value|JSON-VALUE" <nil> "json-value&jsjs"
+json	readers "json-val/on-value" <nil>
+json	strconv and url "\"json-value\"" "json-value+%2F" "json-value /" <nil>
+multipart	query "query-of-the-form", path "user-9"
+multipart	cookie error http: named cookie not present, 0 cookies, 0 named
+multipart	parse <nil>
+multipart	field field="field-value"
+multipart	field field="second-value"
+multipart	field large=6000 bytes, "a large field. a lar"..."eld. a large field. "
+multipart	file <nil>
+multipart	file "upload.txt" of 23 bytes: "the content of the file" <nil>
+multipart	form values "query-of-the-form" "field-value" 6000 bytes, "a large field. a lar"..."eld. a large field. "
+multipart	fmt "field-value|\"field-value\"|       fie|field-value |6669656c642d76616c7565"
+multipart	strings "FIELD-VALUE" "field-value+field-value" "fild-v<a>lu" "FIELD-VALUE"
+multipart	bytes "field-value|FIELD-VALUE" <nil> "field-value&fifi"
+multipart	readers "field-va/eld-valu" <nil>
+multipart	strconv and url "\"field-value\"" "field-value+%2F" "field-value /" <nil>
+query	query "query-value", path "user-7"
+query	cookie "cookie-value"
+query	cookie error <nil>, 3 cookies, 2 named
+query	fmt "query-value|\"query-value\"|       que|query-value |71756572792d76616c7565"
+query	strings "QUERY-VALUE" "query-value+query-value" "qury-v<a>lu" "QUERY-VALUE"
+query	bytes "query-value|QUERY-VALUE" <nil> "query-value&ququ"
+query	readers "query-va/ery-valu" <nil>
+query	strconv and url "\"query-value\"" "query-value+%2F" "query-value /" <nil>

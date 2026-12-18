@@ -3,3 +3,6 @@ internal/taint/sources/testdata/*.golden linguist-generated=true
 internal/taint/propagation/testdata/*.golden linguist-generated=true
 _docs/json-coverage-matrix.md linguist-generated=true
 internal/taint/propagation/propagationtest/testdata/*.golden linguist-generated=true
+_integration/otelc/testdata/tool-parity-findings.golden linguist-generated=true
+_integration/otelc/testdata/tool-parity-findings-jsonv2.golden linguist-generated=true
+_integration/otelc/testdata/wrappers-behavior.golden linguist-generated=true

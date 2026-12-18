@@ -1,0 +1,35 @@
+ReadAll of 0 bytes, inner all	"" <nil>	inner: all(512)=0,EOF
+ReadAll of 0 bytes, inner 151	"" <nil>	inner: 151(512)=0,EOF
+ReadAll of 0 bytes, inner 600 0 0 151	"" <nil>	inner: 600(512)=0,EOF
+ReadAll of 0 bytes, inner 600 fail all	"" <nil>	inner: 600(512)=0,EOF
+ReadAll of 0 bytes, inner 600 panic all	"" <nil>	inner: 600(512)=0,EOF
+ReadAll of 0 bytes, inner 600 negative all	"" <nil>	inner: 600(512)=0,EOF
+ReadAll of 0 bytes, inner 600 over all	"" <nil>	inner: 600(512)=0,EOF
+ReadAll of 10 bytes, inner all	"\x00\a\x0e\x15\x1c#*18?" <nil>	inner: all(512)=10,<nil> all(502)=0,EOF
+ReadAll of 10 bytes, inner 151	"\x00\a\x0e\x15\x1c#*18?" <nil>	inner: 151(512)=10,<nil> 151(502)=0,EOF
+ReadAll of 10 bytes, inner 600 0 0 151	"\x00\a\x0e\x15\x1c#*18?" <nil>	inner: 600(512)=10,<nil> 0(502)=0,EOF
+ReadAll of 10 bytes, inner 600 fail all	"\x00\a\x0e\x15\x1c#*18?" the inner reader failed	inner: 600(512)=10,<nil> fail(502)=0,the inner reader failed
+ReadAll of 10 bytes, inner 600 panic all	panic: the inner reader panics	inner: 600(512)=10,<nil> panic(502)=0,<nil>
+ReadAll of 10 bytes, inner 600 negative all	"\x00\a\x0e\x15\x1c#*18" <nil>	inner: 600(512)=10,<nil> negative(502)=-1,<nil> all(503)=0,EOF
+ReadAll of 10 bytes, inner 600 over all	panic: runtime error: slice bounds out of range [:513] with capacity 512	inner: 600(512)=10,<nil> over(502)=503,<nil>
+ReadAll of 512 bytes, inner all	512 bytes fd2941bab5314200 <nil>	inner: all(512)=512,<nil> all(256)=0,EOF
+ReadAll of 512 bytes, inner 151	512 bytes fd2941bab5314200 <nil>	inner: 151(512)=151,<nil> 151(361)=151,<nil> 151(210)=151,<nil> 151(59)=59,<nil> 151(256)=0,EOF
+ReadAll of 512 bytes, inner 600 0 0 151	512 bytes fd2941bab5314200 <nil>	inner: 600(512)=512,<nil> 0(256)=0,EOF
+ReadAll of 512 bytes, inner 600 fail all	512 bytes fd2941bab5314200 the inner reader failed	inner: 600(512)=512,<nil> fail(256)=0,the inner reader failed
+ReadAll of 512 bytes, inner 600 panic all	panic: the inner reader panics	inner: 600(512)=512,<nil> panic(256)=0,<nil>
+ReadAll of 512 bytes, inner 600 negative all	panic: runtime error: slice bounds out of range [:-1]	inner: 600(512)=512,<nil> negative(256)=-1,<nil>
+ReadAll of 512 bytes, inner 600 over all	panic: runtime error: slice bounds out of range [:257] with capacity 256	inner: 600(512)=512,<nil> over(256)=257,<nil>
+ReadAll of 513 bytes, inner all	513 bytes d502883fca8b8cb5 <nil>	inner: all(512)=512,<nil> all(256)=1,<nil> all(255)=0,EOF
+ReadAll of 513 bytes, inner 151	513 bytes d502883fca8b8cb5 <nil>	inner: 151(512)=151,<nil> 151(361)=151,<nil> 151(210)=151,<nil> 151(59)=59,<nil> 151(256)=1,<nil> 151(255)=0,EOF
+ReadAll of 513 bytes, inner 600 0 0 151	513 bytes d502883fca8b8cb5 <nil>	inner: 600(512)=512,<nil> 0(256)=0,<nil> 0(256)=0,<nil> 151(256)=1,<nil> 151(255)=0,EOF
+ReadAll of 513 bytes, inner 600 fail all	513 bytes d502883fca8b8cb5 the inner reader failed	inner: 600(512)=512,<nil> fail(256)=1,the inner reader failed
+ReadAll of 513 bytes, inner 600 panic all	panic: the inner reader panics	inner: 600(512)=512,<nil> panic(256)=0,<nil>
+ReadAll of 513 bytes, inner 600 negative all	panic: runtime error: slice bounds out of range [:-1]	inner: 600(512)=512,<nil> negative(256)=-1,<nil>
+ReadAll of 513 bytes, inner 600 over all	panic: runtime error: slice bounds out of range [:257] with capacity 256	inner: 600(512)=512,<nil> over(256)=257,<nil>
+ReadAll of 5000 bytes, inner all	5000 bytes 1b5c855ff1052578 <nil>	inner: all(512)=512,<nil> all(256)=256,<nil> all(384)=384,<nil> all(576)=576,<nil> all(896)=896,<nil> all(1408)=1408,<nil> all(2048)=968,<nil> all(1080)=0,EOF
+ReadAll of 5000 bytes, inner 151	5000 bytes 1b5c855ff1052578 <nil>	inner: 151(512)=151,<nil> 151(361)=151,<nil> 151(210)=151,<nil> 151(59)=59,<nil> 151(256)=151,<nil> 151(105)=105,<nil> 151(384)=151,<nil> 151(233)=151,<nil> 151(82)=82,<nil> 151(576)=151,<nil> 151(425)=151,<nil> 151(274)=151,<nil> 151(123)=123,<nil> 151(896)=151,<nil> 151(745)=151,<nil> 151(594)=151,<nil> 151(443)=151,<nil> 151(292)=151,<nil> 151(141)=141,<nil> 151(1408)=151,<nil> 151(1257)=151,<nil> 151(1106)=151,<nil> 151(955)=151,<nil> 151(804)=151,<nil> 151(653)=151,<nil> 151(502)=151,<nil> 151(351)=151,<nil> 151(200)=151,<nil> 151(2048)=151,<nil> 151(1897)=151,<nil> 151(1746)=151,<nil> 151(1595)=151,<nil> 151(1444)=151,<nil> 151(1293)=151,<nil> 151(1142)=111,<nil> 151(1031)=0,EOF
+ReadAll of 5000 bytes, inner 600 0 0 151	5000 bytes 1b5c855ff1052578 <nil>	inner: 600(512)=512,<nil> 0(256)=0,<nil> 0(256)=0,<nil> 151(256)=151,<nil> 151(105)=105,<nil> 151(384)=151,<nil> 151(233)=151,<nil> 151(82)=82,<nil> 151(576)=151,<nil> 151(425)=151,<nil> 151(274)=151,<nil> 151(123)=123,<nil> 151(896)=151,<nil> 151(745)=151,<nil> 151(594)=151,<nil> 151(443)=151,<nil> 151(292)=151,<nil> 151(141)=141,<nil> 151(1408)=151,<nil> 151(1257)=151,<nil> 151(1106)=151,<nil> 151(955)=151,<nil> 151(804)=151,<nil> 151(653)=151,<nil> 151(502)=151,<nil> 151(351)=151,<nil> 151(200)=151,<nil> 151(2048)=151,<nil> 151(1897)=151,<nil> 151(1746)=151,<nil> 151(1595)=151,<nil> 151(1444)=151,<nil> 151(1293)=151,<nil> 151(1142)=111,<nil> 151(1031)=0,EOF
+ReadAll of 5000 bytes, inner 600 fail all	514 bytes db625d1a41687230 the inner reader failed	inner: 600(512)=512,<nil> fail(256)=2,the inner reader failed
+ReadAll of 5000 bytes, inner 600 panic all	panic: the inner reader panics	inner: 600(512)=512,<nil> panic(256)=0,<nil>
+ReadAll of 5000 bytes, inner 600 negative all	panic: runtime error: slice bounds out of range [:-1]	inner: 600(512)=512,<nil> negative(256)=-1,<nil>
+ReadAll of 5000 bytes, inner 600 over all	panic: runtime error: slice bounds out of range [:257] with capacity 256	inner: 600(512)=512,<nil> over(256)=257,<nil>

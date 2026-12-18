@@ -1,0 +1,98 @@
+ReadString 16, inner all	call 0	"first line\n" <nil>	inner: all(16)=16,<nil>
+ReadString 16, inner all	call 1	"second\r\n" <nil>	inner: all(11)=11,<nil>
+ReadString 16, inner all	call 2	"\n" <nil>	inner:
+ReadString 16, inner all	call 3	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(9)=9,<nil> all(16)=16,<nil> all(16)=16,<nil> all(16)=16,<nil>
+ReadString 16, inner all	call 4	"last é line with no end" EOF	inner: all(12)=12,<nil> all(16)=8,<nil> all(8)=0,EOF
+ReadString 16, inner all	call 5	"" EOF	inner: all(16)=0,EOF
+ReadString 16, inner all	call 6	"" EOF	inner: all(16)=0,EOF
+ReadString 16, inner 6	call 0	"first line\n" <nil>	inner: 6(16)=6,<nil> 6(10)=6,<nil>
+ReadString 16, inner 6	call 1	"second\r\n" <nil>	inner: 6(15)=6,<nil> 6(9)=6,<nil>
+ReadString 16, inner 6	call 2	"\n" <nil>	inner:
+ReadString 16, inner 6	call 3	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: 6(12)=6,<nil> 6(6)=6,<nil> 6(16)=6,<nil> 6(10)=6,<nil> 6(4)=4,<nil> 6(16)=6,<nil> 6(10)=6,<nil> 6(4)=4,<nil> 6(16)=6,<nil> 6(10)=6,<nil>
+ReadString 16, inner 6	call 4	"last é line with no end" EOF	inner: 6(16)=6,<nil> 6(10)=6,<nil> 6(4)=4,<nil> 6(16)=6,<nil> 6(10)=2,<nil> 6(8)=0,EOF
+ReadString 16, inner 6	call 5	"" EOF	inner: 6(16)=0,EOF
+ReadString 16, inner 6	call 6	"" EOF	inner: 6(16)=0,EOF
+ReadString 16, inner 20 0 0 6	call 0	"first line\n" <nil>	inner: 20(16)=16,<nil>
+ReadString 16, inner 20 0 0 6	call 1	"second\r\n" <nil>	inner: 0(11)=0,<nil> 0(11)=0,<nil> 6(11)=6,<nil>
+ReadString 16, inner 20 0 0 6	call 2	"\n" <nil>	inner:
+ReadString 16, inner 20 0 0 6	call 3	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: 6(14)=6,<nil> 6(8)=6,<nil> 6(2)=2,<nil> 6(16)=6,<nil> 6(10)=6,<nil> 6(4)=4,<nil> 6(16)=6,<nil> 6(10)=6,<nil> 6(4)=4,<nil> 6(16)=6,<nil> 6(10)=6,<nil>
+ReadString 16, inner 20 0 0 6	call 4	"last é line with no end" EOF	inner: 6(16)=6,<nil> 6(10)=6,<nil> 6(4)=4,<nil> 6(16)=6,<nil> 6(10)=2,<nil> 6(8)=0,EOF
+ReadString 16, inner 20 0 0 6	call 5	"" EOF	inner: 6(16)=0,EOF
+ReadString 16, inner 20 0 0 6	call 6	"" EOF	inner: 6(16)=0,EOF
+ReadString 16, inner 20 fail all	call 0	"first line\n" <nil>	inner: 20(16)=16,<nil>
+ReadString 16, inner 20 fail all	call 1	"second\r" the inner reader failed	inner: fail(11)=2,the inner reader failed
+ReadString 16, inner 20 fail all	call 2	"\n" <nil>	inner: all(16)=16,<nil>
+ReadString 16, inner 20 fail all	call 3	"\n" <nil>	inner:
+ReadString 16, inner 20 fail all	call 4	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(2)=2,<nil> all(16)=16,<nil> all(16)=16,<nil> all(16)=16,<nil>
+ReadString 16, inner 20 fail all	call 5	"last é line with no end" EOF	inner: all(12)=12,<nil> all(16)=8,<nil> all(8)=0,EOF
+ReadString 16, inner 20 fail all	call 6	"" EOF	inner: all(16)=0,EOF
+ReadString 16, inner 20 panic all	call 0	"first line\n" <nil>	inner: 20(16)=16,<nil>
+ReadString 16, inner 20 panic all	call 1	panic: the inner reader panics	inner: panic(11)=0,<nil>
+ReadString 16, inner 20 panic all	call 2	"second\r\n" <nil>	inner: all(11)=11,<nil>
+ReadString 16, inner 20 panic all	call 3	"\n" <nil>	inner:
+ReadString 16, inner 20 panic all	call 4	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(9)=9,<nil> all(16)=16,<nil> all(16)=16,<nil> all(16)=16,<nil>
+ReadString 16, inner 20 panic all	call 5	"last é line with no end" EOF	inner: all(12)=12,<nil> all(16)=8,<nil> all(8)=0,EOF
+ReadString 16, inner 20 panic all	call 6	"" EOF	inner: all(16)=0,EOF
+ReadString 16, inner 20 negative all	call 0	"first line\n" <nil>	inner: 20(16)=16,<nil>
+ReadString 16, inner 20 negative all	call 1	panic: bufio: reader returned negative count from Read	inner: negative(11)=-1,<nil>
+ReadString 16, inner 20 negative all	call 2	"second\r\n" <nil>	inner: all(11)=11,<nil>
+ReadString 16, inner 20 negative all	call 3	"\n" <nil>	inner:
+ReadString 16, inner 20 negative all	call 4	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(9)=9,<nil> all(16)=16,<nil> all(16)=16,<nil> all(16)=16,<nil>
+ReadString 16, inner 20 negative all	call 5	"last é line with no end" EOF	inner: all(12)=12,<nil> all(16)=8,<nil> all(8)=0,EOF
+ReadString 16, inner 20 negative all	call 6	"" EOF	inner: all(16)=0,EOF
+ReadString 16, inner 20 over all	call 0	"first line\n" <nil>	inner: 20(16)=16,<nil>
+ReadString 16, inner 20 over all	call 1	panic: runtime error: slice bounds out of range [:17] with capacity 16	inner: over(11)=12,<nil>
+ReadString 16, inner 20 over all	call 2	panic: runtime error: slice bounds out of range [:17] with capacity 16	inner:
+ReadString 16, inner 20 over all	call 3	panic: runtime error: slice bounds out of range [:17] with capacity 16	inner:
+ReadString 16, inner 20 over all	call 4	panic: runtime error: slice bounds out of range [:17] with capacity 16	inner:
+ReadString 16, inner 20 over all	call 5	panic: runtime error: slice bounds out of range [:17] with capacity 16	inner:
+ReadString 16, inner 20 over all	call 6	panic: runtime error: slice bounds out of range [:17] with capacity 16	inner:
+ReadString 64, inner all	call 0	"first line\n" <nil>	inner: all(64)=64,<nil>
+ReadString 64, inner all	call 1	"second\r\n" <nil>	inner:
+ReadString 64, inner all	call 2	"\n" <nil>	inner:
+ReadString 64, inner all	call 3	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(20)=20,<nil>
+ReadString 64, inner all	call 4	"last é line with no end" EOF	inner: all(60)=20,<nil> all(40)=0,EOF
+ReadString 64, inner all	call 5	"" EOF	inner: all(64)=0,EOF
+ReadString 64, inner all	call 6	"" EOF	inner: all(64)=0,EOF
+ReadString 64, inner 6	call 0	"first line\n" <nil>	inner: 6(64)=6,<nil> 6(58)=6,<nil>
+ReadString 64, inner 6	call 1	"second\r\n" <nil>	inner: 6(63)=6,<nil> 6(57)=6,<nil>
+ReadString 64, inner 6	call 2	"\n" <nil>	inner:
+ReadString 64, inner 6	call 3	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: 6(60)=6,<nil> 6(54)=6,<nil> 6(48)=6,<nil> 6(42)=6,<nil> 6(36)=6,<nil> 6(30)=6,<nil> 6(24)=6,<nil> 6(18)=6,<nil> 6(12)=6,<nil> 6(6)=6,<nil>
+ReadString 64, inner 6	call 4	"last é line with no end" EOF	inner: 6(60)=6,<nil> 6(54)=6,<nil> 6(48)=6,<nil> 6(42)=2,<nil> 6(40)=0,EOF
+ReadString 64, inner 6	call 5	"" EOF	inner: 6(64)=0,EOF
+ReadString 64, inner 6	call 6	"" EOF	inner: 6(64)=0,EOF
+ReadString 64, inner 20 0 0 6	call 0	"first line\n" <nil>	inner: 20(64)=20,<nil>
+ReadString 64, inner 20 0 0 6	call 1	"second\r\n" <nil>	inner:
+ReadString 64, inner 20 0 0 6	call 2	"\n" <nil>	inner:
+ReadString 64, inner 20 0 0 6	call 3	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: 0(64)=0,<nil> 0(64)=0,<nil> 6(64)=6,<nil> 6(58)=6,<nil> 6(52)=6,<nil> 6(46)=6,<nil> 6(40)=6,<nil> 6(34)=6,<nil> 6(28)=6,<nil> 6(22)=6,<nil> 6(16)=6,<nil> 6(10)=6,<nil>
+ReadString 64, inner 20 0 0 6	call 4	"last é line with no end" EOF	inner: 6(64)=6,<nil> 6(58)=6,<nil> 6(52)=6,<nil> 6(46)=6,<nil> 6(40)=0,EOF
+ReadString 64, inner 20 0 0 6	call 5	"" EOF	inner: 6(64)=0,EOF
+ReadString 64, inner 20 0 0 6	call 6	"" EOF	inner: 6(64)=0,EOF
+ReadString 64, inner 20 fail all	call 0	"first line\n" <nil>	inner: 20(64)=20,<nil>
+ReadString 64, inner 20 fail all	call 1	"second\r\n" <nil>	inner:
+ReadString 64, inner 20 fail all	call 2	"\n" <nil>	inner:
+ReadString 64, inner 20 fail all	call 3	"fo" the inner reader failed	inner: fail(64)=2,the inner reader failed
+ReadString 64, inner 20 fail all	call 4	"urth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(64)=64,<nil>
+ReadString 64, inner 20 fail all	call 5	"last é line with no end" EOF	inner: all(58)=18,<nil> all(40)=0,EOF
+ReadString 64, inner 20 fail all	call 6	"" EOF	inner: all(64)=0,EOF
+ReadString 64, inner 20 panic all	call 0	"first line\n" <nil>	inner: 20(64)=20,<nil>
+ReadString 64, inner 20 panic all	call 1	"second\r\n" <nil>	inner:
+ReadString 64, inner 20 panic all	call 2	"\n" <nil>	inner:
+ReadString 64, inner 20 panic all	call 3	panic: the inner reader panics	inner: panic(64)=0,<nil>
+ReadString 64, inner 20 panic all	call 4	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(64)=64,<nil>
+ReadString 64, inner 20 panic all	call 5	"last é line with no end" EOF	inner: all(60)=20,<nil> all(40)=0,EOF
+ReadString 64, inner 20 panic all	call 6	"" EOF	inner: all(64)=0,EOF
+ReadString 64, inner 20 negative all	call 0	"first line\n" <nil>	inner: 20(64)=20,<nil>
+ReadString 64, inner 20 negative all	call 1	"second\r\n" <nil>	inner:
+ReadString 64, inner 20 negative all	call 2	"\n" <nil>	inner:
+ReadString 64, inner 20 negative all	call 3	panic: bufio: reader returned negative count from Read	inner: negative(64)=-1,<nil>
+ReadString 64, inner 20 negative all	call 4	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(64)=64,<nil>
+ReadString 64, inner 20 negative all	call 5	"last é line with no end" EOF	inner: all(60)=20,<nil> all(40)=0,EOF
+ReadString 64, inner 20 negative all	call 6	"" EOF	inner: all(64)=0,EOF
+ReadString 64, inner 20 over all	call 0	"first line\n" <nil>	inner: 20(64)=20,<nil>
+ReadString 64, inner 20 over all	call 1	"second\r\n" <nil>	inner:
+ReadString 64, inner 20 over all	call 2	"\n" <nil>	inner:
+ReadString 64, inner 20 over all	call 3	panic: runtime error: slice bounds out of range [:65] with capacity 64	inner: over(64)=65,<nil>
+ReadString 64, inner 20 over all	call 4	panic: runtime error: slice bounds out of range [:65] with capacity 64	inner:
+ReadString 64, inner 20 over all	call 5	panic: runtime error: slice bounds out of range [:65] with capacity 64	inner:
+ReadString 64, inner 20 over all	call 6	panic: runtime error: slice bounds out of range [:65] with capacity 64	inner:

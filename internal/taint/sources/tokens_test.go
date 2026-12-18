@@ -53,6 +53,8 @@ var bypassTokens = map[int]string{
 	130: "Decoder.refill", 131: "unquoteBytes", 132: "decodeState.valueQuoted", 133: "decodeState.literalStore",
 	// The second implementation of encoding/json.
 	134: "decoderState.fetch", 135: "AppendUnquote", 136: "makeString", 137: "unmarshalObjectAny",
+	// The form reader of mime/multipart.
+	140: "Reader.readForm",
 }
 
 var (
@@ -290,7 +292,7 @@ func TestBypassTokensAreUnique(t *testing.T) {
 // arguments do not escape, so that a hook adds no heap allocation to the function that it wraps.
 func TestHookTargetsDoNotKeepPointers(t *testing.T) {
 	targets := map[string]map[string]bool{
-		"internal/taint/sources": {"BodyRead": true, "QueryValue": true, "RequestParameter": true, "CookieValue": true, "PathParameter": true, "WrappedPathParameter": true},
+		"internal/taint/sources": {"BodyRead": true, "QueryValue": true, "RequestParameter": true, "CookieValue": true, "PathParameter": true, "WrappedPathParameter": true, "MultipartForm": true},
 		"internal/taint/owner":   {"LabelBody": true, "Relabel": true, "RelabelWrapper": true},
 		"internal/taint/propagation": {
 			"EnterFmtFormatter": true, "FmtWrote": true, "FmtPadded": true, "FmtHex": true, "FmtQuoted": true, "FmtFreed": true,
