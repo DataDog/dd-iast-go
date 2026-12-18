@@ -9,6 +9,8 @@ package knobs
 import "unsafe"
 
 var (
+	// ReadAllHookPoints is the number of functions that the rules hook in io.
+	ReadAllHookPoints uint64
 	// Ready reports whether the io.ReadAll wrapper is on.
 	Ready func() bool
 	// FailSelfTest runs the self-test of io.ReadAll again with a forced failure.
