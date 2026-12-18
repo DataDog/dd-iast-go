@@ -322,12 +322,21 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 	}
 }
 
-// dropCounterWriters gives, for each function of the runtime source, the number of writes to the 2 counters of
-// dropped labels.
+// dropCounterWriters gives, for each function of the runtime source, the number of places that can write 1 of
+// the 2 counters of dropped labels: a use of a counter that is not a call of Load, or the address of a counter.
 func dropCounterWriters(source string) (map[string]int, error) {
 	file, err := parser.ParseFile(token.NewFileSet(), "runtime_inject.go", source, 0)
 	if err != nil {
 		return nil, err
+	}
+	counter := func(expr ast.Expr) bool {
+		switch value := expr.(type) {
+		case *ast.Ident:
+			return value.Name == "ddiastNoPDrop"
+		case *ast.SelectorExpr:
+			return value.Sel.Name == "dropped"
+		}
+		return false
 	}
 	writers := make(map[string]int)
 	for _, decl := range file.Decls {
@@ -336,21 +345,13 @@ func dropCounterWriters(source string) (map[string]int, error) {
 			continue
 		}
 		ast.Inspect(fn.Body, func(node ast.Node) bool {
-			call, ok := node.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			method, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok || method.Sel.Name == "Load" {
-				return true
-			}
-			switch counter := method.X.(type) {
-			case *ast.Ident:
-				if counter.Name == "ddiastNoPDrop" {
+			switch value := node.(type) {
+			case *ast.SelectorExpr:
+				if counter(value.X) && value.Sel.Name != "Load" {
 					writers[fn.Name.Name]++
 				}
-			case *ast.SelectorExpr:
-				if counter.Sel.Name == "dropped" {
+			case *ast.UnaryExpr:
+				if value.Op == token.AND && counter(value.X) {
 					writers[fn.Name.Name]++
 				}
 			}
@@ -380,12 +381,27 @@ func ddiastCopy() {
 	state := &ddiastRetireState[0]
 	state.dropped.Store(state.dropped.Load() + 1)
 }
+
+func ddiastMap() {
+	state := &ddiastRetireState[0]
+	counter := &state.dropped
+	counter.Add(1)
+}
+
+func ddiastClear() {
+	counter := &ddiastNoPDrop
+	counter.Add(1)
+}
+
+func ddiastDroppedWrites() uint64 {
+	return ddiastNoPDrop.Load() + ddiastRetireState[0].dropped.Load()
+}
 `
 	writers, err = dropCounterWriters(inline)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if writers["ddiastCopy"] != 2 {
-		t.Fatalf("writes of an inline count: got %d, want 2", writers["ddiastCopy"])
+	if want := map[string]int{"ddiastCopy": 2, "ddiastMap": 1, "ddiastClear": 1}; !maps.Equal(writers, want) {
+		t.Fatalf("writers of the drop counters in the sample: got %v, want %v", writers, want)
 	}
 }
