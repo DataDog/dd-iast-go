@@ -438,3 +438,18 @@ func TestRuntimeDrift(t *testing.T) {
 		}
 	})
 }
+
+func TestLoweringHookPoints(t *testing.T) {
+	for file, pattern := range map[string]string{
+		"orchestrion.yml": `(?m)^  - id: heap\.lowering\.\w+$`,
+		"otelc.yml":       `(?m)^lowering_\w+:$`,
+	} {
+		rules, err := os.ReadFile(file) //nolint:gosec // The test reads the rule files of its package.
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(regexp.MustCompile(pattern).FindAll(rules, -1)); got != loweringHookPoints {
+			t.Errorf("%s has %d rules for the runtime lowerings, and the telemetry counts %d hook points", file, got, loweringHookPoints)
+		}
+	}
+}

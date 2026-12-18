@@ -113,6 +113,7 @@ func EnterReadAll(token uint8) bool {
 // ReadAll calls the original io.ReadAll and puts the ranges of each read on the result. io.ReadAll builds a
 // result of several chunks with a copy that has no runtime hook.
 func ReadAll(r io.Reader) ([]byte, error) {
+	countReaderCall()
 	set, index := claimObserver()
 	if set == nil {
 		telemetry.TaintDropped[telemetry.OwnerBusy].Add(1)
@@ -132,6 +133,7 @@ func ReadAll(r io.Reader) ([]byte, error) {
 }
 
 func init() {
+	knobs.ReadAllHookPoints = readAllHookPoints
 	knobs.Ready = readAllReady.Load
 	knobs.FailSelfTest = func() {
 		probeFailure = "readall"

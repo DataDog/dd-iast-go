@@ -33,7 +33,15 @@ func (r *probeReader) Read(p []byte) (int, error) {
 	return n, nil
 }
 
-func init() { startReadAll() }
+// readAllHookPoints is the number of functions of io that the rules hook.
+const readAllHookPoints = 1
+
+func init() {
+	if ioWoven {
+		telemetry.InstrumentedPropagation.Add(readAllHookPoints)
+	}
+	startReadAll()
+}
 
 // startReadAll turns the io.ReadAll wrapper on when its self-test passes.
 func startReadAll() {

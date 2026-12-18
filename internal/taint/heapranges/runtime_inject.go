@@ -28,8 +28,44 @@ func ddiastHookReady(hook uint64) bool {
 		gp.ddiastOwner &^= ddiastTokenMask
 		return false
 	}
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(gp)
+	}
 	return ddiastSafeContext(gp)
 }
+
+// ddiastCountExecuted is 1 when the telemetry verbosity is debug.
+var ddiastCountExecuted ddheapatomic.Uint32
+
+// The padding keeps the counter on cache lines that no other runtime variable uses.
+var ddiastExecuted struct {
+	_     [56]byte
+	count ddheapatomic.Uint64
+	_     [56]byte
+}
+
+// ddiastCountExecution is not inlined: the code that it adds to ddiastHookReady, which each guard calls, is
+// 1 load and 1 branch.
+//
+//go:nosplit
+//go:noinline
+func ddiastCountExecution(gp *g) {
+	if gp.ddiastOwner&(1<<46-1) != 0 {
+		ddiastExecuted.count.Add(1)
+	}
+}
+
+//go:linkname ddiastSetCountExecuted github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetExecutedCount
+func ddiastSetCountExecuted(on bool) {
+	if on {
+		ddiastCountExecuted.Store(1)
+	} else {
+		ddiastCountExecuted.Store(0)
+	}
+}
+
+//go:linkname ddiastExecutedCount github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenExecutedLowerings
+func ddiastExecutedCount() uint64 { return ddiastExecuted.count.Load() }
 
 //go:nosplit
 func ddiastSafeContext(gp *g) bool {

@@ -76,7 +76,22 @@ func growBuffer(a []byte) {
 	loweringBytes = a
 }
 
-func BenchmarkRuntimeLowerings(b *testing.B) {
+func BenchmarkRuntimeLowerings(b *testing.B) { runtimeLowerings(b, func() {}) }
+
+// BenchmarkRuntimeLoweringsCounted runs the operations of BenchmarkRuntimeLowerings in a request, with the count
+// of the hook invocations on: this is the cost of the debug telemetry verbosity.
+func BenchmarkRuntimeLoweringsCounted(b *testing.B) {
+	if !heapranges.Enabled() {
+		b.Skip("requires woven heap tracking")
+	}
+	heapranges.SetExecutedCount(true)
+	defer heapranges.SetExecutedCount(false)
+	// The inputs are clean, so no hook reads the owner: an owner that no request started is sufficient.
+	runtimeLowerings(b, func() { heapranges.SetGoroutineOwner(heapranges.OwnerOf(heapranges.MaxOwners-1, 1)) })
+}
+
+// runtimeLowerings calls enter at the start of each sub-benchmark, on the goroutine that testing starts for it.
+func runtimeLowerings(b *testing.B, enter func()) {
 	data := make([]byte, 64)
 	runes := make([]rune, 64)
 	for i := range data {
@@ -98,6 +113,7 @@ func BenchmarkRuntimeLowerings(b *testing.B) {
 	}
 	for _, op := range operations {
 		b.Run(op.name, func(b *testing.B) {
+			enter()
 			b.ReportAllocs()
 			for b.Loop() {
 				op.fn()

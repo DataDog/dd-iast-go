@@ -74,6 +74,15 @@ func WaitForFreeMemory(needed uint64, limit time.Duration) bool {
 	}
 }
 
+// LoweringHookPoints returns the number of runtime hook points that the build counts in the
+// "instrumented.propagation" metric. It is 0 in a build whose runtime is not woven.
+func LoweringHookPoints() uint64 {
+	if knobs.LoweringHookPoints == nil {
+		return 0
+	}
+	return knobs.LoweringHookPoints()
+}
+
 // Gate returns the state of the gate: 0 is armed, 1 is live, 2 is off, and 3 is tripped.
 func Gate() uint32 {
 	if knobs.Gate == nil {

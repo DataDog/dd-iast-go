@@ -91,6 +91,11 @@ two tools:
   runtime hooks intercept (concatenation, byte and rune conversions, slice
   growth). The runner leaves taint tracking off, so it measures the hooks with
   the gate off.
+- `RuntimeLoweringsCounted` runs the operations of `RuntimeLowerings` in a
+  request, with the count of the hook invocations on (the `DEBUG` telemetry
+  verbosity). It needs taint tracking, so the runner skips it. To run it, build
+  the package with `go tool orchestrion go test` and set
+  `DD_IAST_ENABLED=true` and `DD_IAST_TAINT_TRACKING_ENABLED=true`.
 - `Fmt` measures `fmt.Sprintf` with the formats that the `fmt` hooks handle (a
   copy of a string, a padding, `%q` and `%x`). The hooks make
   `(*buffer).write` and `(*buffer).writeString` of `fmt` too large for the
