@@ -204,6 +204,12 @@ func wovenApplyRanges(ddheapunsafe.Pointer, ddheapunsafe.Pointer, uintptr, Kind,
 //go:linkname wovenDroppedWrites
 func wovenDroppedWrites() uint64
 
+//go:linkname wovenSetExecutedCount
+func wovenSetExecutedCount(bool)
+
+//go:linkname wovenExecutedLowerings
+func wovenExecutedLowerings() uint64
+
 //go:linkname wovenSetReadAllReady
 func wovenSetReadAllReady(bool)
 
@@ -541,6 +547,7 @@ var _ = func() bool {
 	ddheapknobs.GateLiveCount = gateLiveCount
 	ddheapknobs.Arm64HasAtomics = arm64HasAtomics
 	ddheapknobs.OffReason = func() string { return offReason }
+	ddheapknobs.LoweringHookPoints = func() uint64 { return loweringHookPoints }
 	ddheapknobs.MappedByOS = mappedByOS.Load
 	ddheapknobs.AccountedBytes = testAccountedBytes
 	ddheapknobs.PlatformSupported = platformSupported
@@ -583,6 +590,8 @@ var _ = func() bool {
 	runtimeRecordRanges = wovenRecordRanges
 	runtimeApplyRanges = wovenApplyRanges
 	runtimeDroppedWrites = wovenDroppedWrites
+	runtimeSetExecutedCount = wovenSetExecutedCount
+	runtimeExecutedLowerings = wovenExecutedLowerings
 	runtimeSetReadAllReady = wovenSetReadAllReady
 	runtimeSetFmtReady = wovenSetFmtReady
 	runtimeSetStringsReady = wovenSetStringsReady

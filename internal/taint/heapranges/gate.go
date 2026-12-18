@@ -35,8 +35,15 @@ func Armed() bool {
 	return settings.iastEnabled && settings.trackingEnabled && settings.memoryLimit != 0 && runtimeGateState != nil && runtimeGateState() == 0
 }
 
+// loweringHookPoints is the number of runtime functions that have a propagation hook.
+const loweringHookPoints = 8
+
 func init() {
 	settings = readEnvironment()
+	if runtimeEnabled != nil {
+		// The metric tells what the build has, also when taint tracking is off.
+		telemetry.InstrumentedPropagation.Add(loweringHookPoints)
+	}
 	offReason = initializeGate()
 	if offReason != "" && runtimeGateCAS != nil {
 		runtimeGateCAS(0, 2)
