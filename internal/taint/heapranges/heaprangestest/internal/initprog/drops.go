@@ -84,7 +84,6 @@ func exerciseDrops(scenario string) bool {
 	poisoned := func(p unsafe.Pointer) bool {
 		return knobs.ReadEntry(p) == ^uint32(0) && slices.Equal(heapranges.Ranges(p, 8, buffer[:0]), []heapranges.Range{{Len: 8}})
 	}
-	// counted runs 1 write and reports whether it failed and added count to the drop count.
 	counted := func(i int, count uint64) bool {
 		drops := heapranges.DroppedWrites()
 		return !writes[i](target(i)) && heapranges.DroppedWrites() == drops+count
@@ -159,15 +158,16 @@ func exerciseDrops(scenario string) bool {
 		if !ok || !poisoned(target(2)) {
 			return false
 		}
-		// The object has 64 ranges, which is the limit. One more range does not fit, and it counts nothing.
-		entry, _ := makeRangeChain(64, false, false)
+		// The object has 64 ranges, which is the limit. One more range does not fit: the store keeps the first 63
+		// ranges and gives the rest of the object the unknown origin. It counts nothing.
+		entry, want := makeRangeChain(64, false, false)
 		if entry == 0 || !knobs.CompareEntry(target(3), 0, entry) {
 			return false
 		}
+		want[63] = heapranges.Range{Off: want[63].Off, Len: 65536 - want[63].Off, Origin: 1 << 54, Flags: 2}
 		drops := heapranges.DroppedWrites()
 		heapranges.Copy(unsafe.Add(target(3), 300), source, 8, heapranges.Immutable, heapranges.NoOwner)
-		got := heapranges.Ranges(target(3), 512, buffer[:0])
-		return len(got) == 64 && got[63].Origin != b && heapranges.DroppedWrites() == drops
+		return slices.Equal(heapranges.Ranges(target(3), 65536, buffer[:0]), want) && heapranges.DroppedWrites() == drops
 	case "off":
 		if !label() {
 			return false
