@@ -1,0 +1,134 @@
+name: Benchmark report
+# Makes the raw results of the taint tracking benchmark report
+# (_docs/benchmarks). The runs are long, so the workflow starts only for a pull
+# request that changes the benchmarks or the report. It is not a required
+# check: the short runs of the "Benchmarks" job of the CI workflow check that
+# the workloads run.
+on:
+  pull_request:
+    paths:
+      - benchmarks/**
+      - _docs/benchmarks/**
+      - internal/taint/heapranges/heaprangestest/bench_test.go
+      - .github/workflows/benchmark-report.yml
+
+concurrency:
+  group: benchmark-report-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    name: Benchmark report (${{ matrix.tool }}, ${{ matrix.suite }})
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [orchestrion, otelc]
+        suite:
+          - overhead-off
+          - overhead-on-steady
+          - overhead-on-memory
+          - overhead-on-burst
+          - overhead-sampled-out
+          - micro
+          - build
+    env:
+      OUTPUT_DIR: ${{ github.workspace }}/benchmark-report
+      TOOL: ${{ matrix.tool }}
+      SUITE: ${{ matrix.suite }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          # The build suite measures builds with an empty cache, and the two
+          # tools must not share a build cache.
+          cache: false
+      - name: Prepare output directory
+        run: mkdir -p "$OUTPUT_DIR"
+      - name: Run the overhead benchmarks
+        if: startsWith(matrix.suite, 'overhead-')
+        shell: bash
+        run: |
+          case "$SUITE" in
+            overhead-off) arguments=(-taint=off) ;;
+            overhead-on-steady) arguments=(-taint=on -group=steady) ;;
+            overhead-on-memory) arguments=(-taint=on -group=memory) ;;
+            overhead-on-burst) arguments=(-taint=on -group=burst) ;;
+            overhead-sampled-out) arguments=(-taint=sampled-out) ;;
+            *) echo "unknown suite: $SUITE" >&2; exit 1 ;;
+          esac
+          go -C benchmarks/overhead run ./runner -tool="$TOOL" -outputdir="$OUTPUT_DIR" "${arguments[@]}"
+      - name: Run the build suite
+        if: matrix.suite == 'build'
+        run: go -C benchmarks/overhead run ./runner -tool="$TOOL" -outputdir="$OUTPUT_DIR" -suite=build
+      - name: Run the micro benchmarks
+        if: matrix.suite == 'micro'
+        shell: bash
+        env:
+          DD_IAST_TAINT_TRACKING_ENABLED: "true"
+          # 2 commands for each tool. The benchmarks of the second one stop the
+          # timer and force a pass of the runtime worker in each iteration, so a
+          # sample of 1 second of timed work is millions of passes: they run a
+          # fixed number of iterations. The first command has samples of 200 ms:
+          # the tainted operations collect the dead objects between their
+          # batches, and a sample of 1 second is about 10 seconds of run time.
+          TIMED_BENCHMARKS: ^Benchmark(RuntimeLowerings|QuickCheck)$
+          TIMED_LENGTH: 200ms
+          FIXED_BENCHMARKS: ^Benchmark(Set|Copy|SweepHookDeadSpan)$
+          FIXED_LENGTH: 20000x
+        run: |
+          set -o pipefail
+          {
+            echo "tool=$TOOL"
+            echo "suite=micro"
+            echo "revision=$(git rev-parse HEAD)"
+            echo "go_version=$(go version)"
+            echo "goos=$(go env GOOS)"
+            echo "goarch=$(go env GOARCH)"
+            echo "cpu_model=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')"
+            echo "os_version=$(. /etc/os-release && echo "$PRETTY_NAME")"
+            echo "cpu_count=$(nproc)"
+            echo "count=10"
+            echo "bench=$TIMED_BENCHMARKS"
+            echo "benchtime=$TIMED_LENGTH"
+            echo "bench_fixed=$FIXED_BENCHMARKS"
+            echo "benchtime_fixed=$FIXED_LENGTH"
+          } > "$OUTPUT_DIR/metadata.txt"
+          if [[ "$TOOL" == orchestrion ]]; then
+            go tool orchestrion go test -run='^$' -bench="$TIMED_BENCHMARKS" -benchmem -count=10 -benchtime="$TIMED_LENGTH" -timeout=40m \
+              ./internal/taint/heapranges/heaprangestest | tee "$OUTPUT_DIR/results.txt"
+            go tool orchestrion go test -run='^$' -bench="$FIXED_BENCHMARKS" -benchmem -count=10 -benchtime="$FIXED_LENGTH" \
+              ./internal/taint/heapranges/heaprangestest | tee -a "$OUTPUT_DIR/results.txt"
+          else
+            scripts/otelc-test.sh -run='^$' -bench="$TIMED_BENCHMARKS" -benchmem -count=10 -benchtime="$TIMED_LENGTH" -timeout=40m | tee "$OUTPUT_DIR/results.txt"
+            scripts/otelc-test.sh -run='^$' -bench="$FIXED_BENCHMARKS" -benchmem -count=10 -benchtime="$FIXED_LENGTH" \
+              | tee -a "$OUTPUT_DIR/results.txt"
+          fi
+      - name: Add comparison to job summary
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [[ -s "$OUTPUT_DIR/comparison.txt" ]]; then
+            {
+              echo "## Benchmark report (${TOOL}, ${SUITE})"
+              echo '```text'
+              cat "$OUTPUT_DIR/comparison.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-report-${{ matrix.tool }}-${{ matrix.suite }}
+          path: ${{ env.OUTPUT_DIR }}
+          retention-days: 30

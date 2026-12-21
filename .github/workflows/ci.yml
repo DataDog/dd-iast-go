@@ -792,7 +792,7 @@ jobs:
   benchmark:
     runs-on: ubuntu-latest
     name: Benchmarks (${{ matrix.tool }})
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -808,13 +808,62 @@ jobs:
           go-version: oldstable
       - name: Prepare artifact directory
         run: mkdir -p "$BENCHMARK_OUTPUT_DIR"
-      - name: Run benchmarks
+      # These are short runs: they check that each workload runs in each mode
+      # and group, with the same benchmark names in both variants.
+      - name: Run benchmarks (taint tracking off)
         env:
           TOOL: ${{ matrix.tool }}
         run: |
           go -C benchmarks/overhead run ./runner \
             -tool="${TOOL}" \
-            -outputdir="$BENCHMARK_OUTPUT_DIR" \
+            -outputdir="$BENCHMARK_OUTPUT_DIR/off" \
+            -taint=off \
+            -count=2 \
+            -benchtime=100ms \
+            -cpu=1
+      - name: Run benchmarks (taint tracking on, steady group)
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          go -C benchmarks/overhead run ./runner \
+            -tool="${TOOL}" \
+            -outputdir="$BENCHMARK_OUTPUT_DIR/on-steady" \
+            -taint=on \
+            -group=steady \
+            -count=2 \
+            -benchtime=200x \
+            -cpu=1
+      - name: Run benchmarks (taint tracking on, memory group)
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          go -C benchmarks/overhead run ./runner \
+            -tool="${TOOL}" \
+            -outputdir="$BENCHMARK_OUTPUT_DIR/on-memory" \
+            -taint=on \
+            -group=memory \
+            -count=2 \
+            -benchtime=5x \
+            -cpu=1
+      - name: Run benchmarks (taint tracking on, burst group)
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          go -C benchmarks/overhead run ./runner \
+            -tool="${TOOL}" \
+            -outputdir="$BENCHMARK_OUTPUT_DIR/on-burst" \
+            -taint=on \
+            -group=burst \
+            -count=2 \
+            -cpu=1
+      - name: Run benchmarks (requests not sampled)
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          go -C benchmarks/overhead run ./runner \
+            -tool="${TOOL}" \
+            -outputdir="$BENCHMARK_OUTPUT_DIR/sampled-out" \
+            -taint=sampled-out \
             -count=2 \
             -benchtime=100ms \
             -cpu=1
@@ -824,14 +873,16 @@ jobs:
         env:
           TOOL: ${{ matrix.tool }}
         run: |
-          if [[ -s "$BENCHMARK_OUTPUT_DIR/comparison.txt" ]]; then
-            {
-              echo "## IAST overhead benchmark comparison (${TOOL})"
-              echo '```text'
-              cat "$BENCHMARK_OUTPUT_DIR/comparison.txt"
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
+          for run in off on-steady on-memory on-burst sampled-out; do
+            if [[ -s "$BENCHMARK_OUTPUT_DIR/$run/comparison.txt" ]]; then
+              {
+                echo "## IAST overhead benchmark comparison (${TOOL}, ${run})"
+                echo '```text'
+                cat "$BENCHMARK_OUTPUT_DIR/$run/comparison.txt"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
       - name: Upload benchmark results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
