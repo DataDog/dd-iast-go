@@ -45,6 +45,7 @@ const (
 	groupBurst  = "burst"
 
 	suiteOverhead = "overhead"
+	suiteBuild    = "build"
 
 	variantControl = "control"
 	variantIAST    = "iast"
@@ -61,6 +62,8 @@ type options struct {
 	tool      string
 	taint     string
 	group     string
+	suite     string
+	builds    int
 	outputDir string
 	count     int
 	benchtime string
@@ -72,6 +75,8 @@ type flagValues struct {
 	tool      string
 	taint     string
 	group     string
+	suite     string
+	builds    string
 	outputDir string
 	count     string
 	benchtime string
@@ -83,6 +88,8 @@ type configuration struct {
 	tool       string
 	taint      string
 	group      string
+	suite      string
+	builds     int
 	repository string
 	module     string
 	output     *os.Root
@@ -115,7 +122,11 @@ func run(arguments []string) (err error) {
 	defer func() {
 		err = errors.Join(err, cfg.output.Close())
 	}()
-	if err := initializeArtifacts(cfg.output, controlResultsFile, iastResultsFile, comparisonFile, metadataFile); err != nil {
+	artifacts := []string{controlResultsFile, iastResultsFile, comparisonFile, metadataFile}
+	if cfg.suite == suiteBuild {
+		artifacts = append(artifacts, plainResultsFile)
+	}
+	if err := initializeArtifacts(cfg.output, artifacts...); err != nil {
 		return err
 	}
 
@@ -151,6 +162,9 @@ func run(arguments []string) (err error) {
 	buildEnvironment, err := toolEnvironment(cfg.tool)
 	if err != nil {
 		return err
+	}
+	if cfg.suite == suiteBuild {
+		return runBuildSuite(cfg, buildRoot, controlSource, iastSource, buildEnvironment)
 	}
 	if err := buildVariant(cfg.tool, buildEnvironment, "control", controlSource, controlBinary); err != nil {
 		return err
@@ -226,6 +240,13 @@ func parseFlags(arguments []string) (options, error) {
 	if _, ok := groups[values.group]; !ok {
 		return options{}, fmt.Errorf("-group must be %q, %q or %q: %q", groupSteady, groupMemory, groupBurst, values.group)
 	}
+	if values.suite != suiteOverhead && values.suite != suiteBuild {
+		return options{}, fmt.Errorf("-suite must be %q or %q: %q", suiteOverhead, suiteBuild, values.suite)
+	}
+	builds, err := positiveInteger("-builds", values.builds)
+	if err != nil {
+		return options{}, err
+	}
 	selected := selectWorkloads(values.taint, values.group)
 	if !set["bench"] {
 		values.benchmark = selected.benchmark
@@ -257,6 +278,8 @@ func parseFlags(arguments []string) (options, error) {
 		tool:      values.tool,
 		taint:     values.taint,
 		group:     values.group,
+		suite:     values.suite,
+		builds:    builds,
 		outputDir: values.outputDir,
 		count:     count,
 		benchtime: values.benchtime,
@@ -267,11 +290,13 @@ func parseFlags(arguments []string) (options, error) {
 
 func defaultFlagValues() flagValues {
 	return flagValues{
-		tool:  toolOrchestrion,
-		taint: taintOff,
-		group: groupSteady,
-		count: "10",
-		cpu:   "1",
+		tool:   toolOrchestrion,
+		taint:  taintOff,
+		group:  groupSteady,
+		suite:  suiteOverhead,
+		builds: "3",
+		count:  "10",
+		cpu:    "1",
 	}
 }
 
@@ -282,6 +307,8 @@ func newFlagSet(values *flagValues) *flag.FlagSet {
 	flags.StringVar(&values.benchtime, "benchtime", values.benchtime, "run each benchmark for duration `d` or N iterations with Nx (default: 500ms, or the length of the group in mode on)")
 	flags.StringVar(&values.count, "count", values.count, "run `n` independent process samples per variant")
 	flags.StringVar(&values.cpu, "cpu", values.cpu, "use one positive GOMAXPROCS `value`")
+	flags.StringVar(&values.builds, "builds", values.builds, "in the build suite, build each variant `n` times")
+	flags.StringVar(&values.suite, "suite", values.suite, "measure the run-time overhead or the build with `suite` (overhead or build)")
 	flags.StringVar(&values.group, "group", values.group, "in mode on, run the workloads of `group` (steady, memory or burst)")
 	flags.StringVar(&values.taint, "taint", values.taint, "run the variants with taint tracking in `mode` (off, on or sampled-out)")
 	flags.StringVar(&values.tool, "tool", values.tool, "build the variants with `tool` (orchestrion or otelc)")
@@ -386,6 +413,8 @@ func newConfiguration(opts options) (configuration, error) {
 		tool:       opts.tool,
 		taint:      opts.taint,
 		group:      opts.group,
+		suite:      opts.suite,
+		builds:     opts.builds,
 		repository: repository,
 		module:     module,
 		output:     output,
@@ -733,8 +762,13 @@ func writeMetadata(cfg configuration, name string) error {
 	if err != nil {
 		return err
 	}
-	metadata := fmt.Sprintf("tool=%s\ntaint=%s\ngroup=%s\nsuite=%s\nrevision=%s\ngo_version=%s\ngoos=%s\ngoarch=%s\ncpu_model=%s\nos_version=%s\ncpu_count=%d\ncount=%d\nbenchtime=%s\ncpu=%d\nbench=%s\n",
-		cfg.tool, cfg.taint, metadataGroup(cfg), suiteOverhead, revision, goVersion, runtime.GOOS, runtime.GOARCH, cpuModel(), osVersion(), runtime.NumCPU(), cfg.count, cfg.benchtime, cfg.cpu, cfg.benchmark)
+	metadata := fmt.Sprintf("tool=%s\ntaint=%s\ngroup=%s\nsuite=%s\nrevision=%s\ngo_version=%s\ngoos=%s\ngoarch=%s\ncpu_model=%s\nos_version=%s\ncpu_count=%d\n",
+		cfg.tool, cfg.taint, metadataGroup(cfg), cfg.suite, revision, goVersion, runtime.GOOS, runtime.GOARCH, cpuModel(), osVersion(), runtime.NumCPU())
+	if cfg.suite == suiteBuild {
+		metadata += fmt.Sprintf("builds=%d\n", cfg.builds)
+	} else {
+		metadata += fmt.Sprintf("count=%d\nbenchtime=%s\ncpu=%d\nbench=%s\n", cfg.count, cfg.benchtime, cfg.cpu, cfg.benchmark)
+	}
 	if err := cfg.output.WriteFile(name, []byte(metadata), 0o644); err != nil {
 		return fmt.Errorf("write metadata: %w", err)
 	}
@@ -744,7 +778,7 @@ func writeMetadata(cfg configuration, name string) error {
 // metadataGroup returns the group of the run, or "none" when the mode has no
 // group.
 func metadataGroup(cfg configuration) string {
-	if cfg.taint != taintOn {
+	if cfg.taint != taintOn || cfg.suite == suiteBuild {
 		return "none"
 	}
 	return cfg.group
