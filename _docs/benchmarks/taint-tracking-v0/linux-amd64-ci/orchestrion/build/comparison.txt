@@ -1,0 +1,26 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+      │  plain.txt  │          control.txt           │            iast.txt            │
+      │   sec/op    │   sec/op     vs base           │   sec/op     vs base           │
+Build   31.63 ± ∞ ¹   82.50 ± ∞ ¹  ~ (p=0.100 n=3) ²   97.06 ± ∞ ¹  ~ (p=0.100 n=3) ²
+¹ need >= 6 samples for confidence interval at level 0.95
+² need >= 4 samples to detect a difference at alpha level 0.05
+
+      │  plain.txt  │          control.txt           │            iast.txt            │
+      │ cpu-sec/op  │ cpu-sec/op   vs base           │ cpu-sec/op   vs base           │
+Build   120.8 ± ∞ ¹   298.4 ± ∞ ¹  ~ (p=0.100 n=3) ²   350.9 ± ∞ ¹  ~ (p=0.100 n=3) ²
+¹ need >= 6 samples for confidence interval at level 0.95
+² need >= 4 samples to detect a difference at alpha level 0.05
+
+      │   plain.txt    │            control.txt            │             iast.txt              │
+      │ peak-rss-bytes │ peak-rss-bytes  vs base           │ peak-rss-bytes  vs base           │
+Build    404.4Mi ± ∞ ¹    981.2Mi ± ∞ ¹  ~ (p=0.100 n=3) ²    981.5Mi ± ∞ ¹  ~ (p=0.100 n=3) ²
+¹ need >= 6 samples for confidence interval at level 0.95
+² need >= 4 samples to detect a difference at alpha level 0.05
+
+      │   plain.txt   │           control.txt            │             iast.txt             │
+      │ binary-bytes  │ binary-bytes   vs base           │ binary-bytes   vs base           │
+Build   21.89Mi ± ∞ ¹   22.05Mi ± ∞ ¹  ~ (p=0.100 n=3) ²   22.99Mi ± ∞ ¹  ~ (p=0.100 n=3) ²
+¹ need >= 6 samples for confidence interval at level 0.95
+² need >= 4 samples to detect a difference at alpha level 0.05

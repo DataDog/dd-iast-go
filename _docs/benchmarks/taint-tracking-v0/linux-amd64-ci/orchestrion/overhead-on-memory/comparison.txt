@@ -1,0 +1,49 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+                           │ control.txt │              iast.txt              │
+                           │   sec/op    │   sec/op     vs base               │
+FullGC/tainted-0             1.879m ± 0%   1.913m ± 0%  +1.83% (p=0.002 n=10)
+FullGC/tainted-25            1.885m ± 2%   2.055m ± 2%  +9.02% (p=0.000 n=10)
+AllocationChurn/tainted-0    815.1µ ± 7%   828.9µ ± 3%       ~ (p=0.190 n=10)
+AllocationChurn/tainted-25   822.7µ ± 8%   839.2µ ± 5%       ~ (p=0.481 n=10)
+geomean                      1.241m        1.286m       +3.59%
+
+                           │ control.txt  │              iast.txt               │
+                           │     B/op     │    B/op     vs base                 │
+FullGC/tainted-0             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+FullGC/tainted-25            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+AllocationChurn/tainted-0    0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+AllocationChurn/tainted-25   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+geomean                                 ²               +0.00%                ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                           │ control.txt  │              iast.txt               │
+                           │  allocs/op   │ allocs/op   vs base                 │
+FullGC/tainted-0             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+FullGC/tainted-25            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+AllocationChurn/tainted-0    0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+AllocationChurn/tainted-25   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+geomean                                 ²               +0.00%                ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                           │    iast.txt    │
+                           │ taint-drops/op │
+FullGC/tainted-0               0.000 ± 0%
+FullGC/tainted-25              0.000 ± 0%
+AllocationChurn/tainted-0      0.000 ± 0%
+AllocationChurn/tainted-25     0.000 ± 0%
+geomean                                   ¹
+¹ summaries must be >0 to compute geomean
+
+                           │      iast.txt       │
+                           │ taint-lost-bytes/op │
+FullGC/tainted-0                    0.000 ± 0%
+FullGC/tainted-25                   0.000 ± 0%
+AllocationChurn/tainted-0           0.000 ± 0%
+AllocationChurn/tainted-25          0.000 ± 0%
+geomean                                        ¹
+¹ summaries must be >0 to compute geomean

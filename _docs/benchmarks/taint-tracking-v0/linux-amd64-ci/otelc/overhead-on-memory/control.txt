@@ -1,0 +1,90 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1865240 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1868932 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    895183 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    835155 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1910507 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1910774 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    904688 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    818906 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1867396 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1882927 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    830821 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    824385 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1900804 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1867649 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    768845 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    778139 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1862062 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1861442 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    760788 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    760994 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1864931 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1861456 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    783932 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    792494 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1855576 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1855923 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    805801 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    804600 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1857680 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1852947 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    832609 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    816976 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1861488 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1875973 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    833610 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    814127 ns/op	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkFullGC/tainted-0         	      50	   1861250 ns/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   1868947 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    845782 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    817007 ns/op	       0 B/op	       0 allocs/op
+PASS

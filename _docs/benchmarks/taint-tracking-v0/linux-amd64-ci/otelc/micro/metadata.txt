@@ -1,0 +1,14 @@
+tool=otelc
+suite=micro
+revision=a8dcc6ab12983c104234e80c4c67c06c999e5b7e
+go_version=go version go1.27.5 linux/amd64
+goos=linux
+goarch=amd64
+cpu_model=AMD EPYC 7763 64-Core Processor
+os_version=Ubuntu 26.04.1 LTS
+cpu_count=4
+count=10
+bench=^Benchmark(RuntimeLowerings|QuickCheck)$
+benchtime=200ms
+bench_fixed=^Benchmark(Set|Copy|SweepHookDeadSpan)$
+benchtime_fixed=20000x

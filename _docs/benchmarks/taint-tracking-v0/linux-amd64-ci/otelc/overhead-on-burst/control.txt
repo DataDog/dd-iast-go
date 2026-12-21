@@ -1,0 +1,60 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     18563 ns/op	   14155 B/op	     160 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     18476 ns/op	   14155 B/op	     160 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     18954 ns/op	   14155 B/op	     160 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     18631 ns/op	   14155 B/op	     160 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     18757 ns/op	   14155 B/op	     160 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     19581 ns/op	   14154 B/op	     160 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     18607 ns/op	   14155 B/op	     160 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     18657 ns/op	   14155 B/op	     160 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     18606 ns/op	   14155 B/op	     160 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkTaintBurst 	   10000	     18588 ns/op	   14155 B/op	     160 allocs/op
+PASS

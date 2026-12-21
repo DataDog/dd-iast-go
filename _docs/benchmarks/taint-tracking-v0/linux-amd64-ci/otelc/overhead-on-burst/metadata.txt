@@ -1,0 +1,15 @@
+tool=otelc
+taint=on
+group=burst
+suite=overhead
+revision=a8dcc6ab12983c104234e80c4c67c06c999e5b7e
+go_version=go version go1.27.5 linux/amd64
+goos=linux
+goarch=amd64
+cpu_model=AMD EPYC 9V74 80-Core Processor
+os_version=Ubuntu 26.04.1 LTS
+cpu_count=4
+count=10
+benchtime=10000x
+cpu=1
+bench=^Benchmark(TaintBurst)$
