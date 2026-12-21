@@ -11,12 +11,14 @@ import (
 	"testing"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 )
 
-// The runner sets DD_IAST_BENCH_EXPECT ("control" or "iast") and
-// DD_IAST_BENCH_TOOL (the tool that built the variants) to validate each
-// variant before it measures it.
+// The runner sets DD_IAST_BENCH_EXPECT ("control" or "iast"),
+// DD_IAST_BENCH_TOOL (the tool that built the variants) and
+// DD_IAST_BENCH_TAINT (its taint tracking mode) to validate each variant
+// before it measures it.
 
 func TestControlVariant(t *testing.T) {
 	if os.Getenv("DD_IAST_BENCH_EXPECT") != "control" {
@@ -43,6 +45,11 @@ func TestWovenVariant(t *testing.T) {
 	}
 	if tool := os.Getenv("DD_IAST_BENCH_TOOL"); build.Tool() != tool {
 		t.Fatalf("IAST variant was built with %q, want %q", build.Tool(), tool)
+	}
+	// Without this check, a run on a platform with no taint tracking gives the
+	// numbers of the "off" mode with the name of another mode.
+	if taintExpected() && !heapranges.Enabled() {
+		t.Fatalf("taint tracking is not active in mode %q", os.Getenv("DD_IAST_BENCH_TAINT"))
 	}
 
 	mt := mocktracer.Start()

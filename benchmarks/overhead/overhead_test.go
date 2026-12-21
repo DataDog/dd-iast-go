@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"runtime"
 	"strings"
 	"sync/atomic"
@@ -76,28 +77,67 @@ func growBuffer(a []byte) {
 	loweringBytes = a
 }
 
-func BenchmarkRuntimeLowerings(b *testing.B) { runtimeLowerings(b, func() {}) }
+// taintExpected reports whether the runner started this process as a woven variant with taint tracking on. Such
+// a process must not measure a workload with no taint: the result would have the name of a tainted workload.
+func taintExpected() bool {
+	mode := os.Getenv("DD_IAST_BENCH_TAINT")
+	return os.Getenv("DD_IAST_BENCH_EXPECT") == "iast" && (mode == "on" || mode == "sampled-out")
+}
+
+// requireTracking fails the benchmark when the process must have taint tracking, and has none.
+func requireTracking(b *testing.B) {
+	b.Helper()
+	if taintExpected() && !heapranges.Enabled() {
+		b.Fatal("taint tracking is not active in a process that the runner started with taint tracking on")
+	}
+}
+
+// labelInput labels the n bytes at p as the tainted input of a workload, and removes the label at the end of
+// the benchmark. In a process with no taint tracking (the control variant, or taint tracking off), it does
+// nothing: the workload then runs the same operations on the same bytes.
+func labelInput(b *testing.B, p unsafe.Pointer, n uintptr) {
+	b.Helper()
+	requireTracking(b)
+	if !heapranges.Enabled() {
+		return
+	}
+	if !heapranges.Set(p, n, 1, heapranges.Immutable) || !heapranges.Any(p, n) {
+		b.Fatal("the input of the workload has no label")
+	}
+	b.Cleanup(func() { heapranges.Clear(p, n) })
+}
+
+// BenchmarkRuntimeLowerings measures the string and slice operations that have a runtime hook. The
+// sub-benchmarks of "tainted" run the same operations on an input with a label, when taint tracking is on.
+func BenchmarkRuntimeLowerings(b *testing.B) {
+	runtimeLowerings(b, false, func() {})
+	b.Run("tainted", func(b *testing.B) { runtimeLowerings(b, true, func() {}) })
+}
 
 // BenchmarkRuntimeLoweringsCounted runs the operations of BenchmarkRuntimeLowerings in a request, with the count
-// of the hook invocations on: this is the cost of the debug telemetry verbosity.
+// of the hook invocations on: this is the cost of the debug telemetry verbosity. The count needs taint
+// tracking: in the other processes, the workload is the same as BenchmarkRuntimeLowerings.
 func BenchmarkRuntimeLoweringsCounted(b *testing.B) {
-	if !heapranges.Enabled() {
-		b.Skip("requires woven heap tracking")
-	}
+	requireTracking(b)
 	heapranges.SetExecutedCount(true)
 	defer heapranges.SetExecutedCount(false)
 	// The inputs are clean, so no hook reads the owner: an owner that no request started is sufficient.
-	runtimeLowerings(b, func() { heapranges.SetGoroutineOwner(heapranges.OwnerOf(heapranges.MaxOwners-1, 1)) })
+	runtimeLowerings(b, false, func() { heapranges.SetGoroutineOwner(heapranges.OwnerOf(heapranges.MaxOwners-1, 1)) })
 }
 
 // runtimeLowerings calls enter at the start of each sub-benchmark, on the goroutine that testing starts for it.
-func runtimeLowerings(b *testing.B, enter func()) {
+func runtimeLowerings(b *testing.B, tainted bool, enter func()) {
 	data := make([]byte, 64)
 	runes := make([]rune, 64)
 	for i := range data {
 		data[i], runes[i] = 'a', 'a'
 	}
 	s := string(data)
+	if tainted {
+		labelInput(b, unsafe.Pointer(unsafe.SliceData(data)), uintptr(len(data)))                           //nolint:gosec // The input stays live for the benchmark.
+		labelInput(b, unsafe.Pointer(unsafe.StringData(s)), uintptr(len(s)))                                //nolint:gosec // The input stays live for the benchmark.
+		labelInput(b, unsafe.Pointer(unsafe.SliceData(runes)), uintptr(len(runes))*unsafe.Sizeof(runes[0])) //nolint:gosec // The input stays live for the benchmark.
+	}
 	operations := []struct {
 		name string
 		fn   func()
@@ -114,13 +154,19 @@ func runtimeLowerings(b *testing.B, enter func()) {
 	for _, op := range operations {
 		b.Run(op.name, func(b *testing.B) {
 			enter()
+			drops := taintDrops()
 			b.ReportAllocs()
 			for b.Loop() {
 				op.fn()
 			}
+			if tainted {
+				reportTaintDrops(b, drops)
+			}
 		})
 	}
 	resultInt.Store(int64(loweringCapacity))
+	runtime.KeepAlive(data)
+	runtime.KeepAlive(runes)
 }
 
 //go:noinline
@@ -136,21 +182,21 @@ func smallStringBytes(value string) byte {
 func BenchmarkSmallStringBytes(b *testing.B) {
 	for i, name := range []string{"clean", "tainted"} {
 		b.Run(name, func(b *testing.B) {
-			if i == 1 && !heapranges.Enabled() {
-				b.Skip("requires woven heap tracking")
-			}
 			smallBenchmarkSources[i] = make([]byte, 8)
 			data := smallBenchmarkSources[i]
 			copy(data, "abcdefgh")
-			p := unsafe.Pointer(unsafe.SliceData(data)) //nolint:gosec // The source stays live for the benchmark.
-			if i == 1 && (!heapranges.Set(p, uintptr(len(data)), 1, heapranges.Immutable) || !heapranges.Any(p, uintptr(len(data)))) {
-				b.Fatal("could not taint source")
+			if i == 1 {
+				labelInput(b, unsafe.Pointer(unsafe.SliceData(data)), uintptr(len(data))) //nolint:gosec // The source stays live for the benchmark.
 			}
 			value := unsafe.String(unsafe.SliceData(data), len(data)) //nolint:gosec // The source stays live for the benchmark.
+			drops := taintDrops()
 			b.ReportAllocs()
 			var result byte
 			for b.Loop() {
 				result = smallStringBytes(value)
+			}
+			if i == 1 {
+				reportTaintDrops(b, drops)
 			}
 			resultInt.Store(int64(result))
 			runtime.KeepAlive(data)
@@ -466,12 +512,8 @@ func requestHandler() http.Handler {
 // DD_IAST_TAINT_TRACKING_ENABLED=true, the value is tainted, so each hook does its range work.
 func BenchmarkFmt(b *testing.B) {
 	data := []byte(strings.Repeat("value ", 8))
-	p := unsafe.Pointer(unsafe.SliceData(data)) //nolint:gosec // The value stays live through the benchmark.
-	if heapranges.Enabled() && !heapranges.Set(p, uintptr(len(data)), 1, heapranges.Immutable) {
-		b.Fatal("cannot label the value")
-	}
-	b.Cleanup(func() { heapranges.Clear(p, uintptr(len(data))) })
-	value := unsafe.String(unsafe.SliceData(data), len(data)) //nolint:gosec // The value stays live through the benchmark.
+	labelInput(b, unsafe.Pointer(unsafe.SliceData(data)), uintptr(len(data))) //nolint:gosec // The value stays live through the benchmark.
+	value := unsafe.String(unsafe.SliceData(data), len(data))                 //nolint:gosec // The value stays live through the benchmark.
 	const number = 12345
 	for _, shape := range []struct {
 		name   string
@@ -483,10 +525,12 @@ func BenchmarkFmt(b *testing.B) {
 		{"hexadecimal", func() string { return fmt.Sprintf("%x", value) }},
 	} {
 		b.Run(shape.name, func(b *testing.B) {
+			drops := taintDrops()
 			b.ReportAllocs()
 			for b.Loop() {
 				resultInt.Store(int64(len(shape.format())))
 			}
+			reportTaintDrops(b, drops)
 		})
 	}
 }
@@ -498,12 +542,8 @@ func BenchmarkFmt(b *testing.B) {
 // DD_IAST_TAINT_TRACKING_ENABLED=true, the value is tainted, so each hook does its range work.
 func BenchmarkStringsAndBytes(b *testing.B) {
 	data := []byte(strings.Repeat("value ", 8))
-	p := unsafe.Pointer(unsafe.SliceData(data)) //nolint:gosec // The value stays live through the benchmark.
-	if heapranges.Enabled() && !heapranges.Set(p, uintptr(len(data)), 1, heapranges.Immutable) {
-		b.Fatal("cannot label the value")
-	}
-	b.Cleanup(func() { heapranges.Clear(p, uintptr(len(data))) })
-	value := unsafe.String(unsafe.SliceData(data), len(data)) //nolint:gosec // The value stays live through the benchmark.
+	labelInput(b, unsafe.Pointer(unsafe.SliceData(data)), uintptr(len(data))) //nolint:gosec // The value stays live through the benchmark.
+	value := unsafe.String(unsafe.SliceData(data), len(data))                 //nolint:gosec // The value stays live through the benchmark.
 	parts := []string{"SELECT * FROM t WHERE a = '", value, "' AND b = '", value, "'"}
 	var buffer bytes.Buffer
 	for _, shape := range []struct {
@@ -531,10 +571,12 @@ func BenchmarkStringsAndBytes(b *testing.B) {
 		{"upper", func() int { return len(strings.ToUpper(value)) }},
 	} {
 		b.Run(shape.name, func(b *testing.B) {
+			drops := taintDrops()
 			b.ReportAllocs()
 			for b.Loop() {
 				resultInt.Store(int64(shape.call()))
 			}
+			reportTaintDrops(b, drops)
 		})
 	}
 }
