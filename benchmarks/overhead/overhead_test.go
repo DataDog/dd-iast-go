@@ -478,8 +478,8 @@ const sourcesRequest = "POST /users/1843?id=query-value&format=json HTTP/1.1\r\n
 //   - "tainted": the dd-trace-go net/http integration traces the request, so IAST labels its data when taint
 //     tracking is on.
 //
-// The runner leaves taint tracking off: it then compares the hooks with the gate off to the control. Run it
-// with DD_IAST_TAINT_TRACKING_ENABLED=true to measure the same workloads with taint tracking on.
+// In mode "off" of the runner, the workloads compare the hooks with the gate off to the control. In mode "on",
+// the data of the traced request has labels.
 func BenchmarkHTTPRequestSources(b *testing.B) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /users/{id}", func(_ http.ResponseWriter, req *http.Request) {
@@ -546,8 +546,8 @@ func (r *bodyReader) Read(p []byte) (int, error) {
 //   - "clean": the bytes have no taint.
 //   - "tainted": each read sets the label of the request body on its bytes, when taint tracking is on.
 //
-// The runner leaves taint tracking off: it then compares the hook with the gate off to the control. Run it
-// with DD_IAST_TAINT_TRACKING_ENABLED=true to measure the same workloads with taint tracking on.
+// In mode "off" of the runner, the workloads compare the hook with the gate off to the control. In mode "on",
+// the bytes of the "tainted" workload have labels.
 func BenchmarkReadAll(b *testing.B) {
 	data := []byte(strings.Repeat("request body ", 250))
 	for _, name := range []string{"clean", "tainted"} {
@@ -614,8 +614,8 @@ func requestHandler() http.Handler {
 // BenchmarkFmt measures the fmt hooks on the formats that build a query from a value: a copy of a string, a
 // padding, a quoted form and a hexadecimal form.
 //
-// The runner leaves taint tracking off: it then compares the hooks with the gate off to the control. With
-// DD_IAST_TAINT_TRACKING_ENABLED=true, the value is tainted, so each hook does its range work.
+// In mode "off" of the runner, the workload compares the hooks with the gate off to the control. In mode "on",
+// the value is tainted, so each hook does its range work.
 func BenchmarkFmt(b *testing.B) {
 	data := []byte(strings.Repeat("value ", 8))
 	labelInput(b, unsafe.Pointer(unsafe.SliceData(data)), uintptr(len(data))) //nolint:gosec // The value stays live through the benchmark.
@@ -640,8 +640,8 @@ func BenchmarkFmt(b *testing.B) {
 // BenchmarkStringsAndBytes measures the strings and bytes hooks on the calls that build a query from a value:
 // writes to a strings.Builder and to a bytes.Buffer, a join, a replacement and a case change.
 //
-// The runner leaves taint tracking off: it then compares the hooks with the gate off to the control. With
-// DD_IAST_TAINT_TRACKING_ENABLED=true, the value is tainted, so each hook does its range work.
+// In mode "off" of the runner, the workload compares the hooks with the gate off to the control. In mode "on",
+// the value is tainted, so each hook does its range work.
 func BenchmarkStringsAndBytes(b *testing.B) {
 	data := []byte(strings.Repeat("value ", 8))
 	labelInput(b, unsafe.Pointer(unsafe.SliceData(data)), uintptr(len(data))) //nolint:gosec // The value stays live through the benchmark.
