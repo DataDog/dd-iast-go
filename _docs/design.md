@@ -25,7 +25,7 @@ The stack already has:
 Missing:
 
 1. A run of the runner with taint tracking on.
-2. Five workloads (decision 2).
+2. Six workloads (decision 2), and a method that gives valid numbers with taint tracking on (decision 2a).
 3. A measurement of the woven build.
 4. Runs that are long enough for a report, and a place for their raw outputs.
 
@@ -39,13 +39,14 @@ Missing:
 | Tainted concatenation and conversion | Runner, taint tracking on, `RuntimeLowerings` with a tainted input; micro benchmark, state "live tainted" | Tainted input in the runner is new |
 | Tainted SQL sink in a loop | New workload `SQLSink` | New |
 | HTTP request, sampled and sampled out | New workload `TracedRequest`, and `HTTPRoundTrip` (Orchestrion only) | New |
-| Allocation churn and full GC with 25 % tainted objects | New workloads `AllocationChurn` and `FullGC` | New |
+| Allocation churn and full GC with 25 % tainted objects | New workloads `AllocationChurn` and `FullGC` (group `memory`) | New |
 | Clear hook, worst case for one span | Micro benchmark `SweepHookDeadSpan` | Exists |
 | The 3 cases of the check on 16 B, 4 KiB and 1 MiB | Micro benchmark `QuickCheck` | Exists |
 | Comparison of exposed memory with its snapshot | New workload `SnapshotCheck` | New |
 | Cost when off of the hooks that stop inlining | Runner, taint tracking off, `Fmt` and `StringsAndBytes` | Exists |
 | Cost of the counts of the runtime operations and of `io.ReadAll` | Runner, `RuntimeLoweringsCounted` and `ReadAll`, off and on | Runs in "on" mode are new |
-| Cost of the counts of dropped labels | Runner, taint tracking on: the metric `taint-drops/op` of the tainted workloads, and the same workloads when no label is dropped | Runs in "on" mode are new |
+| Cost of a request when its labels are dropped, and the point where taint memory is lost | New workload `TaintBurst`: requests with no pause | New |
+| Rate of labels that one process can sustain | The reclaim rate of the runtime worker (from the code), and the number of labels of one request (measured by `TracedRequest`) | New |
 | Size of the goroutine structure with each tool | The log of the existing test of the allocation class of the goroutine structure, run with each tool | Exists |
 | Binary size, build time, peak memory | New runner suite `build` | New |
 
@@ -63,22 +64,24 @@ The runner sets the same environment for the control and for the woven variant. 
 
 Reason: the sampling rate and the taint tracking switch are read one time at start-up, so one process cannot measure 2 values. A mode of the runner keeps the property that makes its numbers usable: control and woven processes alternate on the same machine.
 
-Two rules follow, for all workloads of the benchmark module:
+Three rules follow, for all workloads of the benchmark module:
 
 - **A workload never skips because the build has no taint tracking.** In the control, a "tainted" workload runs the same operations on the same bytes, with no label. Today 2 workloads skip in this case; with `-taint=on` the runner would stop, because the 2 result sets differ. This PR changes them.
 - **A woven process in mode `on` must prove that taint tracking works.** The validation test of the woven variant fails when the mode is `on` and heap tracking is not enabled, and each tainted workload fails when its input has no label at its start. Without this, a run on a platform with no support gives "off" numbers with an "on" name.
+- **A tainted number is valid only when no label was dropped during its measurement.** Decision 2a gives the method.
 
 Rejected: a second benchmark binary with a build tag for each state (4 builds for each tool, and the states are not build-time facts).
 
-### 2. Five new workloads, in `benchmarks/overhead`
+### 2. Six new workloads, in `benchmarks/overhead`
 
-| Workload | What one iteration does | Sub-benchmarks |
-|---|---|---|
-| `TracedRequest` | A handler wrapped with `httptrace.WrapHandler` reads a query parameter, a form value and a header, builds a SQL query with a concatenation and `fmt.Sprintf`, and runs it. The handler is called directly (no network). | 1 |
-| `SQLSink` | In a traced request, one query on a `database/sql` driver that does nothing. The query has N parts from N different request values. | N = 1, 10 (the limit of ranges in a report), 64 (the limit of ranges for one object); and a clean query |
-| `AllocationChurn` | Allocates 4 096 objects of 64 bytes, labels a share of them, drops them. | 0 % and 25 % labelled |
-| `FullGC` | Drops the set of the iteration before, allocates and labels 100 000 objects of 64 bytes, then calls `runtime.GC()`. Only the `runtime.GC()` call is timed. | 0 % and 25 % labelled |
-| `SnapshotCheck` | In a traced request, a buffer that the application can write has a label; the workload reads its ranges with the function that the SQL sink uses, which compares the bytes with the snapshot. | 4 KiB, and 64 KiB (the scan budget) |
+| Workload | Group | What one iteration does | Sub-benchmarks |
+|---|---|---|---|
+| `TracedRequest` | steady | A handler wrapped with `httptrace.WrapHandler` reads a query parameter, a form value and a header, builds a SQL query with a concatenation and `fmt.Sprintf`, and runs it. The handler is called directly (no network). | 1 |
+| `SQLSink` | steady | In a traced request, one query on a `database/sql` driver that does nothing. The query has N parts from N different request values. | N = 1, 10 (the limit of ranges in a report), 64 (the limit of ranges for one object); and a clean query |
+| `SnapshotCheck` | steady | In a traced request, a buffer that the application can write has a label; the workload reads its ranges with the function that the SQL sink uses, which compares the bytes with the snapshot. | 4 KiB, and 64 KiB (the scan budget) |
+| `FullGC` | memory | Setup, one time, not timed: 100 000 live objects of 64 bytes, a share of them labelled. Timed: one `runtime.GC()` with all the objects live. | 0 % and 25 % labelled |
+| `AllocationChurn` | memory | Not timed: allocate 1 024 objects of 64 bytes and label a share of them. Timed: drop them and call `runtime.GC()`, so the sweep clears the dead labelled objects. | 0 % and 25 % labelled |
+| `TaintBurst` | burst | The request of `TracedRequest`, in a loop with no pause. It reports the share of the requests that give a finding, the dropped labels and the taint memory that is lost. | 1 |
 
 `RuntimeLowerings` also gets a tainted input when taint tracking is on.
 
@@ -87,7 +90,40 @@ Reasons:
 - `TracedRequest` wraps its handler explicitly, so both tools run the same code. `HTTPRoundTrip` (a real server) is traced only with Orchestrion: `dd-trace-go` has no otelc rules for `net/http`. The report gives `HTTPRoundTrip` for Orchestrion, and says for otelc that sampling does not apply to it. `TracedRequest` is the "sampled / sampled out" number for both tools.
 - `SQLSink` with many parts is the "heavy taint" case of the design: a value built from many sources. One query for each request, because the limit of 2 vulnerabilities for each request would make the later queries of a loop cheaper than the first one.
 - The driver that does nothing keeps the database out of the number.
-- Each tainted workload reports `taint-drops/op` (the helper exists). A benchmark makes taint faster than the runtime gets taint memory back, so a part of the iterations can run with no label. The report gives this share next to each tainted number.
+- `FullGC` measures a collection with live labelled objects, and `AllocationChurn` measures the sweep of dead labelled objects. The 2 costs are in different parts of the runtime, so each workload has one of them in its timed part.
+
+### 2a. A tainted workload runs in batches, and waits for the runtime between them
+
+**The fact** (measured on the first workloads of this PR): one runtime worker adds taint memory and takes back the memory of dead labels, 1 024 records each 10 ms. A benchmark loop makes and drops labels much faster. In a loop of requests with no pause, 67 of 2 000 requests kept their taint; the other requests ran with no label. After about 8 000 requests, the 64 MiB of taint memory were all counted as lost, and the process accepted no label until it ended. So a loop with no pause measures the cost of a dropped label, not the cost of taint.
+
+**The method**, for each workload that makes labels, in mode `on`:
+
+- The timed loop stops after each batch. A batch makes fewer labels than the runtime can hold between 2 passes of its worker.
+- Between 2 batches, with the timer stopped, the workload sleeps for one pass of the worker (10 ms), and then waits until the runtime has no dead label that it did not take back (`heapranges.ReadMemoryStats`, `PendingBytes`). The control variant sleeps for the same 10 ms, so that the 2 variants start each batch in a similar state.
+- At its end, the workload fails when a label was dropped or when lost taint memory grew during its run. It reports the 2 values as metrics, so the raw file shows that they are 0.
+- `TaintBurst` is the exception: it has no pause, on purpose. It runs in its own process, because it uses up the taint memory of the process.
+
+**Three groups of workloads in mode `on`**, selected with the runner flag `-group`:
+
+| Group | Workloads | Length of one sample |
+|---|---|---|
+| `steady` (default) | All the workloads, except the 2 groups below | A fixed number of iterations (`-benchtime=5000x`) |
+| `memory` | `FullGC`, `AllocationChurn` | `-benchtime=50x` |
+| `burst` | `TaintBurst` | `-benchtime=10000x` |
+
+Reason for a fixed number of iterations: with the waits, the run time of a workload is the number of its labels divided by the rate of the worker. A sample of 500 ms of timed work on an operation of 50 ns makes 10 million labels, which is more than 3 minutes of waits for one result line.
+
+Mode `off` does not change: no wait, and samples of 500 ms. Mode `sampled-out` runs only the request workloads (`TracedRequest`, `HTTPRequestSources`, `HTTPRoundTrip`, `Health`, `RequestProcessing`), with no wait, because no request makes a label in this mode.
+
+**The micro benchmark of the runtime operations** (`live_tainted` state, in the root module) has the same defect: its results are labelled and die in the loop. This PR gives it the same batches; it can force a pass of the worker with its test control, so it does not sleep.
+
+Rejected:
+
+- A new process for each workload: a request workload loses its labels in its first 100 requests, also in a new process.
+- Loops with no pause, with the share of dropped labels next to each number: 97 % of the iterations would have no taint, so the number is not the cost of taint.
+- A larger limit of taint memory for the benchmark: the rate of the worker is the limit, not the size.
+
+Limit, stated in the report: a batch starts after a sleep, so its first operations run with a colder CPU cache than in a loop with no pause. Both variants have this effect.
 
 ### 3. The woven build is measured by a new suite of the runner: `-suite=build`
 
@@ -111,21 +147,40 @@ Limit, stated in the report: a helper process that a tool starts and does not wa
 
 ### 4. The micro benchmarks run with documented commands, not through the runner
 
+With Orchestrion:
+
 ```console
 DD_IAST_TAINT_TRACKING_ENABLED=true go tool orchestrion go test -run='^$' \
-  -bench='^Benchmark(RuntimeLowerings|QuickCheck|Set|Copy|SweepHookDeadSpan)$' -benchmem -count=10 \
+  -bench='^Benchmark(RuntimeLowerings|QuickCheck)$' -benchmem -count=10 -benchtime=200ms -timeout=40m \
   ./internal/taint/heapranges/heaprangestest
-DD_IAST_TAINT_TRACKING_ENABLED=true scripts/otelc-test.sh -run='^$' \
-  -bench='^Benchmark(RuntimeLowerings|QuickCheck|Set|Copy|SweepHookDeadSpan)$' -benchmem -count=10
+DD_IAST_TAINT_TRACKING_ENABLED=true go tool orchestrion go test -run='^$' \
+  -bench='^Benchmark(Set|Copy|SweepHookDeadSpan)$' -benchmem -count=10 -benchtime=20000x \
+  ./internal/taint/heapranges/heaprangestest
 ```
 
-Reason: these are the 2 supported ways to run woven tests of the root module. The runner copies and builds only the benchmark module; support for a second module is more code than 2 commands in the report.
+With otelc:
 
-### 5. Run length: the defaults of the runner
+```console
+DD_IAST_TAINT_TRACKING_ENABLED=true scripts/otelc-test.sh -run='^$' \
+  -bench='^Benchmark(RuntimeLowerings|QuickCheck)$' -benchmem -count=10 -benchtime=200ms -timeout=40m
+DD_IAST_TAINT_TRACKING_ENABLED=true scripts/otelc-test.sh -run='^$' \
+  -bench='^Benchmark(Set|Copy|SweepHookDeadSpan)$' -benchmem -count=10 -benchtime=20000x
+```
 
-`-count=10 -benchtime=500ms -cpu=1` for the runner, `-count=10` for the micro benchmarks, 3 builds for each variant.
+`Set`, `Copy` and `SweepHookDeadSpan` stop the timer and force a pass of the runtime worker in each iteration, so a sample of 1 second of timed work is millions of passes. They run a fixed number of iterations. The first command has samples of 200 ms: the operations on a tainted input collect the dead objects between their batches, and a sample of 1 second of timed work is about 10 seconds of run time.
 
-Reason: 10 samples in new processes give `benchstat` a confidence interval. About 60 result lines, 2 variants and 10 samples take about 12 minutes for one mode. Longer runs do not remove the noise of a shared CI runner.
+Reason: these are the 2 supported ways to run woven tests of the root module. The runner copies and builds only the benchmark module; support for a second module is more code than 4 commands in the report.
+
+### 5. Run length
+
+| Run | Length |
+|---|---|
+| Runner, mode `off` and mode `sampled-out` | The defaults of the runner: `-count=10 -benchtime=500ms -cpu=1` |
+| Runner, mode `on` | `-count=10 -cpu=1`, and the fixed number of iterations of each group (decision 2a) |
+| Micro benchmarks | `-count=10`; samples of 200 ms for `RuntimeLowerings` and `QuickCheck`; a fixed number of iterations (`-benchtime=20000x`) for `Set`, `Copy` and `SweepHookDeadSpan` |
+| Build suite | 3 builds for each variant |
+
+Reason: 10 samples in new processes give `benchstat` a confidence interval. Longer runs do not remove the noise of a shared CI runner.
 
 ### 6. Go version: `stable`
 
@@ -150,13 +205,13 @@ Reason: a CI artifact expires, and a link to it is dead for the next reader. The
 ### 8. The CI numbers come from a new workflow, `.github/workflows/benchmark-report.yml`
 
 - Trigger: `pull_request`, only when the PR changes `benchmarks/**`, `_docs/benchmarks/**`, the micro benchmark file or the workflow file.
-- Jobs: 2 tools x 5 suites (3 runner modes, micro, build) on `ubuntu-latest`, at the report length, each with a 45-minute limit. Each job uploads its output directory as an artifact.
+- Jobs: 2 tools x 7 suites (mode `off`; mode `on` with each of its 3 groups; mode `sampled-out`; micro; build) on `ubuntu-latest`, at the report length, each with a 45-minute limit. Each job uploads its output directory as an artifact.
 - The Builder downloads the artifacts of one run (`gh run download`) and commits them. The report names the commit that was measured (`metadata.txt` has it). The commit that adds the files changes no code, so the numbers stay true for the head of the PR.
 - The workflow is not a required check, and it is not part of `Green CI`.
 
-The existing `Benchmarks` job of `ci.yml` gets the 3 modes at smoke length (`-count=2 -benchtime=100ms`), so a later PR that breaks a workload in "on" mode is found.
+The existing `Benchmarks` job of `ci.yml` gets the 3 modes and the 3 groups at smoke length (2 samples, short runs), so a later PR that breaks a workload in "on" mode is found.
 
-Reasons: a manual trigger (`workflow_dispatch`) works only for a workflow file that is on the default branch, and this PR is in a stack. A report-length run on each PR of the repository costs about 10 jobs of 15 to 30 minutes with no use.
+Reasons: a manual trigger (`workflow_dispatch`) works only for a workflow file that is on the default branch, and this PR is in a stack. A report-length run on each PR of the repository costs about 14 jobs of 15 to 30 minutes with no use.
 
 ### 9. Only CI runs are in the report
 
@@ -168,10 +223,10 @@ Reason: a CI run is the only measurement that another person can repeat on the s
 
 Order of `_docs/benchmarks/taint-tracking-v0.md`:
 
-1. **Summary:** one table of 6 to 8 headline numbers for each tool (off; on with clean data; one tainted request; build time, peak memory and binary size), with one sentence for each.
+1. **Summary:** one table of 6 to 8 headline numbers for each tool (off; on with clean data; one tainted request; the rate of tainted requests that one process can sustain; build time, peak memory and binary size), with one sentence for each.
 2. **How to read the numbers:** what control and woven mean; what the 4 gate states are; do not compare 2 runs or 2 tools in absolute numbers.
-3. **Results**, one section for each row of the table "Where each number comes from". Each number has its `benchstat` interval and the path of its raw file. A difference that `benchstat` marks as not significant is written as "no measurable difference".
-4. **Limits:** shared CI runner; `taint-drops/op`; `HTTPRoundTrip` with otelc; the peak memory limit of decision 3.
+3. **Results**, one section for each row of the table "Where each number comes from". The section about the rate of labels says what a process does above this rate: labels are dropped (missed detections, no wrong finding), and taint memory that is lost stays lost until the process starts again. Each number has its `benchstat` interval and the path of its raw file. A difference that `benchstat` marks as not significant is written as "no measurable difference".
+4. **Limits:** shared CI runner; the batches of decision 2a; `HTTPRoundTrip` with otelc; the peak memory limit of decision 3.
 5. **How to measure again:** each command, the environment and the Go version; how to start the workflow again; how to run the same commands on a local machine.
 
 Rule: the text never gives a number that is not in a raw file of this PR.
@@ -194,11 +249,12 @@ Rule: the text never gives a number that is not in a raw file of this PR.
 | 3 | The report gives the binary size, the build time and the peak memory of the plain, control and woven builds, for each tool. | Review of the report; raw files of the `build` suite |
 | 4 | The report lists each command with its environment. A second run of one job of the workflow gives numbers in the interval of the report, or within 20 %. | Second run of 1 workflow job, compared by the Reviewer |
 | 5 | With `-taint=on`, the woven validation fails when heap tracking is not enabled, and a tainted workload fails when its input has no label. | Unit test of the runner (environment of each mode); test of the benchmark module |
-| 6 | With each mode and each tool, the control and the woven variant give the same set of benchmark names. | CI smoke job `Benchmarks`, 3 modes x 2 tools |
-| 7 | The flags `-taint` and `-suite` reject an unknown value, and the defaults give today's behaviour. | Unit test of the runner |
+| 6 | With each mode, each group and each tool, the control and the woven variant give the same set of benchmark names. | CI smoke job `Benchmarks`, for each tool |
+| 7 | The flags `-taint`, `-group` and `-suite` reject an unknown value, and the defaults give today's behaviour. | Unit test of the runner |
 | 8 | The build suite writes the 3 measures in bytes and nanoseconds on linux and on darwin. | Unit test of the unit conversion; the raw files of the `build` suite |
 | 9 | No committed file has a host name, a user name or a home directory path. | Command in the PR description: a `grep` for these 3 strings on `_docs/benchmarks` prints nothing |
 | 10 | The existing tests and the required checks pass with both tools and both Go versions. | CI |
+| 11 | No tainted number of the report comes from a run that dropped a label (`TaintBurst` excepted). | The workload fails when a label is dropped or taint memory is lost; the 2 metrics are 0 in the raw files |
 
 ## Out of scope
 
