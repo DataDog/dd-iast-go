@@ -25,24 +25,25 @@ func TestParseFlags(t *testing.T) {
 	}{
 		{
 			name: "defaults",
-			want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "."},
+			want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "."},
 		},
 		{
 			name: "overrides",
 			arguments: []string{
 				"-tool=otelc",
+				"-taint=sampled-out",
 				"-outputdir=results",
 				"-count=3",
 				"-benchtime=2s",
 				"-cpu=4",
 				"-bench=Hash/.+",
 			},
-			want: options{tool: "otelc", outputDir: "results", count: 3, benchtime: "2s", cpu: 4, benchmark: "Hash/.+"},
+			want: options{tool: "otelc", taint: "sampled-out", outputDir: "results", count: 3, benchtime: "2s", cpu: 4, benchmark: "Hash/.+"},
 		},
 		{
 			name:      "iteration benchtime",
 			arguments: []string{"-benchtime=100x"},
-			want:      options{tool: "orchestrion", count: 10, benchtime: "100x", cpu: 1, benchmark: "."},
+			want:      options{tool: "orchestrion", taint: "off", count: 10, benchtime: "100x", cpu: 1, benchmark: "."},
 		},
 		{name: "positional argument", arguments: []string{"extra"}, wantError: "unexpected positional arguments"},
 		{name: "zero count", arguments: []string{"-count=0"}, wantError: "-count must be a single positive integer"},
@@ -57,12 +58,15 @@ func TestParseFlags(t *testing.T) {
 		{name: "invalid benchmark", arguments: []string{"-bench=["}, wantError: "invalid -bench expression"},
 		{name: "invalid benchmark element", arguments: []string{"-bench=A/*"}, wantError: "invalid -bench expression"},
 		{name: "invalid benchmark alternative", arguments: []string{"-bench=[]|[a]"}, wantError: `invalid -bench expression "[]"`},
-		{name: "benchmark character class slash", arguments: []string{"-bench=[/]"}, want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[/]"}},
-		{name: "benchmark parenthesized slash", arguments: []string{"-bench=(A/B)"}, want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A/B)"}},
-		{name: "benchmark character class pipe", arguments: []string{"-bench=[|]"}, want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[|]"}},
-		{name: "benchmark parenthesized pipe", arguments: []string{"-bench=(A|B)"}, want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A|B)"}},
+		{name: "benchmark character class slash", arguments: []string{"-bench=[/]"}, want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[/]"}},
+		{name: "benchmark parenthesized slash", arguments: []string{"-bench=(A/B)"}, want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A/B)"}},
+		{name: "benchmark character class pipe", arguments: []string{"-bench=[|]"}, want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[|]"}},
+		{name: "benchmark parenthesized pipe", arguments: []string{"-bench=(A|B)"}, want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A|B)"}},
 		{name: "invalid tool", arguments: []string{"-tool=gcc"}, wantError: `-tool must be "orchestrion" or "otelc"`},
 		{name: "empty tool", arguments: []string{"-tool="}, wantError: `-tool must be "orchestrion" or "otelc"`},
+		{name: "taint on", arguments: []string{"-taint=on"}, want: options{tool: "orchestrion", taint: "on", count: 10, benchtime: "500ms", cpu: 1, benchmark: "."}},
+		{name: "invalid taint", arguments: []string{"-taint=armed"}, wantError: `-taint must be "off", "on" or "sampled-out": "armed"`},
+		{name: "empty taint", arguments: []string{"-taint="}, wantError: `-taint must be "off", "on" or "sampled-out"`},
 		{name: "unknown flag", arguments: []string{"-unknown"}, wantError: "flag provided but not defined"},
 	}
 
@@ -94,7 +98,7 @@ func TestHelp(t *testing.T) {
 	if strings.Contains(usage.String(), "`") {
 		t.Fatalf("usage contains a stray backtick:\n%s", usage.String())
 	}
-	for _, name := range []string{"-bench", "-benchtime", "-count", "-cpu", "-outputdir"} {
+	for _, name := range []string{"-bench", "-benchtime", "-count", "-cpu", "-outputdir", "-taint", "-tool"} {
 		if !strings.Contains(usage.String(), name) {
 			t.Errorf("usage does not contain %q:\n%s", name, usage.String())
 		}
@@ -247,6 +251,49 @@ func TestBuildEnvironment(t *testing.T) {
 	got = buildEnvironment(toolOtelc, []string{"GOCACHE=/cache"}, "/src")
 	if want := []string{"GOFLAGS=", "GOCACHE=/cache", "OTELC_WORK_DIR=/src"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("buildEnvironment(otelc) = %v, want %v", got, want)
+	}
+}
+
+func TestVariantEnvironment(t *testing.T) {
+	tests := []struct {
+		taint string
+		want  []string
+	}{
+		{taint: taintOff, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false"}},
+		{taint: taintOn, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"}},
+		{taint: taintSampledOut, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=0", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"}},
+	}
+	for _, test := range tests {
+		for _, variant := range []string{variantControl, variantIAST} {
+			t.Run(test.taint+"/"+variant, func(t *testing.T) {
+				got := variantEnvironment(configuration{tool: toolOtelc, taint: test.taint}, variant)
+				want := append(test.want[:len(test.want):len(test.want)],
+					"DD_IAST_BENCH_TOOL=otelc", "DD_IAST_BENCH_EXPECT="+variant, "DD_IAST_BENCH_TAINT="+test.taint)
+				if !reflect.DeepEqual(got, want) {
+					t.Fatalf("variantEnvironment() = %v, want %v", got, want)
+				}
+			})
+		}
+	}
+	// The default mode is the behaviour of the runner without the flag: taint tracking stays off.
+	for _, variable := range taintEnvironments[defaultFlagValues().taint] {
+		if strings.HasPrefix(variable, "DD_IAST_TAINT_TRACKING_ENABLED=") {
+			t.Fatalf("the default mode sets %s", variable)
+		}
+	}
+}
+
+func TestFieldValue(t *testing.T) {
+	const cpuinfo = "processor\t: 0\nmodel name\t: Example CPU @ 2.50GHz\nmodel name\t: Other\n"
+	if got := fieldValue(cpuinfo, "model name", ":"); got != "Example CPU @ 2.50GHz" {
+		t.Errorf("CPU model = %q", got)
+	}
+	const release = "NAME=\"Ubuntu\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\n"
+	if got := fieldValue(release, "PRETTY_NAME", "="); got != "Ubuntu 24.04.1 LTS" {
+		t.Errorf("OS version = %q", got)
+	}
+	if got := fieldValue(release, "VERSION", "="); got != unknownHost {
+		t.Errorf("missing field = %q, want %q", got, unknownHost)
 	}
 }
 
