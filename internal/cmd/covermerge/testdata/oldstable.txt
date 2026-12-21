@@ -1,0 +1,7 @@
+mode: atomic
+example.com/m/a.go:10.20,12.3 2 0
+example.com/m/a.go:14.33,15.55 1 0
+example.com/m/a.go:17.2,19.3 2 4
+example.com/m/a.go:19.3,19.20 1 0
+example.com/m/a.go:21.2,21.12 1 7
+example.com/m/old.go:5.13,7.2 1 3

@@ -168,13 +168,15 @@ jobs:
       - name: Overhead benchmark unit tests
         if: matrix.tool == 'orchestrion'
         run: go -C benchmarks/overhead test -shuffle=on ./...
-      # Only the Orchestrion run on oldstable makes a coverage profile: it
-      # builds all the packages of the module in one command.
+      # Only the Orchestrion runs make a coverage profile: they build all the
+      # packages of the module in one command. Each Go version has its profile,
+      # because some hooks are compiled only with one of them (encoding/json/v2
+      # is the implementation of encoding/json on Go stable only).
       - name: Upload coverage artifact
-        if: ${{ !cancelled() && matrix.tool == 'orchestrion' && matrix.go == 'oldstable' }}
+        if: ${{ !cancelled() && matrix.tool == 'orchestrion' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: coverage-profile
+          name: coverage-profile-${{ matrix.go }}
           path: coverage.txt
           retention-days: 1
           if-no-files-found: ignore
@@ -743,17 +745,33 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: code-coverage.datadog.yml
+          sparse-checkout: |
+            code-coverage.datadog.yml
+            go.mod
+            go.sum
+            internal/cmd/covermerge
           sparse-checkout-cone-mode: false
-      - name: Download coverage artifact
-        id: download-coverage
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache: false
+      - name: Download coverage artifacts
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: coverage-profile
+          pattern: coverage-profile-*
+          path: profiles
+      # The Go versions give different blocks to the same code, so the merge
+      # is by line: a line that one of the runs executed is covered. See
+      # internal/cmd/covermerge.
+      - name: Merge coverage profiles
+        id: merge-coverage
+        continue-on-error: true
+        run: go run ./internal/cmd/covermerge profiles/*/coverage.txt > coverage.txt
       - name: Get Datadog API key
         id: wif
-        if: steps.download-coverage.outcome == 'success'
+        if: steps.merge-coverage.outcome == 'success'
         continue-on-error: true
         uses: DataDog/datadog-workload-identity-federation-github-action/intake@c99aa70b13689969f606ae732c7f9eaaeb44cd70 # v1.1.0
         with:
@@ -761,7 +779,7 @@ jobs:
           site: datadoghq.com
       - name: Upload coverage to Datadog
         if: >-
-          steps.download-coverage.outcome == 'success' &&
+          steps.merge-coverage.outcome == 'success' &&
           steps.wif.outcome == 'success'
         continue-on-error: true
         uses: DataDog/coverage-upload-github-action@d9548b1c3c4ab639d5d3ab29a1508af188975f77 # v1.0.5
