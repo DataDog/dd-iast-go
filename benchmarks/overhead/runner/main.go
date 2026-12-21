@@ -171,7 +171,7 @@ func run(arguments []string) (err error) {
 	if err := execute(controlSource, variantEnvironment(cfg, variantControl), controlBinary, "-test.run=^TestControlVariant$"); err != nil {
 		return fmt.Errorf("validate control variant: %w", err)
 	}
-	if err := execute(iastSource, variantEnvironment(cfg, variantIAST), iastBinary, "-test.run=^TestWovenVariant$"); err != nil {
+	if err := execute(iastSource, variantEnvironment(cfg, variantIAST), iastBinary, "-test.run=^(TestWovenVariant|TestTaintedWorkloads)$"); err != nil {
 		return fmt.Errorf("validate IAST variant: %w", err)
 	}
 
@@ -672,7 +672,7 @@ var (
 	requestWorkloads = []string{"HTTPRequestSources", "HTTPRoundTrip", "Health", "RequestProcessing", "TracedRequest"}
 
 	groups = map[string]selection{
-		groupSteady: {benchmark: benchmarkExpression(steadyWorkloads), benchtime: "5000x"},
+		groupSteady: {benchmark: benchmarkExpression(steadyWorkloads), benchtime: "2000x"},
 		groupMemory: {benchmark: benchmarkExpression(memoryWorkloads), benchtime: "50x"},
 		groupBurst:  {benchmark: benchmarkExpression(burstWorkloads), benchtime: "10000x"},
 	}

@@ -12,6 +12,8 @@ import (
 	"crypto/des"  //nolint:gosec // Intentionally weak: this benchmarks the IAST sink.
 	"crypto/md5"  //nolint:gosec // Intentionally weak: this benchmarks the IAST sink.
 	"crypto/sha1" //nolint:gosec // Intentionally weak: this benchmarks the IAST sink.
+	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -28,7 +30,9 @@ import (
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
+	"github.com/DataDog/dd-iast-go/internal/model"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
+	"github.com/DataDog/dd-iast-go/internal/spans"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-iast-go/internal/taint/owner"
 	httptrace "github.com/DataDog/dd-trace-go/contrib/net/http/v2"
@@ -459,6 +463,8 @@ const (
 	buildRecords     = 32
 	readAllRecords   = 16
 	requestRecords   = 64
+	// sinkPartRecords is for each request value in the query of BenchmarkSQLSink.
+	sinkPartRecords = 8
 )
 
 const sourcesRequest = "POST /users/1843?id=query-value&format=json HTTP/1.1\r\nHost: example.test\r\n" +
@@ -669,6 +675,390 @@ func BenchmarkStringsAndBytes(b *testing.B) {
 		b.Run(shape.name, func(b *testing.B) {
 			b.ReportAllocs()
 			taintLoop(b, buildRecords, func() { resultInt.Store(int64(shape.call())) })
+		})
+	}
+}
+
+// discardDriver is a database/sql driver that accepts each statement and does nothing, so that a workload
+// measures the SQL sink and not a database.
+type discardDriver struct{}
+
+func (discardDriver) Open(string) (driver.Conn, error) { return discardConn{}, nil }
+
+type discardConn struct{}
+
+func (discardConn) Prepare(string) (driver.Stmt, error) { return nil, driver.ErrSkip }
+func (discardConn) Close() error                        { return nil }
+func (discardConn) Begin() (driver.Tx, error)           { return nil, driver.ErrSkip }
+
+func (discardConn) ExecContext(context.Context, string, []driver.NamedValue) (driver.Result, error) {
+	return driver.ResultNoRows, nil
+}
+
+var discardDB = func() *sql.DB {
+	sql.Register("overhead-discard", discardDriver{})
+	db, err := sql.Open("overhead-discard", "")
+	if err != nil {
+		panic(err)
+	}
+	return db
+}()
+
+// sinkRequest is one HTTP request whose handler builds a SQL query and gives it to the SQL sink.
+type sinkRequest struct {
+	raw     string
+	handler http.Handler
+	// records is the number of label records that one request frees, at most (see taintLoop).
+	records int
+	// findings gets the vulnerabilities of the request when capture is true.
+	capture  bool
+	findings []model.Vulnerability
+	queryLen int
+	// atEnd runs at the end of the handler, when it is not nil.
+	atEnd func()
+	// countLabels makes run report the label records of one request as "taint-labels/op".
+	countLabels bool
+}
+
+// newSinkRequest returns a request with the given target, header lines and form body. The handler is traced,
+// so IAST labels the request data when taint tracking is on. build makes the query from the request.
+func newSinkRequest(target, headers, body string, records int, build func(*http.Request) string) *sinkRequest {
+	r := &sinkRequest{
+		raw: "POST " + target + " HTTP/1.1\r\nHost: example.test\r\nContent-Type: application/x-www-form-urlencoded\r\n" +
+			"X-Request-ID: benchmark-request\r\n" + headers + "Content-Length: " + strconv.Itoa(len(body)) + "\r\n\r\n" + body,
+		records: records,
+	}
+	r.handler = httptrace.WrapHandler(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
+		query := build(req)
+		r.queryLen = len(query)
+		_, _ = discardDB.ExecContext(req.Context(), query)
+		if r.atEnd != nil {
+			r.atEnd()
+		}
+		if !r.capture {
+			return
+		}
+		if span, ok := tracer.SpanFromContext(req.Context()); ok {
+			ann := spans.AnnotationFor(span)
+			ann.RLock()
+			r.findings = append(r.findings[:0], ann.Vulnerabilities...)
+			ann.RUnlock()
+		}
+	}), "benchmark", "sink")
+	return r
+}
+
+// serve reads the request from its bytes, as a server does, and calls the handler with no network.
+func (r *sinkRequest) serve(reader *strings.Reader, buffered *bufio.Reader) error {
+	reader.Reset(r.raw)
+	buffered.Reset(reader)
+	req, err := http.ReadRequest(buffered)
+	if err != nil {
+		return err
+	}
+	r.handler.ServeHTTP(httptest.NewRecorder(), req)
+	return nil
+}
+
+// labelRecords serves the request one time, and returns the number of label records that the request made, in
+// records of the smallest size (128 bytes). A request makes one record for each labelled object, and one more
+// for each write that changes the label of an object.
+func (r *sinkRequest) labelRecords(b *testing.B, reader *strings.Reader, buffered *bufio.Reader) float64 {
+	b.Helper()
+	settle(b)
+	start := heapranges.ReadMemoryStats()
+	var end heapranges.MemoryStats
+	// The read is in the handler: the end of the request frees the copy of the request body, which is not
+	// a label record.
+	r.atEnd = func() { end = heapranges.ReadMemoryStats() }
+	err := r.serve(reader, buffered)
+	r.atEnd = nil
+	if err != nil {
+		b.Fatal(err)
+	}
+	settle(b)
+	return (float64(end.Live.Records+end.PendingBytes) - float64(start.Live.Records+start.PendingBytes)) / 128
+}
+
+// run measures one request for each iteration. Each iteration calls after, when it is not nil.
+func (r *sinkRequest) run(b *testing.B, records int, after func()) {
+	mt := mocktracer.Start()
+	b.Cleanup(mt.Stop)
+	reader := strings.NewReader(r.raw)
+	buffered := bufio.NewReader(reader)
+	labels := -1.0
+	if r.countLabels && heapranges.Enabled() && batched() {
+		labels = r.labelRecords(b, reader, buffered)
+		mt.Reset()
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	taintLoop(b, records, func() {
+		if err := r.serve(reader, buffered); err != nil {
+			b.Fatal(err)
+		}
+		mt.Reset()
+		if after != nil {
+			after()
+		}
+	})
+	if labels >= 0 {
+		b.ReportMetric(labels, "taint-labels/op")
+	}
+	if r.queryLen == 0 {
+		b.Fatal("the handler made no query")
+	}
+}
+
+// newTracedRequest returns the request of BenchmarkTracedRequest. Its query has 3 values of the request.
+func newTracedRequest() *sinkRequest {
+	return newSinkRequest("/users?id=1843", "", "name=Ada+Lovelace", requestRecords, func(req *http.Request) string {
+		query := "SELECT * FROM users WHERE id = '" + req.URL.Query().Get("id") + "' AND name = '" + req.FormValue("name") + "'"
+		return fmt.Sprintf("%s /* request %s */", query, req.Header.Get("X-Request-ID"))
+	})
+}
+
+// BenchmarkTracedRequest measures one request of a small web service: the handler reads a query parameter, a
+// form value and a header, builds a SQL query from them and runs it. The handler is wrapped explicitly, so
+// both tools trace it. With taint tracking on and the request sampled, the query is tainted and the SQL sink
+// reports it. With the request not sampled, IAST does not analyze it. "taint-labels/op" is the number of label
+// records of one request: with the rate of the runtime worker, it gives the rate of requests that one process
+// can sustain.
+func BenchmarkTracedRequest(b *testing.B) {
+	requireTracking(b)
+	request := newTracedRequest()
+	request.countLabels = true
+	request.run(b, request.records, nil)
+}
+
+// BenchmarkTaintBurst measures the request of BenchmarkTracedRequest in a loop with no pause, which frees
+// label records faster than the runtime takes back their memory. It shows what a process does above the rate
+// that it can sustain: "findings/op" is the share of the requests that report the SQL injection, and the 2
+// other metrics are the labels that the process dropped and the taint memory that it lost for good. The
+// workload uses up the taint memory of its process, so it runs alone.
+func BenchmarkTaintBurst(b *testing.B) {
+	requireTracking(b)
+	request := newTracedRequest()
+	request.capture = heapranges.Enabled()
+	found := 0
+	before := readTaintLoss()
+	request.run(b, 0, func() {
+		found += len(request.findings)
+		request.findings = request.findings[:0]
+	})
+	if heapranges.Enabled() {
+		b.ReportMetric(float64(found)/float64(b.N), "findings/op")
+		before.report(b)
+	}
+}
+
+// newSQLSinkRequest returns a request whose query has the values of parts headers. With no part, the request
+// has 10 such headers, and the query has only constant text. Each value is in its own header: the runtime
+// gives a label with no source to a request value that has more than about 36 tainted parts, as a query
+// string with many parameters has.
+func newSQLSinkRequest(parts int) *sinkRequest {
+	names := make([]string, max(parts, 10))
+	var headers strings.Builder
+	for i := range names {
+		names[i] = "X-Item-" + strconv.Itoa(i)
+		headers.WriteString(names[i] + ": value-" + strconv.Itoa(i) + "\r\n")
+	}
+	if parts != 0 {
+		names = names[:parts]
+	}
+	return newSinkRequest("/items", headers.String(), "", requestRecords+sinkPartRecords*parts, func(req *http.Request) string {
+		var query strings.Builder
+		query.WriteString("SELECT * FROM items WHERE id IN (")
+		for i, name := range names {
+			if i > 0 {
+				query.WriteString(", ")
+			}
+			query.WriteByte('\'')
+			if parts == 0 {
+				query.WriteString("constant")
+			} else {
+				query.WriteString(req.Header.Get(name))
+			}
+			query.WriteByte('\'')
+		}
+		query.WriteByte(')')
+		return query.String()
+	})
+}
+
+// BenchmarkSQLSink measures the SQL sink on a query that has many request values. Each iteration is one traced
+// request with one query: the limit of vulnerabilities for one request makes the later queries of a request
+// cheaper than the first one.
+//
+//   - "clean": the query has no request data.
+//   - "parts-N": the query has N different request values. 10 is the default limit of ranges in a report, and 64
+//     is the limit of ranges for one object.
+func BenchmarkSQLSink(b *testing.B) {
+	requireTracking(b)
+	for _, workload := range []struct {
+		name  string
+		parts int
+	}{{"clean", 0}, {"parts-1", 1}, {"parts-10", 10}, {"parts-64", 64}} {
+		b.Run(workload.name, func(b *testing.B) {
+			request := newSQLSinkRequest(workload.parts)
+			request.run(b, request.records, nil)
+		})
+	}
+}
+
+// BenchmarkSnapshotCheck measures the read of the ranges of a labelled buffer that the application can write,
+// with the function that the SQL sink uses. Such a label has a copy of the bytes, and the read compares the
+// buffer with the copy. 64 KiB is the largest buffer that the read compares. The read makes no label, so the
+// loop has no pause.
+func BenchmarkSnapshotCheck(b *testing.B) {
+	requireTracking(b)
+	for _, workload := range []struct {
+		name string
+		size int
+	}{{"4KiB", 4 << 10}, {"64KiB", 64 << 10}} {
+		b.Run(workload.name, func(b *testing.B) {
+			mt := mocktracer.Start()
+			b.Cleanup(mt.Stop)
+			buffer := bytes.Repeat([]byte("request body "), workload.size/13+1)[:workload.size]
+			p := unsafe.Pointer(unsafe.SliceData(buffer)) //nolint:gosec // The buffer stays live through the calls.
+			ran := false
+			httptrace.WrapHandler(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
+				ran = true
+				before := readTaintLoss()
+				if heapranges.Enabled() {
+					seed := []byte("body")
+					sp := unsafe.Pointer(unsafe.SliceData(seed)) //nolint:gosec // The seed stays live through the calls.
+					if !owner.AddSource(req.Context(), sp, uintptr(len(seed)), heapranges.Immutable, constants.OriginHttpRequestBody, "", "body") {
+						b.Fatal("cannot make the body source")
+					}
+					origin := heapranges.Ranges(sp, uintptr(len(seed)), nil)[0].Origin
+					if heapranges.SetLabel(p, uintptr(len(buffer)), origin, heapranges.Exposed) != heapranges.SetComplete {
+						b.Fatal("cannot label the buffer")
+					}
+					defer heapranges.Clear(p, uintptr(len(buffer)))
+				}
+				var segments [heapranges.MaxRanges]owner.Segment
+				found := 0
+				b.ReportAllocs()
+				b.ResetTimer()
+				for b.Loop() {
+					found = len(owner.Attribute(req.Context(), p, uintptr(len(buffer)), segments[:0]))
+				}
+				b.StopTimer()
+				if heapranges.Enabled() && found == 0 {
+					b.Fatal("the buffer has no source")
+				}
+				if loss := before.report(b); loss != "" {
+					b.Fatal("the process lost taint during the workload: " + loss)
+				}
+				resultInt.Store(int64(found))
+			}), "benchmark", "snapshot").ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/read", nil))
+			if !ran {
+				b.Fatal("the handler did not run")
+			}
+			runtime.KeepAlive(buffer)
+		})
+	}
+}
+
+const smallObject = 64
+
+var liveObjects [][]byte
+
+// allocateObjects fills liveObjects with count new objects of 64 bytes, and labels 1 object in each group of
+// every when taint tracking is on (every is 0 for no label). The runtime refuses a label when it has no free
+// taint memory, and its worker adds some every 10 ms: the function sleeps for one pass of the worker after
+// each group of 2 048 labels.
+func allocateObjects(b *testing.B, count, every int) {
+	b.Helper()
+	label := every != 0 && heapranges.Enabled()
+	if cap(liveObjects) < count {
+		liveObjects = make([][]byte, count)
+	}
+	liveObjects = liveObjects[:count]
+	labelled := 0
+	for i := range liveObjects {
+		liveObjects[i] = make([]byte, smallObject)
+		if !label || i%every != 0 {
+			continue
+		}
+		if !heapranges.Set(unsafe.Pointer(unsafe.SliceData(liveObjects[i])), smallObject, 1, heapranges.Immutable) { //nolint:gosec // The object is live.
+			b.Fatal("the runtime has no taint memory for the labels of the workload")
+		}
+		if labelled++; labelled%2048 == 0 {
+			time.Sleep(workerPeriod)
+		}
+	}
+}
+
+// releaseObjects removes the labels of the live objects in batches, with a wait for the runtime between them,
+// and drops the objects.
+func releaseObjects(b *testing.B) {
+	b.Helper()
+	for i, object := range liveObjects {
+		heapranges.Clear(unsafe.Pointer(unsafe.SliceData(object)), smallObject) //nolint:gosec // The object is live.
+		if heapranges.Enabled() && (i+1)%maxBatchRecords == 0 {
+			settle(b)
+		}
+	}
+	liveObjects = nil
+	settle(b)
+}
+
+var labelShares = []struct {
+	name  string
+	every int
+}{{"tainted-0", 0}, {"tainted-25", 4}}
+
+// BenchmarkFullGC measures a garbage collection of a heap with 100 000 live objects of 64 bytes. "tainted-25"
+// labels 1 object in 4. The objects are made one time, before the timed part, and all of them stay live: the
+// collection frees no label.
+func BenchmarkFullGC(b *testing.B) {
+	requireTracking(b)
+	for _, share := range labelShares {
+		b.Run(share.name, func(b *testing.B) {
+			before := readTaintLoss()
+			allocateObjects(b, 100_000, share.every)
+			runtime.GC()
+			for b.Loop() {
+				runtime.GC()
+			}
+			b.StopTimer()
+			releaseObjects(b)
+			if loss := before.report(b); loss != "" {
+				b.Fatal("the process lost taint during the workload: " + loss)
+			}
+		})
+	}
+}
+
+// BenchmarkAllocationChurn measures the collection of dead objects: each iteration drops 1 024 objects of 64
+// bytes and collects them. "tainted-25" labels 1 object in 4, so the sweep also frees the labels of the dead
+// objects. The objects are made with the timer stopped, and each iteration is followed by a wait for the
+// runtime (see taintLoop).
+func BenchmarkAllocationChurn(b *testing.B) {
+	requireTracking(b)
+	for _, share := range labelShares {
+		b.Run(share.name, func(b *testing.B) {
+			settle(b)
+			before := readTaintLoss()
+			for b.Loop() {
+				b.StopTimer()
+				allocateObjects(b, 1024, share.every)
+				b.StartTimer()
+				clear(liveObjects)
+				runtime.GC()
+				if batched() {
+					b.StopTimer()
+					settle(b)
+					b.StartTimer()
+				}
+			}
+			b.StopTimer()
+			liveObjects = nil
+			if loss := before.report(b); loss != "" {
+				b.Fatal("the process lost taint during the workload: " + loss)
+			}
 		})
 	}
 }

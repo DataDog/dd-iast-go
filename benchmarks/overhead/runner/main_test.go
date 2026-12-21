@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -64,7 +66,7 @@ func TestParseFlags(t *testing.T) {
 		{name: "benchmark parenthesized pipe", arguments: []string{"-bench=(A|B)"}, want: options{tool: "orchestrion", taint: "off", group: "steady", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A|B)"}},
 		{name: "invalid tool", arguments: []string{"-tool=gcc"}, wantError: `-tool must be "orchestrion" or "otelc"`},
 		{name: "empty tool", arguments: []string{"-tool="}, wantError: `-tool must be "orchestrion" or "otelc"`},
-		{name: "taint on", arguments: []string{"-taint=on"}, want: options{tool: "orchestrion", taint: "on", group: "steady", count: 10, benchtime: "5000x", cpu: 1, benchmark: groups[groupSteady].benchmark}},
+		{name: "taint on", arguments: []string{"-taint=on"}, want: options{tool: "orchestrion", taint: "on", group: "steady", count: 10, benchtime: "2000x", cpu: 1, benchmark: groups[groupSteady].benchmark}},
 		{name: "invalid taint", arguments: []string{"-taint=armed"}, wantError: `-taint must be "off", "on" or "sampled-out": "armed"`},
 		{name: "empty taint", arguments: []string{"-taint="}, wantError: `-taint must be "off", "on" or "sampled-out"`},
 		{name: "memory group", arguments: []string{"-taint=on", "-group=memory"}, want: options{tool: "orchestrion", taint: "on", group: "memory", count: 10, benchtime: "50x", cpu: 1, benchmark: "^Benchmark(AllocationChurn|FullGC)$"}},
@@ -285,6 +287,30 @@ func TestVariantEnvironment(t *testing.T) {
 	for _, variable := range taintEnvironments[defaultFlagValues().taint] {
 		if strings.HasPrefix(variable, "DD_IAST_TAINT_TRACKING_ENABLED=") {
 			t.Fatalf("the default mode sets %s", variable)
+		}
+	}
+}
+
+// TestGroupsHaveEachWorkload reads the benchmark functions of the module: each
+// one must be in exactly 1 group, or a run in mode "on" does not measure it.
+func TestGroupsHaveEachWorkload(t *testing.T) {
+	source, err := os.ReadFile(filepath.Join("..", "overhead_test.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var declared []string
+	for _, match := range regexp.MustCompile(`(?m)^func Benchmark(\w+)\(`).FindAllSubmatch(source, -1) {
+		declared = append(declared, string(match[1]))
+	}
+	grouped := slices.Concat(steadyWorkloads, memoryWorkloads, burstWorkloads)
+	slices.Sort(declared)
+	slices.Sort(grouped)
+	if !slices.Equal(declared, grouped) {
+		t.Fatalf("workloads of the groups = %v, benchmark functions = %v", grouped, declared)
+	}
+	for _, workload := range requestWorkloads {
+		if !slices.Contains(steadyWorkloads, workload) {
+			t.Errorf("request workload %s is not in the steady group", workload)
 		}
 	}
 }

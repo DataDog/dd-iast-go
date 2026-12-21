@@ -6,11 +6,14 @@
 package overhead_test
 
 import (
+	"bufio"
 	"crypto/md5" //nolint:gosec // Test that only the instrumented variant reports a weak hash.
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/DataDog/dd-iast-go/internal/build"
+	"github.com/DataDog/dd-iast-go/internal/model/constants"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 	"github.com/DataDog/dd-trace-go/v2/ddtrace/mocktracer"
 )
@@ -58,5 +61,57 @@ func TestWovenVariant(t *testing.T) {
 	finished := mt.FinishedSpans()
 	if len(finished) != 1 {
 		t.Fatalf("weak-hash aspect produced %d spans, want 1", len(finished))
+	}
+}
+
+// TestTaintedWorkloads checks the taint of the request workloads in the woven variant: a workload that taints
+// nothing gives a number that looks good. In mode "on", the query of each request must give 1 SQL injection
+// with all its request values. In mode "sampled-out", the request must give no finding.
+func TestTaintedWorkloads(t *testing.T) {
+	mode := os.Getenv("DD_IAST_BENCH_TAINT")
+	if os.Getenv("DD_IAST_BENCH_EXPECT") != "iast" || (mode != "on" && mode != "sampled-out") {
+		t.Skip("the overhead benchmark runner runs this test with taint tracking on")
+	}
+	workloads := []struct {
+		name    string
+		request *sinkRequest
+		parts   int
+	}{{"TracedRequest", newTracedRequest(), 3}}
+	if mode == "on" {
+		workloads = append(workloads, struct {
+			name    string
+			request *sinkRequest
+			parts   int
+		}{"SQLSink/parts-10", newSQLSinkRequest(10), 10})
+	}
+	for _, workload := range workloads {
+		t.Run(workload.name, func(t *testing.T) {
+			mt := mocktracer.Start()
+			t.Cleanup(mt.Stop)
+			workload.request.capture = true
+			reader := strings.NewReader("")
+			if err := workload.request.serve(reader, bufio.NewReader(reader)); err != nil {
+				t.Fatal(err)
+			}
+			findings := workload.request.findings
+			if mode == "sampled-out" {
+				if len(findings) != 0 {
+					t.Fatalf("a request that is not sampled gave findings: %+v", findings)
+				}
+				return
+			}
+			if len(findings) != 1 || findings[0].Type != constants.VulnerabilityTypeSqlInjection {
+				t.Fatalf("findings = %+v, want 1 SQL injection", findings)
+			}
+			tainted := 0
+			for _, part := range findings[0].Evidence.ValueParts {
+				if part.SourceIndex != nil {
+					tainted++
+				}
+			}
+			if tainted != workload.parts {
+				t.Fatalf("the finding has %d tainted parts, want %d: %+v", tainted, workload.parts, findings[0].Evidence.ValueParts)
+			}
+		})
 	}
 }
