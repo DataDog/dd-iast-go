@@ -2,7 +2,7 @@
 
 ## Outcome
 
-One PR adds the report `_docs/benchmarks/taint-tracking-v0.md`. The report gives the cost of taint tracking for Orchestrion and for otelc, on a CI runner (linux/amd64) and on one developer machine (darwin/arm64):
+One PR adds the report `_docs/benchmarks/taint-tracking-v0.md`. The report gives the cost of taint tracking for Orchestrion and for otelc, measured on CI runners (linux/amd64):
 
 - the run-time cost when taint tracking is off, when it is on with clean data, and when it is on with tainted data;
 - the cost of a woven build: binary size, build time and peak memory.
@@ -11,7 +11,7 @@ Each number in the report comes from a raw output file that is in the repository
 
 The report has no pass/fail threshold. A cost that looks too large becomes a line in the report and a follow-up issue. This PR does not change product code.
 
-**Main risk:** the measurement on the developer machine is long (about 2 hours for both tools). Each command is kept below 30 minutes, so that one failed command does not lose the others.
+**Main risk:** a shared CI runner is noisy. Each comparison runs its control and its woven processes in alternating order on one runner, and the report gives the confidence interval of each number.
 
 ## What exists, and what is missing
 
@@ -65,7 +65,7 @@ Reason: the sampling rate and the taint tracking switch are read one time at sta
 
 Two rules follow, for all workloads of the benchmark module:
 
-- **A workload never skips because the build has no taint tracking.** In the control, a "tainted" workload runs the same operations on the same bytes, with no label. Today 3 workloads skip in this case; with `-taint=on` the runner would stop, because the 2 result sets differ. This PR changes them.
+- **A workload never skips because the build has no taint tracking.** In the control, a "tainted" workload runs the same operations on the same bytes, with no label. Today 2 workloads skip in this case; with `-taint=on` the runner would stop, because the 2 result sets differ. This PR changes them.
 - **A woven process in mode `on` must prove that taint tracking works.** The validation test of the woven variant fails when the mode is `on` and heap tracking is not enabled, and each tainted workload fails when its input has no label at its start. Without this, a run on a platform with no support gives "off" numbers with an "on" name.
 
 Rejected: a second benchmark binary with a build tag for each state (4 builds for each tool, and the states are not build-time facts).
@@ -103,8 +103,8 @@ The output uses the Go benchmark text format, so `benchstat` compares the varian
 
 Reasons:
 
-- The Go standard library gives the same measure on linux and on darwin; only the unit differs (KiB on linux, bytes on darwin), and the runner writes bytes. `/usr/bin/time` has different flags and output on the 2 systems.
-- A cold cache is the worst case and the only state that is the same on 2 machines.
+- The Go standard library gives the measure with no external tool, and the same code works on the machine of a contributor (linux or darwin; only the unit differs, and the runner writes bytes).
+- A cold cache is the worst case and the only state that is the same on each run.
 - The built program is the benchmark module itself. It imports `net/http`, `database/sql`, `encoding/json` and the tracer, so it is close to a small web service, and the runner already knows how to build its 2 variants.
 
 Limit, stated in the report: a helper process that a tool starts and does not wait for is not in the peak memory. The peak is for one process, not the sum of the processes that run at the same time.
@@ -123,7 +123,7 @@ Reason: these are the 2 supported ways to run woven tests of the root module. Th
 
 ### 5. Run length: the defaults of the runner
 
-`-count=10 -benchtime=500ms -cpu=1` for the runner, `-count=10` for the micro benchmarks, 3 builds for each variant. The same values on the 2 machines.
+`-count=10 -benchtime=500ms -cpu=1` for the runner, `-count=10` for the micro benchmarks, 3 builds for each variant.
 
 Reason: 10 samples in new processes give `benchstat` a confidence interval. About 60 result lines, 2 variants and 10 samples take about 12 minutes for one mode. Longer runs do not remove the noise of a shared CI runner.
 
@@ -141,7 +141,6 @@ _docs/benchmarks/taint-tracking-v0/
   linux-amd64-ci/<tool>/overhead-sampled-out/
   linux-amd64-ci/<tool>/micro/             results.txt metadata.txt
   linux-amd64-ci/<tool>/build/             plain.txt control.txt iast.txt comparison.txt metadata.txt
-  darwin-arm64-laptop/...                  (same tree)
 ```
 
 `.gitattributes` marks the directory as generated, so GitHub collapses it in the diff.
@@ -159,23 +158,21 @@ The existing `Benchmarks` job of `ci.yml` gets the 3 modes at smoke length (`-co
 
 Reasons: a manual trigger (`workflow_dispatch`) works only for a workflow file that is on the default branch, and this PR is in a stack. A report-length run on each PR of the repository costs about 10 jobs of 15 to 30 minutes with no use.
 
-### 9. The developer machine is the machine where the squad's agents run
+### 9. Only CI runs are in the report
 
-The report names it by hardware model, CPU, memory and OS version. `metadata.txt` gets `cpu_model` and `os_version`. No host name, no user name and no home directory path is in a committed file.
+The report has no numbers from a developer machine. `metadata.txt` gets `cpu_model` and `os_version`, so the report can name the runner hardware.
 
-Reason: the criterion asks for a named machine so that a reader can judge the numbers. The repository is public, so the name is the hardware, not the owner.
-
-Limit, stated in the report: other processes run on this machine during the measurement. The alternating samples and `-cpu=1` reduce the effect; the confidence intervals of `benchstat` show what remains.
+Reason: a CI run is the only measurement that another person can repeat on the same kind of machine: a push to the PR, or a new run of the workflow, measures again. A developer machine is different for each reader, and other processes run on it during the measurement. The commands work on a developer machine too, and the report says how to run them, for a contributor who wants numbers for a local change.
 
 ## The report
 
 Order of `_docs/benchmarks/taint-tracking-v0.md`:
 
 1. **Summary:** one table of 6 to 8 headline numbers for each tool (off; on with clean data; one tainted request; build time, peak memory and binary size), with one sentence for each.
-2. **How to read the numbers:** what control and woven mean; what the 4 gate states are; do not compare 2 machines or 2 tools in absolute numbers.
+2. **How to read the numbers:** what control and woven mean; what the 4 gate states are; do not compare 2 runs or 2 tools in absolute numbers.
 3. **Results**, one section for each row of the table "Where each number comes from". Each number has its `benchstat` interval and the path of its raw file. A difference that `benchstat` marks as not significant is written as "no measurable difference".
-4. **Limits:** shared CI runner; developer machine under load; `taint-drops/op`; `HTTPRoundTrip` with otelc; the peak memory limit of decision 3.
-5. **How to measure again:** each command, the environment, the Go version, and the 2 machines.
+4. **Limits:** shared CI runner; `taint-drops/op`; `HTTPRoundTrip` with otelc; the peak memory limit of decision 3.
+5. **How to measure again:** each command, the environment and the Go version; how to start the workflow again; how to run the same commands on a local machine.
 
 Rule: the text never gives a number that is not in a raw file of this PR.
 
@@ -186,20 +183,20 @@ Rule: the text never gives a number that is not in a raw file of this PR.
 - **Rollout:** none. Taint tracking stays off by default.
 - **Recovery:** revert the PR.
 - **Both tools:** each workload and each suite runs with Orchestrion and with otelc. A difference between the tools is a result in the report, with its reason.
-- **Disk:** a cold build cache is 1 to 2 GB. The build suite removes each cache after its build, and stops before a build when the free space is below 20 GB.
+- **Disk:** a cold build cache is 1 to 2 GB. The build suite removes each cache after its build, and stops before a build when the free space is below 5 GB (a CI runner has about 14 GB free).
 
 ## Acceptance criteria
 
 | # | Criterion | Kind of check |
 |---|---|---|
-| 1 | The report has one result for each row of the table "Where each number comes from", for each tool and each machine, or the sentence that says why it does not apply. | Review of the report against the table |
+| 1 | The report has one result for each row of the table "Where each number comes from", for each tool, or the sentence that says why it does not apply. | Review of the report against the table |
 | 2 | Each number of the report is in the raw file that the report names. | Review: the Reviewer checks 10 numbers that it selects |
-| 3 | The report gives the binary size, the build time and the peak memory of the plain, control and woven builds, for each tool and each machine. | Review of the report; raw files of the `build` suite |
-| 4 | The report lists each command with its environment. The Reviewer runs one runner command again on the developer machine and gets numbers in the interval of the report, or within 20 %. | Manual re-run by the Reviewer |
+| 3 | The report gives the binary size, the build time and the peak memory of the plain, control and woven builds, for each tool. | Review of the report; raw files of the `build` suite |
+| 4 | The report lists each command with its environment. A second run of one job of the workflow gives numbers in the interval of the report, or within 20 %. | Second run of 1 workflow job, compared by the Reviewer |
 | 5 | With `-taint=on`, the woven validation fails when heap tracking is not enabled, and a tainted workload fails when its input has no label. | Unit test of the runner (environment of each mode); test of the benchmark module |
 | 6 | With each mode and each tool, the control and the woven variant give the same set of benchmark names. | CI smoke job `Benchmarks`, 3 modes x 2 tools |
 | 7 | The flags `-taint` and `-suite` reject an unknown value, and the defaults give today's behaviour. | Unit test of the runner |
-| 8 | The build suite writes the 3 measures in bytes and nanoseconds on linux and on darwin. | Unit test of the unit conversion; the raw files of the 2 machines |
+| 8 | The build suite writes the 3 measures in bytes and nanoseconds on linux and on darwin. | Unit test of the unit conversion; the raw files of the `build` suite |
 | 9 | No committed file has a host name, a user name or a home directory path. | Command in the PR description: a `grep` for these 3 strings on `_docs/benchmarks` prints nothing |
 | 10 | The existing tests and the required checks pass with both tools and both Go versions. | CI |
 
@@ -208,4 +205,4 @@ Rule: the text never gives a number that is not in a raw file of this PR.
 - A change of product code to make a number better.
 - A performance gate in CI.
 - The user documentation and the list of known limits (a later PR of the stack links this report).
-- A measurement on linux/arm64 or darwin/amd64.
+- A measurement on a developer machine, or on a platform that is not linux/amd64.
