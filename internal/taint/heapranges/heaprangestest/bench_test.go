@@ -63,10 +63,24 @@ func benchmarkGrowBuffer(a []byte) {
 	loweringBytes = a
 }
 
+// taintedBatch is the number of operations on a labelled input between 2 calls of reclaimDeadLabels. Each
+// result has a label, and the runtime loses the label records that it frees when more than 1 024 wait for its
+// worker: the next operations then run with no label. An operation frees 2 records at most.
+const taintedBatch = 128
+
+// reclaimDeadLabels makes the labelled results of the operations die, and makes the runtime take back the
+// memory of their labels. The timer must be stopped.
+func reclaimDeadLabels() {
+	runtime.GC()
+	// A record waits for 1 pass before the runtime can use its memory again.
+	knobs.ReclaimRound()
+	knobs.ReclaimRound()
+}
+
 func BenchmarkRuntimeLowerings(b *testing.B) {
 	requireTracking(b)
-	if knobs.SetGate == nil {
-		b.Fatal("missing gate control")
+	if knobs.SetGate == nil || knobs.RetireTotals == nil || knobs.ReclaimRound == nil {
+		b.Fatal("missing test control")
 	}
 	clean, tainted := new([64]byte), new([64]byte)
 	cleanRunes, taintedRunes := new([64]rune), new([64]rune)
@@ -109,8 +123,25 @@ func BenchmarkRuntimeLowerings(b *testing.B) {
 			for _, op := range operations {
 				b.Run(op.name, func(b *testing.B) {
 					b.ReportAllocs()
-					for b.Loop() {
+					if !mode.tainted {
+						for b.Loop() {
+							op.fn()
+						}
+						return
+					}
+					_, lost := knobs.RetireTotals()
+					for done := 1; b.Loop(); done++ {
 						op.fn()
+						if done%taintedBatch == 0 {
+							b.StopTimer()
+							reclaimDeadLabels()
+							b.StartTimer()
+						}
+					}
+					b.StopTimer()
+					reclaimDeadLabels()
+					if _, now := knobs.RetireTotals(); now != lost {
+						b.Fatalf("the runtime lost %d label records: the operations ran with no label", now-lost)
 					}
 				})
 			}

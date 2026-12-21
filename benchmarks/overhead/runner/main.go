@@ -40,6 +40,10 @@ const (
 	taintOn         = "on"
 	taintSampledOut = "sampled-out"
 
+	groupSteady = "steady"
+	groupMemory = "memory"
+	groupBurst  = "burst"
+
 	suiteOverhead = "overhead"
 
 	variantControl = "control"
@@ -56,6 +60,7 @@ var toolFiles = map[string]string{
 type options struct {
 	tool      string
 	taint     string
+	group     string
 	outputDir string
 	count     int
 	benchtime string
@@ -66,6 +71,7 @@ type options struct {
 type flagValues struct {
 	tool      string
 	taint     string
+	group     string
 	outputDir string
 	count     string
 	benchtime string
@@ -76,6 +82,7 @@ type flagValues struct {
 type configuration struct {
 	tool       string
 	taint      string
+	group      string
 	repository string
 	module     string
 	output     *os.Root
@@ -207,12 +214,24 @@ func parseFlags(arguments []string) (options, error) {
 	if flags.NArg() != 0 {
 		return options{}, fmt.Errorf("unexpected positional arguments: %s", strings.Join(flags.Args(), " "))
 	}
+	set := map[string]bool{}
+	flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
 
 	if _, ok := toolFiles[values.tool]; !ok {
 		return options{}, fmt.Errorf("-tool must be %q or %q: %q", toolOrchestrion, toolOtelc, values.tool)
 	}
 	if _, ok := taintEnvironments[values.taint]; !ok {
 		return options{}, fmt.Errorf("-taint must be %q, %q or %q: %q", taintOff, taintOn, taintSampledOut, values.taint)
+	}
+	if _, ok := groups[values.group]; !ok {
+		return options{}, fmt.Errorf("-group must be %q, %q or %q: %q", groupSteady, groupMemory, groupBurst, values.group)
+	}
+	selected := selectWorkloads(values.taint, values.group)
+	if !set["bench"] {
+		values.benchmark = selected.benchmark
+	}
+	if !set["benchtime"] {
+		values.benchtime = selected.benchtime
 	}
 	count, err := positiveInteger("-count", values.count)
 	if err != nil {
@@ -237,6 +256,7 @@ func parseFlags(arguments []string) (options, error) {
 	return options{
 		tool:      values.tool,
 		taint:     values.taint,
+		group:     values.group,
 		outputDir: values.outputDir,
 		count:     count,
 		benchtime: values.benchtime,
@@ -247,22 +267,22 @@ func parseFlags(arguments []string) (options, error) {
 
 func defaultFlagValues() flagValues {
 	return flagValues{
-		tool:      toolOrchestrion,
-		taint:     taintOff,
-		count:     "10",
-		benchtime: "500ms",
-		cpu:       "1",
-		benchmark: ".",
+		tool:  toolOrchestrion,
+		taint: taintOff,
+		group: groupSteady,
+		count: "10",
+		cpu:   "1",
 	}
 }
 
 func newFlagSet(values *flagValues) *flag.FlagSet {
 	flags := flag.NewFlagSet("runner", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&values.benchmark, "bench", values.benchmark, "run only benchmarks matching `regexp`")
-	flags.StringVar(&values.benchtime, "benchtime", values.benchtime, "run each benchmark for duration `d` or N iterations with Nx")
+	flags.StringVar(&values.benchmark, "bench", values.benchmark, "run only benchmarks matching `regexp` (default: the workloads of the mode and the group)")
+	flags.StringVar(&values.benchtime, "benchtime", values.benchtime, "run each benchmark for duration `d` or N iterations with Nx (default: 500ms, or the length of the group in mode on)")
 	flags.StringVar(&values.count, "count", values.count, "run `n` independent process samples per variant")
 	flags.StringVar(&values.cpu, "cpu", values.cpu, "use one positive GOMAXPROCS `value`")
+	flags.StringVar(&values.group, "group", values.group, "in mode on, run the workloads of `group` (steady, memory or burst)")
 	flags.StringVar(&values.taint, "taint", values.taint, "run the variants with taint tracking in `mode` (off, on or sampled-out)")
 	flags.StringVar(&values.tool, "tool", values.tool, "build the variants with `tool` (orchestrion or otelc)")
 	flags.StringVar(&values.outputDir, "outputdir", values.outputDir, "write artifacts to `directory` (default: temporary directory)")
@@ -365,6 +385,7 @@ func newConfiguration(opts options) (configuration, error) {
 	return configuration{
 		tool:       opts.tool,
 		taint:      opts.taint,
+		group:      opts.group,
 		repository: repository,
 		module:     module,
 		output:     output,
@@ -624,6 +645,56 @@ var taintEnvironments = map[string][]string{
 	taintSampledOut: {"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=0", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"},
 }
 
+// selection is the default workloads of a run, and the default length of one
+// sample of each workload.
+type selection struct {
+	benchmark, benchtime string
+}
+
+// In mode "on", a workload that makes labels waits for the runtime between
+// its batches of iterations, so the length of a sample is a number of
+// iterations: a duration of timed work would give a run time that depends on
+// the speed of the operation.
+var (
+	// memoryWorkloads make and free many labels in one iteration.
+	memoryWorkloads = []string{"AllocationChurn", "FullGC"}
+	// burstWorkloads use up the taint memory of their process.
+	burstWorkloads = []string{"TaintBurst"}
+	// steadyWorkloads are all the other workloads.
+	steadyWorkloads = []string{
+		"Fmt", "HTTPRequestSources", "HTTPRoundTrip", "Health", "ReadAll", "RequestProcessing",
+		"RequestProcessingParallel", "RuntimeLowerings", "RuntimeLoweringsCounted", "SQLSink", "SmallStringBytes",
+		"SnapshotCheck", "StringsAndBytes", "TracedRequest", "WeakCipherActiveSpan", "WeakCipherNoActiveSpan",
+		"WeakHashActiveSpan", "WeakHashNoActiveSpan",
+	}
+	// requestWorkloads serve HTTP requests. In mode "sampled-out", no request
+	// makes a label, so the other workloads measure nothing there.
+	requestWorkloads = []string{"HTTPRequestSources", "HTTPRoundTrip", "Health", "RequestProcessing", "TracedRequest"}
+
+	groups = map[string]selection{
+		groupSteady: {benchmark: benchmarkExpression(steadyWorkloads), benchtime: "5000x"},
+		groupMemory: {benchmark: benchmarkExpression(memoryWorkloads), benchtime: "50x"},
+		groupBurst:  {benchmark: benchmarkExpression(burstWorkloads), benchtime: "10000x"},
+	}
+)
+
+func benchmarkExpression(workloads []string) string {
+	return "^Benchmark(" + strings.Join(workloads, "|") + ")$"
+}
+
+// selectWorkloads returns the defaults of -bench and -benchtime. The group is
+// used only in mode "on".
+func selectWorkloads(taint, group string) selection {
+	switch taint {
+	case taintOn:
+		return groups[group]
+	case taintSampledOut:
+		return selection{benchmark: benchmarkExpression(requestWorkloads), benchtime: "500ms"}
+	default:
+		return selection{benchmark: ".", benchtime: "500ms"}
+	}
+}
+
 // variantEnvironment returns the extra environment of each process of a
 // variant ("control" or "iast"): the validation and the samples must run with
 // the same settings. The DD_IAST_BENCH_* variables tell the benchmark module
@@ -662,12 +733,21 @@ func writeMetadata(cfg configuration, name string) error {
 	if err != nil {
 		return err
 	}
-	metadata := fmt.Sprintf("tool=%s\ntaint=%s\nsuite=%s\nrevision=%s\ngo_version=%s\ngoos=%s\ngoarch=%s\ncpu_model=%s\nos_version=%s\ncpu_count=%d\ncount=%d\nbenchtime=%s\ncpu=%d\nbench=%s\n",
-		cfg.tool, cfg.taint, suiteOverhead, revision, goVersion, runtime.GOOS, runtime.GOARCH, cpuModel(), osVersion(), runtime.NumCPU(), cfg.count, cfg.benchtime, cfg.cpu, cfg.benchmark)
+	metadata := fmt.Sprintf("tool=%s\ntaint=%s\ngroup=%s\nsuite=%s\nrevision=%s\ngo_version=%s\ngoos=%s\ngoarch=%s\ncpu_model=%s\nos_version=%s\ncpu_count=%d\ncount=%d\nbenchtime=%s\ncpu=%d\nbench=%s\n",
+		cfg.tool, cfg.taint, metadataGroup(cfg), suiteOverhead, revision, goVersion, runtime.GOOS, runtime.GOARCH, cpuModel(), osVersion(), runtime.NumCPU(), cfg.count, cfg.benchtime, cfg.cpu, cfg.benchmark)
 	if err := cfg.output.WriteFile(name, []byte(metadata), 0o644); err != nil {
 		return fmt.Errorf("write metadata: %w", err)
 	}
 	return nil
+}
+
+// metadataGroup returns the group of the run, or "none" when the mode has no
+// group.
+func metadataGroup(cfg configuration) string {
+	if cfg.taint != taintOn {
+		return "none"
+	}
+	return cfg.group
 }
 
 const unknownHost = "unknown"

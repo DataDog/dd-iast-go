@@ -25,7 +25,7 @@ func TestParseFlags(t *testing.T) {
 	}{
 		{
 			name: "defaults",
-			want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "."},
+			want: options{tool: "orchestrion", taint: "off", group: "steady", count: 10, benchtime: "500ms", cpu: 1, benchmark: "."},
 		},
 		{
 			name: "overrides",
@@ -38,12 +38,12 @@ func TestParseFlags(t *testing.T) {
 				"-cpu=4",
 				"-bench=Hash/.+",
 			},
-			want: options{tool: "otelc", taint: "sampled-out", outputDir: "results", count: 3, benchtime: "2s", cpu: 4, benchmark: "Hash/.+"},
+			want: options{tool: "otelc", taint: "sampled-out", group: "steady", outputDir: "results", count: 3, benchtime: "2s", cpu: 4, benchmark: "Hash/.+"},
 		},
 		{
 			name:      "iteration benchtime",
 			arguments: []string{"-benchtime=100x"},
-			want:      options{tool: "orchestrion", taint: "off", count: 10, benchtime: "100x", cpu: 1, benchmark: "."},
+			want:      options{tool: "orchestrion", taint: "off", group: "steady", count: 10, benchtime: "100x", cpu: 1, benchmark: "."},
 		},
 		{name: "positional argument", arguments: []string{"extra"}, wantError: "unexpected positional arguments"},
 		{name: "zero count", arguments: []string{"-count=0"}, wantError: "-count must be a single positive integer"},
@@ -58,15 +58,21 @@ func TestParseFlags(t *testing.T) {
 		{name: "invalid benchmark", arguments: []string{"-bench=["}, wantError: "invalid -bench expression"},
 		{name: "invalid benchmark element", arguments: []string{"-bench=A/*"}, wantError: "invalid -bench expression"},
 		{name: "invalid benchmark alternative", arguments: []string{"-bench=[]|[a]"}, wantError: `invalid -bench expression "[]"`},
-		{name: "benchmark character class slash", arguments: []string{"-bench=[/]"}, want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[/]"}},
-		{name: "benchmark parenthesized slash", arguments: []string{"-bench=(A/B)"}, want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A/B)"}},
-		{name: "benchmark character class pipe", arguments: []string{"-bench=[|]"}, want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[|]"}},
-		{name: "benchmark parenthesized pipe", arguments: []string{"-bench=(A|B)"}, want: options{tool: "orchestrion", taint: "off", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A|B)"}},
+		{name: "benchmark character class slash", arguments: []string{"-bench=[/]"}, want: options{tool: "orchestrion", taint: "off", group: "steady", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[/]"}},
+		{name: "benchmark parenthesized slash", arguments: []string{"-bench=(A/B)"}, want: options{tool: "orchestrion", taint: "off", group: "steady", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A/B)"}},
+		{name: "benchmark character class pipe", arguments: []string{"-bench=[|]"}, want: options{tool: "orchestrion", taint: "off", group: "steady", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[|]"}},
+		{name: "benchmark parenthesized pipe", arguments: []string{"-bench=(A|B)"}, want: options{tool: "orchestrion", taint: "off", group: "steady", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A|B)"}},
 		{name: "invalid tool", arguments: []string{"-tool=gcc"}, wantError: `-tool must be "orchestrion" or "otelc"`},
 		{name: "empty tool", arguments: []string{"-tool="}, wantError: `-tool must be "orchestrion" or "otelc"`},
-		{name: "taint on", arguments: []string{"-taint=on"}, want: options{tool: "orchestrion", taint: "on", count: 10, benchtime: "500ms", cpu: 1, benchmark: "."}},
+		{name: "taint on", arguments: []string{"-taint=on"}, want: options{tool: "orchestrion", taint: "on", group: "steady", count: 10, benchtime: "5000x", cpu: 1, benchmark: groups[groupSteady].benchmark}},
 		{name: "invalid taint", arguments: []string{"-taint=armed"}, wantError: `-taint must be "off", "on" or "sampled-out": "armed"`},
 		{name: "empty taint", arguments: []string{"-taint="}, wantError: `-taint must be "off", "on" or "sampled-out"`},
+		{name: "memory group", arguments: []string{"-taint=on", "-group=memory"}, want: options{tool: "orchestrion", taint: "on", group: "memory", count: 10, benchtime: "50x", cpu: 1, benchmark: "^Benchmark(AllocationChurn|FullGC)$"}},
+		{name: "burst group", arguments: []string{"-taint=on", "-group=burst"}, want: options{tool: "orchestrion", taint: "on", group: "burst", count: 10, benchtime: "10000x", cpu: 1, benchmark: "^Benchmark(TaintBurst)$"}},
+		{name: "explicit selection in a group", arguments: []string{"-taint=on", "-group=memory", "-bench=FullGC", "-benchtime=5x"}, want: options{tool: "orchestrion", taint: "on", group: "memory", count: 10, benchtime: "5x", cpu: 1, benchmark: "FullGC"}},
+		{name: "group with taint off", arguments: []string{"-group=burst"}, want: options{tool: "orchestrion", taint: "off", group: "burst", count: 10, benchtime: "500ms", cpu: 1, benchmark: "."}},
+		{name: "sampled out", arguments: []string{"-taint=sampled-out"}, want: options{tool: "orchestrion", taint: "sampled-out", group: "steady", count: 10, benchtime: "500ms", cpu: 1, benchmark: "^Benchmark(HTTPRequestSources|HTTPRoundTrip|Health|RequestProcessing|TracedRequest)$"}},
+		{name: "invalid group", arguments: []string{"-group=all"}, wantError: `-group must be "steady", "memory" or "burst": "all"`},
 		{name: "unknown flag", arguments: []string{"-unknown"}, wantError: "flag provided but not defined"},
 	}
 
@@ -98,7 +104,7 @@ func TestHelp(t *testing.T) {
 	if strings.Contains(usage.String(), "`") {
 		t.Fatalf("usage contains a stray backtick:\n%s", usage.String())
 	}
-	for _, name := range []string{"-bench", "-benchtime", "-count", "-cpu", "-outputdir", "-taint", "-tool"} {
+	for _, name := range []string{"-bench", "-benchtime", "-count", "-cpu", "-group", "-outputdir", "-taint", "-tool"} {
 		if !strings.Contains(usage.String(), name) {
 			t.Errorf("usage does not contain %q:\n%s", name, usage.String())
 		}

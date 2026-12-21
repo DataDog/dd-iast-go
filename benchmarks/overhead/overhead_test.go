@@ -20,9 +20,11 @@ import (
 	"net/url"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 	"unsafe"
 
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
@@ -133,7 +135,9 @@ func runtimeLowerings(b *testing.B, tainted bool, enter func()) {
 		data[i], runes[i] = 'a', 'a'
 	}
 	s := string(data)
+	records := 0
 	if tainted {
+		records = operationRecords
 		labelInput(b, unsafe.Pointer(unsafe.SliceData(data)), uintptr(len(data)))                           //nolint:gosec // The input stays live for the benchmark.
 		labelInput(b, unsafe.Pointer(unsafe.StringData(s)), uintptr(len(s)))                                //nolint:gosec // The input stays live for the benchmark.
 		labelInput(b, unsafe.Pointer(unsafe.SliceData(runes)), uintptr(len(runes))*unsafe.Sizeof(runes[0])) //nolint:gosec // The input stays live for the benchmark.
@@ -154,14 +158,8 @@ func runtimeLowerings(b *testing.B, tainted bool, enter func()) {
 	for _, op := range operations {
 		b.Run(op.name, func(b *testing.B) {
 			enter()
-			drops := taintDrops()
 			b.ReportAllocs()
-			for b.Loop() {
-				op.fn()
-			}
-			if tainted {
-				reportTaintDrops(b, drops)
-			}
+			taintLoop(b, records, op.fn)
 		})
 	}
 	resultInt.Store(int64(loweringCapacity))
@@ -189,15 +187,9 @@ func BenchmarkSmallStringBytes(b *testing.B) {
 				labelInput(b, unsafe.Pointer(unsafe.SliceData(data)), uintptr(len(data))) //nolint:gosec // The source stays live for the benchmark.
 			}
 			value := unsafe.String(unsafe.SliceData(data), len(data)) //nolint:gosec // The source stays live for the benchmark.
-			drops := taintDrops()
 			b.ReportAllocs()
 			var result byte
-			for b.Loop() {
-				result = smallStringBytes(value)
-			}
-			if i == 1 {
-				reportTaintDrops(b, drops)
-			}
+			taintLoop(b, i*operationRecords, func() { result = smallStringBytes(value) })
 			resultInt.Store(int64(result))
 			runtime.KeepAlive(data)
 		})
@@ -259,7 +251,7 @@ func BenchmarkHTTPRoundTrip(b *testing.B) {
 
 	b.ReportAllocs()
 	b.ResetTimer()
-	for b.Loop() {
+	taintLoop(b, requestRecords, func() {
 		req, err := http.NewRequest(http.MethodPost, server.URL+"/profile?id=1843&format=json", strings.NewReader(body))
 		if err != nil {
 			b.Fatal(err)
@@ -278,7 +270,7 @@ func BenchmarkHTTPRoundTrip(b *testing.B) {
 			b.Fatal(err)
 		}
 		mt.Reset()
-	}
+	})
 }
 
 func BenchmarkWeakHashNoActiveSpan(b *testing.B) {
@@ -345,22 +337,129 @@ func BenchmarkWeakCipherActiveSpan(b *testing.B) {
 	}
 }
 
-func taintDrops() uint64 {
-	var total uint64
-	for i := range telemetry.TaintDropped {
-		total += telemetry.TaintDropped[i].Load()
-	}
-	return total
+// taintLoss is the taint that a process lost: the labels that were dropped, and the bytes of taint memory that
+// the runtime cannot use again.
+type taintLoss struct {
+	// drops has the dropped labels for each reason of the telemetry, and then the writes that the runtime
+	// dropped.
+	drops     [len(telemetry.TaintDropped) + 1]uint64
+	lostBytes uint64
 }
 
-// reportTaintDrops adds the number of dropped taint operations for each iteration to the result, when taint
-// tracking is on. A benchmark sends requests faster than the runtime gets taint memory back, so a part of the
-// iterations run with no label.
-func reportTaintDrops(b *testing.B, before uint64) {
-	if heapranges.Enabled() {
-		b.ReportMetric(float64(taintDrops()-before)/float64(b.N), "taint-drops/op")
+func readTaintLoss() (loss taintLoss) {
+	for i := range telemetry.TaintDropped {
+		loss.drops[i] = telemetry.TaintDropped[i].Load()
+	}
+	loss.drops[len(telemetry.TaintDropped)] = heapranges.DroppedWrites()
+	stats := heapranges.ReadMemoryStats()
+	loss.lostBytes = stats.Lost.Retirement + stats.Lost.Reclaim + stats.Lost.Table
+	return loss
+}
+
+// report adds the loss since before to the result, for each iteration, when taint tracking is on. It returns
+// a description of the loss, which is empty when there is none.
+func (before taintLoss) report(b *testing.B) string {
+	if !heapranges.Enabled() {
+		return ""
+	}
+	now := readTaintLoss()
+	var drops uint64
+	var reasons []string
+	for i := range now.drops {
+		if count := now.drops[i] - before.drops[i]; count != 0 {
+			drops += count
+			reason := "runtime_writes"
+			if i < len(telemetry.TaintDropReasons) {
+				reason = telemetry.TaintDropReasons[i]
+			}
+			reasons = append(reasons, reason+"="+strconv.FormatUint(count, 10))
+		}
+	}
+	lostBytes := now.lostBytes - before.lostBytes
+	b.ReportMetric(float64(drops)/float64(b.N), "taint-drops/op")
+	b.ReportMetric(float64(lostBytes)/float64(b.N), "taint-lost-bytes/op")
+	if drops == 0 && lostBytes == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d labels dropped (%s), %d bytes of taint memory lost", drops, strings.Join(reasons, ", "), lostBytes)
+}
+
+const (
+	// maxBatchRecords is the number of label records that the iterations of one batch free, at most. The
+	// runtime puts each freed record in a queue of 1 024 entries for each processor
+	// (ddiastRetirementCapacity in internal/taint/heapranges/runtime_inject.go), and it loses the record for
+	// good when the queue is full. A worker empties the queues every 10 ms. A batch uses half of one queue.
+	maxBatchRecords = 512
+	// workerPeriod is the time between 2 passes of the worker (internal/taint/heapranges/worker.go).
+	workerPeriod = 10 * time.Millisecond
+)
+
+// batched reports whether the workloads that make labels must run in batches: the runner started the process
+// in mode "on", or the process has taint tracking and no runner started it. The control variant of mode "on"
+// runs in batches too, so that the 2 variants do the same work between their timed parts.
+func batched() bool {
+	mode := os.Getenv("DD_IAST_BENCH_TAINT")
+	return mode == "on" || (mode == "" && heapranges.Enabled())
+}
+
+// settle gives the runtime the time to take back the memory of the labels that died. The timer must be
+// stopped. The collection makes the dead labelled objects of the batch die now, when they are fewer than the
+// queue holds, and not all together in a later collection.
+func settle(b *testing.B) {
+	b.Helper()
+	runtime.GC()
+	time.Sleep(workerPeriod)
+	if !heapranges.Enabled() {
+		return
+	}
+	for deadline := time.Now().Add(5 * time.Second); heapranges.ReadMemoryStats().PendingBytes != 0; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			b.Fatal("the runtime did not take back the memory of the dead labels in 5 seconds")
+		}
 	}
 }
+
+// taintLoop is the timed loop of a workload whose iteration frees the given number of label records (0 for a
+// workload with no label). A loop with no pause frees records faster than the runtime takes back their
+// memory: the labels are then dropped, and the loop measures the cost of a dropped label. So in mode "on", the
+// loop stops after each batch of iterations, and waits for the runtime with the timer stopped. The benchmark
+// fails when the process lost taint during the loop: its result is then not the cost of taint.
+func taintLoop(b *testing.B, records int, iteration func()) {
+	b.Helper()
+	if records == 0 || !batched() {
+		for b.Loop() {
+			iteration()
+		}
+		return
+	}
+	batch := max(1, maxBatchRecords/records)
+	settle(b)
+	before := readTaintLoss()
+	for done := 1; b.Loop(); done++ {
+		iteration()
+		if done%batch == 0 {
+			b.StopTimer()
+			settle(b)
+			b.StartTimer()
+		}
+	}
+	b.StopTimer()
+	settle(b)
+	if loss := before.report(b); loss != "" {
+		b.Fatal("the process lost taint during the workload: " + loss)
+	}
+}
+
+// The number of label records that one iteration of a workload frees, at most. An iteration frees one record
+// for each labelled object that it drops, and one more for each write that changes the label of an object
+// (for example, each write to a labelled strings.Builder). The values are 2 times the measured ones or more.
+const (
+	operationRecords = 4
+	formatRecords    = 16
+	buildRecords     = 32
+	readAllRecords   = 16
+	requestRecords   = 64
+)
 
 const sourcesRequest = "POST /users/1843?id=query-value&format=json HTTP/1.1\r\nHost: example.test\r\n" +
 	"Content-Type: application/x-www-form-urlencoded\r\nCookie: sid=session-value; theme=dark\r\nX-Request-ID: benchmark-request\r\n" +
@@ -388,17 +487,17 @@ func BenchmarkHTTPRequestSources(b *testing.B) {
 	for _, workload := range []struct {
 		name    string
 		handler http.Handler
-	}{{"clean", mux}, {"tainted", httptrace.WrapHandler(mux, "benchmark", "sources")}} {
+		records int
+	}{{"clean", mux, 0}, {"tainted", httptrace.WrapHandler(mux, "benchmark", "sources"), requestRecords}} {
 		handler := workload.handler
 		b.Run(workload.name, func(b *testing.B) {
 			mt := mocktracer.Start()
 			b.Cleanup(mt.Stop)
 			reader := strings.NewReader(sourcesRequest)
 			buffered := bufio.NewReader(reader)
-			drops := taintDrops()
 			b.ReportAllocs()
 			b.ResetTimer()
-			for b.Loop() {
+			taintLoop(b, workload.records, func() {
 				reader.Reset(sourcesRequest)
 				buffered.Reset(reader)
 				req, err := http.ReadRequest(buffered)
@@ -407,8 +506,7 @@ func BenchmarkHTTPRequestSources(b *testing.B) {
 				}
 				handler.ServeHTTP(httptest.NewRecorder(), req)
 				mt.Reset()
-			}
-			reportTaintDrops(b, drops)
+			})
 			if resultInt.Load() == 0 {
 				b.Fatal("the handler read no request data")
 			}
@@ -463,19 +561,21 @@ func BenchmarkReadAll(b *testing.B) {
 					reader.label = heapranges.Ranges(p, uintptr(len(seed)), nil)[0].Origin
 				}
 				inRequest = func() {
-					drops := taintDrops()
+					records := 0
+					if name == "tainted" {
+						records = readAllRecords
+					}
 					b.ReportAllocs()
 					b.ResetTimer()
-					for b.Loop() {
+					taintLoop(b, records, func() {
 						reader.offset = 0
 						result, err := io.ReadAll(reader)
 						if err != nil || len(result) != len(data) {
 							b.Fatal("read failed")
 						}
 						resultInt.Store(int64(len(result)))
-					}
+					})
 					b.StopTimer()
-					reportTaintDrops(b, drops)
 				}
 				inRequest()
 			}), "benchmark", "readall").ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/read", nil))
@@ -525,12 +625,8 @@ func BenchmarkFmt(b *testing.B) {
 		{"hexadecimal", func() string { return fmt.Sprintf("%x", value) }},
 	} {
 		b.Run(shape.name, func(b *testing.B) {
-			drops := taintDrops()
 			b.ReportAllocs()
-			for b.Loop() {
-				resultInt.Store(int64(len(shape.format())))
-			}
-			reportTaintDrops(b, drops)
+			taintLoop(b, formatRecords, func() { resultInt.Store(int64(len(shape.format()))) })
 		})
 	}
 }
@@ -571,12 +667,8 @@ func BenchmarkStringsAndBytes(b *testing.B) {
 		{"upper", func() int { return len(strings.ToUpper(value)) }},
 	} {
 		b.Run(shape.name, func(b *testing.B) {
-			drops := taintDrops()
 			b.ReportAllocs()
-			for b.Loop() {
-				resultInt.Store(int64(shape.call()))
-			}
-			reportTaintDrops(b, drops)
+			taintLoop(b, buildRecords, func() { resultInt.Store(int64(shape.call())) })
 		})
 	}
 }
