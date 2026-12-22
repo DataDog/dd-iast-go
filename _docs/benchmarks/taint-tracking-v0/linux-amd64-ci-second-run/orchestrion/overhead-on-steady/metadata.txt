@@ -1,0 +1,15 @@
+tool=orchestrion
+taint=on
+group=steady
+suite=overhead
+revision=f13a84248167eda88a3ea2c56835ec38aa6b107c
+go_version=go version go1.27.5 linux/amd64
+goos=linux
+goarch=amd64
+cpu_model=AMD EPYC 9V45 96-Core Processor
+os_version=Ubuntu 26.04.1 LTS
+cpu_count=4
+count=10
+benchtime=2000x
+cpu=1
+bench=^Benchmark(Fmt|HTTPRequestSources|HTTPRoundTrip|Health|ReadAll|RequestProcessing|RequestProcessingParallel|RuntimeLowerings|RuntimeLoweringsCounted|SQLSink|SmallStringBytes|SnapshotCheck|StringsAndBytes|TracedRequest|WeakCipherActiveSpan|WeakCipherNoActiveSpan|WeakHashActiveSpan|WeakHashNoActiveSpan)$
