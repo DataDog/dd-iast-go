@@ -1,0 +1,39 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+                           │ control.txt │              iast.txt              │
+                           │   sec/op    │   sec/op     vs base               │
+FullGC/tainted-0             1.889m ± 1%   1.896m ± 1%       ~ (p=0.315 n=10)
+FullGC/tainted-25            1.877m ± 0%   1.901m ± 0%  +1.28% (p=0.000 n=10)
+AllocationChurn/tainted-0    691.8µ ± 1%   708.2µ ± 0%  +2.37% (p=0.000 n=10)
+AllocationChurn/tainted-25   694.7µ ± 0%   710.9µ ± 1%  +2.33% (p=0.002 n=10)
+geomean                      1.142m        1.161m       +1.58%
+
+                           │   control.txt   │                iast.txt                │
+                           │ live-heap-bytes │ live-heap-bytes  vs base               │
+FullGC/tainted-0                1.109Mi ± 0%      1.117Mi ± 0%  +0.73% (p=0.000 n=10)
+FullGC/tainted-25               1.109Mi ± 0%      1.117Mi ± 0%  +0.73% (p=0.000 n=10)
+AllocationChurn/tainted-0       1.109Mi ± 0%      1.117Mi ± 0%  +0.73% (p=0.000 n=10)
+AllocationChurn/tainted-25      1.109Mi ± 0%      1.117Mi ± 0%  +0.73% (p=0.000 n=10)
+geomean                         1.109Mi           1.117Mi       +0.73%
+
+                           │ control.txt  │              iast.txt               │
+                           │     B/op     │    B/op     vs base                 │
+FullGC/tainted-0             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+FullGC/tainted-25            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+AllocationChurn/tainted-0    0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+AllocationChurn/tainted-25   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+geomean                                 ²               +0.00%                ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                           │ control.txt  │              iast.txt               │
+                           │  allocs/op   │ allocs/op   vs base                 │
+FullGC/tainted-0             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+FullGC/tainted-25            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+AllocationChurn/tainted-0    0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+AllocationChurn/tainted-25   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=10) ¹
+geomean                                 ²               +0.00%                ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean

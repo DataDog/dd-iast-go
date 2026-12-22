@@ -1,0 +1,15 @@
+tool=orchestrion
+taint=off
+group=memory
+suite=overhead
+revision=954125dc46026edc4dd42264ee9c5a80da891bff
+go_version=go version go1.27.5 linux/amd64
+goos=linux
+goarch=amd64
+cpu_model=AMD EPYC 7763 64-Core Processor
+os_version=Ubuntu 26.04.1 LTS
+cpu_count=4
+count=10
+benchtime=500ms
+cpu=1
+bench=^Benchmark(AllocationChurn|FullGC)$
