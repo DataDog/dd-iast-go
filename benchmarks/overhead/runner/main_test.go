@@ -273,7 +273,7 @@ func TestVariantEnvironment(t *testing.T) {
 		taint string
 		want  []string
 	}{
-		{taint: taintOff, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false"}},
+		{taint: taintOff, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=false"}},
 		{taint: taintOn, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"}},
 		{taint: taintSampledOut, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=0", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"}},
 	}
@@ -289,10 +289,20 @@ func TestVariantEnvironment(t *testing.T) {
 			})
 		}
 	}
-	// The default mode is the behaviour of the runner without the flag: taint tracking stays off.
-	for _, variable := range taintEnvironments[defaultFlagValues().taint] {
-		if strings.HasPrefix(variable, "DD_IAST_TAINT_TRACKING_ENABLED=") {
-			t.Fatalf("the default mode sets %s", variable)
+	// A process gets the environment of the runner, and then the settings of the mode. The settings must
+	// win over a switch that the runner inherits: the last value of a variable is the one that a process
+	// reads.
+	t.Setenv("DD_IAST_TAINT_TRACKING_ENABLED", "true")
+	for mode, want := range map[string]string{taintOff: "false", taintOn: "true", taintSampledOut: "true"} {
+		environment := append(os.Environ(), variantEnvironment(configuration{tool: toolOrchestrion, taint: mode}, variantIAST)...)
+		got := ""
+		for _, variable := range environment {
+			if value, found := strings.CutPrefix(variable, "DD_IAST_TAINT_TRACKING_ENABLED="); found {
+				got = value
+			}
+		}
+		if got != want {
+			t.Errorf("mode %q with an inherited switch: DD_IAST_TAINT_TRACKING_ENABLED=%q, want %q", mode, got, want)
 		}
 	}
 }

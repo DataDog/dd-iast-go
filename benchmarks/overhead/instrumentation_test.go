@@ -49,10 +49,11 @@ func TestWovenVariant(t *testing.T) {
 	if tool := os.Getenv("DD_IAST_BENCH_TOOL"); build.Tool() != tool {
 		t.Fatalf("IAST variant was built with %q, want %q", build.Tool(), tool)
 	}
-	// Without this check, a run on a platform with no taint tracking gives the
-	// numbers of the "off" mode with the name of another mode.
-	if taintExpected() && !heapranges.Enabled() {
-		t.Fatalf("taint tracking is not active in mode %q", os.Getenv("DD_IAST_BENCH_TAINT"))
+	// Without this check, a run gives the numbers of one mode with the name of
+	// another mode: on a platform with no taint tracking, or with a switch that
+	// the process got from the environment of the runner.
+	if mode := os.Getenv("DD_IAST_BENCH_TAINT"); heapranges.Enabled() != taintExpected() {
+		t.Fatalf("taint tracking active = %t in mode %q", heapranges.Enabled(), mode)
 	}
 
 	mt := mocktracer.Start()

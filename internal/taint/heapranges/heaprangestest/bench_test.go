@@ -79,7 +79,7 @@ func reclaimDeadLabels() {
 
 func BenchmarkRuntimeLowerings(b *testing.B) {
 	requireTracking(b)
-	if knobs.SetGate == nil || knobs.RetireTotals == nil || knobs.ReclaimRound == nil {
+	if knobs.Gate == nil || knobs.SetGate == nil || knobs.RetireTotals == nil || knobs.ReclaimRound == nil {
 		b.Fatal("missing test control")
 	}
 	clean, tainted := new([64]byte), new([64]byte)
@@ -107,18 +107,29 @@ func BenchmarkRuntimeLowerings(b *testing.B) {
 				data, runes = tainted, taintedRunes
 			}
 			s := unsafe.String(&data[0], len(data)) //nolint:gosec // The inputs remain live during each benchmark.
+			stringResult := func() (unsafe.Pointer, uintptr) {
+				return unsafe.Pointer(unsafe.StringData(loweringString)), uintptr(len(loweringString)) //nolint:gosec // The result stays live in its variable.
+			}
+			bytesResult := func() (unsafe.Pointer, uintptr) {
+				return unsafe.Pointer(unsafe.SliceData(loweringBytes)), uintptr(len(loweringBytes)) //nolint:gosec // The result stays live in its variable.
+			}
+			runesResult := func() (unsafe.Pointer, uintptr) {
+				return unsafe.Pointer(unsafe.SliceData(loweringRunes)), uintptr(len(loweringRunes)) * unsafe.Sizeof(rune(0)) //nolint:gosec // The result stays live in its variable.
+			}
 			operations := []struct {
 				name string
 				fn   func()
+				// result gives the memory of the last result of fn.
+				result func() (unsafe.Pointer, uintptr)
 			}{
-				{"concat", func() { benchmarkConcat(s, s) }},
-				{"concatbytes", func() { benchmarkConcatBytes(s, s) }},
-				{"bytestostring", func() { benchmarkByteString(data[:]) }},
-				{"stringtobytes", func() { benchmarkStringBytes(s) }},
-				{"stringtorunes", func() { benchmarkStringRunes(s) }},
-				{"runestostring", func() { benchmarkRuneString(runes[:]) }},
-				{"grow", func() { benchmarkGrow(data[:64:64]) }},
-				{"growbuf", func() { benchmarkGrowBuffer(data[:2:2]) }},
+				{"concat", func() { benchmarkConcat(s, s) }, stringResult},
+				{"concatbytes", func() { benchmarkConcatBytes(s, s) }, bytesResult},
+				{"bytestostring", func() { benchmarkByteString(data[:]) }, stringResult},
+				{"stringtobytes", func() { benchmarkStringBytes(s) }, bytesResult},
+				{"stringtorunes", func() { benchmarkStringRunes(s) }, runesResult},
+				{"runestostring", func() { benchmarkRuneString(runes[:]) }, stringResult},
+				{"grow", func() { benchmarkGrow(data[:64:64]) }, bytesResult},
+				{"growbuf", func() { benchmarkGrowBuffer(data[:2:2]) }, bytesResult},
 			}
 			for _, op := range operations {
 				b.Run(op.name, func(b *testing.B) {
@@ -130,6 +141,7 @@ func BenchmarkRuntimeLowerings(b *testing.B) {
 						return
 					}
 					_, lost := knobs.RetireTotals()
+					dropped := heapranges.DroppedWrites()
 					for done := 1; b.Loop(); done++ {
 						op.fn()
 						if done%taintedBatch == 0 {
@@ -143,6 +155,21 @@ func BenchmarkRuntimeLowerings(b *testing.B) {
 					if _, now := knobs.RetireTotals(); now != lost {
 						b.Fatalf("the runtime lost %d label records: the operations ran with no label", now-lost)
 					}
+					// A write can be dropped with no lost record, for example when the runtime has no free
+					// record for the label of a result.
+					if now := heapranges.DroppedWrites(); now != dropped {
+						b.Fatalf("the runtime dropped %d writes: the operations ran with no label", now-dropped)
+					}
+					if gate := knobs.Gate(); gate != mode.gate {
+						b.Fatalf("the gate is %d at the end of the benchmark, want %d: taint tracking stopped", gate, mode.gate)
+					}
+					// Without this check, an operation with no propagation hook gives a fast result with the
+					// name of a tainted operation.
+					op.fn()
+					if p, n := op.result(); !heapranges.Any(p, n) {
+						b.Fatal("the result of the operation has no label")
+					}
+					reclaimDeadLabels()
 				})
 			}
 		})

@@ -344,13 +344,17 @@ func BenchmarkWeakCipherActiveSpan(b *testing.B) {
 // taintLoss is the taint that a process lost: the labels that were dropped, and the bytes of taint memory that
 // the runtime cannot use again.
 type taintLoss struct {
+	// tracking is false when taint tracking was not active at the time of the read.
+	tracking bool
 	// drops has the dropped labels for each reason of the telemetry, and then the writes that the runtime
 	// dropped.
 	drops     [len(telemetry.TaintDropped) + 1]uint64
 	lostBytes uint64
 }
 
-func readTaintLoss() (loss taintLoss) {
+// readTaintLoss is a variable so that a test can give the losses of a process.
+var readTaintLoss = func() (loss taintLoss) {
+	loss.tracking = heapranges.Enabled()
 	for i := range telemetry.TaintDropped {
 		loss.drops[i] = telemetry.TaintDropped[i].Load()
 	}
@@ -360,14 +364,14 @@ func readTaintLoss() (loss taintLoss) {
 	return loss
 }
 
-// report adds the loss since before to the result, for each iteration, when taint tracking is on. It returns
-// a description of the loss, which is empty when there is none.
-func (before taintLoss) report(b *testing.B) string {
-	if !heapranges.Enabled() {
-		return ""
+// since compares the losses of a process with a read at an earlier time. It returns the labels that were
+// dropped and the bytes that were lost after that time, and a description of the loss, which is empty when
+// there is none. Taint tracking that stopped after the earlier read is a loss: the breaker of the runtime
+// turns it off for good, and the work after that has no label.
+func (before taintLoss) since(now taintLoss) (drops, lostBytes uint64, description string) {
+	if !before.tracking {
+		return 0, 0, ""
 	}
-	now := readTaintLoss()
-	var drops uint64
 	var reasons []string
 	for i := range now.drops {
 		if count := now.drops[i] - before.drops[i]; count != 0 {
@@ -379,13 +383,37 @@ func (before taintLoss) report(b *testing.B) string {
 			reasons = append(reasons, reason+"="+strconv.FormatUint(count, 10))
 		}
 	}
-	lostBytes := now.lostBytes - before.lostBytes
-	b.ReportMetric(float64(drops)/float64(b.N), "taint-drops/op")
-	b.ReportMetric(float64(lostBytes)/float64(b.N), "taint-lost-bytes/op")
-	if drops == 0 && lostBytes == 0 {
+	lostBytes = now.lostBytes - before.lostBytes
+	switch {
+	case !now.tracking:
+		description = "taint tracking stopped"
+	case drops != 0 || lostBytes != 0:
+		description = fmt.Sprintf("%d labels dropped (%s), %d bytes of taint memory lost", drops, strings.Join(reasons, ", "), lostBytes)
+	}
+	return drops, lostBytes, description
+}
+
+// report adds the loss since before to the result, for each iteration, when taint tracking was on at that
+// time. It returns the description of the loss, which is empty when there is none.
+func (before taintLoss) report(b *testing.B) string {
+	if !before.tracking {
 		return ""
 	}
-	return fmt.Sprintf("%d labels dropped (%s), %d bytes of taint memory lost", drops, strings.Join(reasons, ", "), lostBytes)
+	drops, lostBytes, description := before.since(readTaintLoss())
+	b.ReportMetric(float64(drops)/float64(b.N), "taint-drops/op")
+	b.ReportMetric(float64(lostBytes)/float64(b.N), "taint-lost-bytes/op")
+	return description
+}
+
+// withoutLoss runs a setup step of a workload, and fails the benchmark when the process lost taint during the
+// step: the timed loop checks only its own losses.
+func withoutLoss(tb testing.TB, step func()) {
+	tb.Helper()
+	before := readTaintLoss()
+	step()
+	if _, _, loss := before.since(readTaintLoss()); loss != "" {
+		tb.Fatal("the process lost taint during the setup of the workload: " + loss)
+	}
 }
 
 const (
@@ -461,7 +489,6 @@ const (
 	operationRecords = 4
 	formatRecords    = 16
 	buildRecords     = 32
-	readAllRecords   = 16
 	requestRecords   = 64
 	// sinkPartRecords is for each request value in the query of BenchmarkSQLSink.
 	sinkPartRecords = 8
@@ -525,6 +552,8 @@ type bodyReader struct {
 	data   []byte
 	offset int
 	label  heapranges.Origin
+	// refused is true after a read whose bytes did not get the complete label.
+	refused bool
 }
 
 func (r *bodyReader) Read(p []byte) (int, error) {
@@ -536,12 +565,20 @@ func (r *bodyReader) Read(p []byte) (int, error) {
 	if r.label != 0 {
 		start := unsafe.Pointer(unsafe.SliceData(p)) //nolint:gosec // The buffer stays live through the calls.
 		heapranges.Clear(start, uintptr(n))
-		heapranges.SetLabel(start, uintptr(n), r.label, heapranges.Exposed)
+		// Not every refusal adds to a drop counter of the runtime.
+		if heapranges.SetLabel(start, uintptr(n), r.label, heapranges.Exposed) != heapranges.SetComplete {
+			r.refused = true
+		}
 	}
 	return n, nil
 }
 
-// BenchmarkReadAll measures the io.ReadAll hook on a result of several chunks, inside a traced request.
+// readsPerRequest is the number of iterations of BenchmarkReadAll in one request. A request keeps the copy of
+// the labelled bytes that the application can write for its first 64 KiB only: after that, a label of the
+// body is partial. 16 results of 3 250 bytes stay below this limit.
+const readsPerRequest = 16
+
+// BenchmarkReadAll measures the io.ReadAll hook on a result of several chunks, inside traced requests.
 //
 //   - "clean": the bytes have no taint.
 //   - "tainted": each read sets the label of the request body on its bytes, when taint tracking is on.
@@ -554,39 +591,62 @@ func BenchmarkReadAll(b *testing.B) {
 		b.Run(name, func(b *testing.B) {
 			mt := mocktracer.Start()
 			b.Cleanup(mt.Stop)
-			// The hook wraps io.ReadAll only in a goroutine that serves an analyzed request.
-			var inRequest func()
-			httptrace.WrapHandler(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
-				reader := &bodyReader{data: data}
-				if name == "tainted" && heapranges.Enabled() {
-					seed := []byte("body")
-					p := unsafe.Pointer(unsafe.SliceData(seed)) //nolint:gosec // The seed stays live through the calls.
-					if !owner.AddSource(req.Context(), p, uintptr(len(seed)), heapranges.Immutable, constants.OriginHttpRequestBody, "", "body") {
-						b.Fatal("cannot make the body source")
+			tainted := name == "tainted"
+			wait := tainted && batched()
+			if wait {
+				settle(b)
+			}
+			before := readTaintLoss()
+			b.ReportAllocs()
+			for done := false; !done; {
+				ran := false
+				// The hook wraps io.ReadAll only in a goroutine that serves an analyzed request.
+				httptrace.WrapHandler(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
+					ran = true
+					reader := &bodyReader{data: data}
+					if tainted && heapranges.Enabled() {
+						seed := []byte("body")
+						p := unsafe.Pointer(unsafe.SliceData(seed)) //nolint:gosec // The seed stays live through the calls.
+						if !owner.AddSource(req.Context(), p, uintptr(len(seed)), heapranges.Immutable, constants.OriginHttpRequestBody, "", "body") {
+							b.Fatal("cannot make the body source")
+						}
+						ranges := heapranges.Ranges(p, uintptr(len(seed)), nil)
+						if len(ranges) == 0 {
+							b.Fatal("the body source has no range")
+						}
+						reader.label = ranges[0].Origin
 					}
-					reader.label = heapranges.Ranges(p, uintptr(len(seed)), nil)[0].Origin
-				}
-				inRequest = func() {
-					records := 0
-					if name == "tainted" {
-						records = readAllRecords
-					}
-					b.ReportAllocs()
-					b.ResetTimer()
-					taintLoop(b, records, func() {
+					b.StartTimer()
+					for range readsPerRequest {
+						if !b.Loop() {
+							done = true
+							break
+						}
 						reader.offset = 0
 						result, err := io.ReadAll(reader)
 						if err != nil || len(result) != len(data) {
 							b.Fatal("read failed")
 						}
 						resultInt.Store(int64(len(result)))
-					})
+					}
 					b.StopTimer()
+					if reader.refused {
+						b.Fatal("a read of the body did not get its complete label")
+					}
+				}), "benchmark", "readall").ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/read", nil))
+				if !ran {
+					b.Fatal("the handler did not run")
 				}
-				inRequest()
-			}), "benchmark", "readall").ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/read", nil))
-			if inRequest == nil {
-				b.Fatal("the handler did not run")
+				mt.Reset()
+				if wait {
+					settle(b)
+				}
+			}
+			if !wait {
+				return
+			}
+			if loss := before.report(b); loss != "" {
+				b.Fatal("the process lost taint during the workload: " + loss)
 			}
 		})
 	}
@@ -708,15 +768,12 @@ var discardDB = func() *sql.DB {
 type sinkRequest struct {
 	raw     string
 	handler http.Handler
-	// records is the number of label records that one request frees, at most (see taintLoop).
-	records int
-	// findings gets the vulnerabilities of the request when capture is true.
-	capture  bool
-	findings []model.Vulnerability
-	queryLen int
-	// atEnd runs at the end of the handler, when it is not nil.
-	atEnd func()
-	// countLabels makes run report the label records of one request as "taint-labels/op".
+	// records is an upper limit: see taintLoop.
+	records     int
+	capture     bool
+	findings    []model.Vulnerability
+	queryLen    int
+	atEnd       func()
 	countLabels bool
 }
 
@@ -760,34 +817,40 @@ func (r *sinkRequest) serve(reader *strings.Reader, buffered *bufio.Reader) erro
 	return nil
 }
 
-// labelRecords serves the request one time, and returns the number of label records that the request made, in
-// records of the smallest size (128 bytes). A request makes one record for each labelled object, and one more
-// for each write that changes the label of an object.
+// labelRecords serves the request one time with the timer stopped, in both variants, so that they start the
+// timed loop in the same state. In a process with taint tracking, it returns the number of label records that
+// the request made, in records of the smallest size (128 bytes); in the other processes, it returns -1. The
+// number is the change of the bytes of the records, so it is an estimate: a record with many ranges counts
+// for more than 1, and the worker of the runtime can take back bytes during the request.
 func (r *sinkRequest) labelRecords(b *testing.B, reader *strings.Reader, buffered *bufio.Reader) float64 {
 	b.Helper()
 	settle(b)
-	start := heapranges.ReadMemoryStats()
-	var end heapranges.MemoryStats
-	// The read is in the handler: the end of the request frees the copy of the request body, which is not
-	// a label record.
-	r.atEnd = func() { end = heapranges.ReadMemoryStats() }
-	err := r.serve(reader, buffered)
-	r.atEnd = nil
-	if err != nil {
-		b.Fatal(err)
-	}
+	var start, end heapranges.MemoryStats
+	withoutLoss(b, func() {
+		start = heapranges.ReadMemoryStats()
+		// The read is in the handler: the end of the request frees the copy of the request body, which is
+		// not a label record.
+		r.atEnd = func() { end = heapranges.ReadMemoryStats() }
+		err := r.serve(reader, buffered)
+		r.atEnd = nil
+		if err != nil {
+			b.Fatal(err)
+		}
+	})
 	settle(b)
+	if !heapranges.Enabled() {
+		return -1
+	}
 	return (float64(end.Live.Records+end.PendingBytes) - float64(start.Live.Records+start.PendingBytes)) / 128
 }
 
-// run measures one request for each iteration. Each iteration calls after, when it is not nil.
 func (r *sinkRequest) run(b *testing.B, records int, after func()) {
 	mt := mocktracer.Start()
 	b.Cleanup(mt.Stop)
 	reader := strings.NewReader(r.raw)
 	buffered := bufio.NewReader(reader)
 	labels := -1.0
-	if r.countLabels && heapranges.Enabled() && batched() {
+	if r.countLabels && batched() {
 		labels = r.labelRecords(b, reader, buffered)
 		mt.Reset()
 	}
@@ -846,9 +909,13 @@ func BenchmarkTaintBurst(b *testing.B) {
 		found += len(request.findings)
 		request.findings = request.findings[:0]
 	})
-	if heapranges.Enabled() {
+	if before.tracking {
 		b.ReportMetric(float64(found)/float64(b.N), "findings/op")
 		before.report(b)
+		// Dropped labels are the result of this workload. A breaker that turned taint tracking off is not.
+		if !heapranges.Enabled() {
+			b.Fatal("taint tracking stopped during the workload")
+		}
 	}
 }
 
@@ -931,8 +998,11 @@ func BenchmarkSnapshotCheck(b *testing.B) {
 					if !owner.AddSource(req.Context(), sp, uintptr(len(seed)), heapranges.Immutable, constants.OriginHttpRequestBody, "", "body") {
 						b.Fatal("cannot make the body source")
 					}
-					origin := heapranges.Ranges(sp, uintptr(len(seed)), nil)[0].Origin
-					if heapranges.SetLabel(p, uintptr(len(buffer)), origin, heapranges.Exposed) != heapranges.SetComplete {
+					ranges := heapranges.Ranges(sp, uintptr(len(seed)), nil)
+					if len(ranges) == 0 {
+						b.Fatal("the body source has no range")
+					}
+					if heapranges.SetLabel(p, uintptr(len(buffer)), ranges[0].Origin, heapranges.Exposed) != heapranges.SetComplete {
 						b.Fatal("cannot label the buffer")
 					}
 					defer heapranges.Clear(p, uintptr(len(buffer)))

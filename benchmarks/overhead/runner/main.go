@@ -672,7 +672,10 @@ func checkOtelcMatched(contents []byte, iast bool) error {
 // taintEnvironments gives the IAST settings of each taint tracking mode. The
 // library reads them one time at start-up, so one process measures one mode.
 var taintEnvironments = map[string][]string{
-	taintOff:        {"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false"},
+	// The runner adds these settings after its own environment, so "off" must
+	// set the switch: a switch that the runner inherits would turn taint
+	// tracking on.
+	taintOff:        {"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=false"},
 	taintOn:         {"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"},
 	taintSampledOut: {"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=0", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"},
 }
