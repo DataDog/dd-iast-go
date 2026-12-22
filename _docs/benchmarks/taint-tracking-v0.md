@@ -24,10 +24,10 @@ that `benchstat` gives for 10 samples.
 | Taint tracking on, clean data: one request handler with no tracing | +21.5 % (7.356 µs ± 3 % to 8.938 µs ± 2 %) | +18.6 % (7.683 µs ± 1 % to 9.110 µs ± 2 %) |
 | Taint tracking on, request not sampled: one traced request with a SQL query | +12.3 % (27.33 µs ± 1 % to 30.69 µs ± 1 %) | +9.7 % (19.39 µs ± 4 % to 21.27 µs ± 4 %) |
 | Taint tracking on, request sampled: one tainted request that reports a SQL injection | +483 % (24.02 µs ± 11 % to 140.13 µs ± 9 %) | +452 % (25.71 µs ± 5 % to 141.94 µs ± 2 %) |
-| Rate of tainted requests that one process can sustain | About 5 400 requests each second for each processor | The same |
-| Above this rate (a loop of requests with no pause) | 0.17 % of the requests report the SQL injection | The same |
-| Cold build of the benchmark binary: time | 82.50 s to 97.06 s (31.63 s with no tool) | 48.68 s to 50.53 s (34.36 s with no tool) |
-| Cold build: peak memory of one process | 981.2 MiB to 981.5 MiB (404.4 MiB with no tool) | 402.4 MiB to 413.8 MiB (403.7 MiB with no tool) |
+| Rate of tainted requests that one process can sustain | Estimate, not measured: about 5 400 requests each second for each processor | The same |
+| A loop of such requests with no pause | 0.17 % of the requests report the SQL injection | The same |
+| Cold build of the benchmark binary: time (median of 3 builds) | 82.50 s to 97.06 s (31.63 s with no tool) | 48.68 s to 50.53 s (34.36 s with no tool) |
+| Cold build: peak memory of one process (median of 3 builds) | 981.2 MiB to 981.5 MiB (404.4 MiB with no tool) | 402.4 MiB to 413.8 MiB (403.7 MiB with no tool) |
 | Binary size | 22.05 MiB to 22.99 MiB (21.89 MiB with no tool) | 21.89 MiB to 22.84 MiB (21.89 MiB with no tool) |
 
 What these lines say:
@@ -41,10 +41,13 @@ What these lines say:
   query from them costs about 116 µs more. This is the cost of the labels, of
   their propagation and of the report of the finding.
 - **Rate:** the runtime takes back the memory of 1 024 label records every
-  10 ms for each processor. Above the rate that follows, labels are dropped:
-  detections are missed. No wrong finding is reported.
-- **Build:** the woven build is 14.6 s longer than the control with Orchestrion,
-  and 1.9 s longer with otelc. The binary is about 0.95 MiB larger.
+  10 ms for each processor. The rate of requests is an estimate from this
+  number; no run measured where the drops start. A process that frees records
+  faster than the runtime takes them back drops labels: detections are missed.
+  No wrong finding is reported.
+- **Build:** the median of the woven build is 14.6 s above the median of the
+  control with Orchestrion, and 1.9 s with otelc. Each median is of 3 builds,
+  with no usable interval. The binary is about 0.95 MiB larger.
 
 ## How to read the numbers
 
@@ -65,8 +68,10 @@ What these lines say:
 - **Batches.** With taint tracking on, a workload that makes labels runs its
   timed loop in batches. Between 2 batches, with the timer stopped, it forces a
   garbage collection, sleeps 10 ms, and waits until the runtime has no label
-  record to take back. The control does the same pauses. Without them, the
-  labels are dropped and the loop measures a dropped label (see
+  record to take back. The control does the collection and the sleep. It does
+  not do the last wait, because it has no label record: a pause of the woven
+  variant can be longer. All of this is outside the timer. Without the pauses,
+  the labels are dropped and the loop measures a dropped label (see
   [Rate of labels](#rate-of-labels-that-one-process-can-sustain)).
 - **Effect of the batches on the control.** A batch starts after a sleep, with
   a colder processor cache. So the tainted lines of the control are slower than
@@ -78,7 +83,11 @@ What these lines say:
 - **No dropped label.** Each tainted result line has the metrics
   `taint-drops/op` and `taint-lost-bytes/op`. They are 0 in all the lines of the
   groups `steady` and `memory` (280 samples for each tool in `steady`), and the
-  workload fails if they are not.
+  workload fails if they are not. A workload writes the 2 metrics only when
+  taint tracking is active at the end of its sample. In the files `iast.txt` of
+  `overhead-on-steady` and `overhead-on-memory`, each of the 320 result lines of
+  the tainted workloads of each tool has the 2 metrics, so taint tracking did
+  not stop in a sample.
 
 ## Results
 
@@ -265,10 +274,19 @@ count of the hook calls on.
 | On: `growbuf`, without and with the count | 36.59 ns ± 4 %, 39.53 ns ± 4 % | 36.97 ns ± 29 %, 40.28 ns ± 3 % |
 
 The count shows no cost that is larger than the intervals. For `io.ReadAll`,
-see `ReadAll/clean` above (on) and `ReadAll/tainted` (1.524 µs ± 15 % to
+no workload runs with the count off, so the cost of the count alone is not
+measured. The `ReadAll` rows give the cost of the whole woven path against the
+control: `ReadAll/clean` above (on), and `ReadAll/tainted` (1.524 µs ± 15 % to
 4.388 µs ± 6 % with Orchestrion, 1.489 µs ± 13 % to 4.302 µs ± 6 % with otelc).
 With taint tracking off, the woven `ReadAll` is faster than the control
 (-9.99 % and -6.47 %).
+
+The `ReadAll/tainted` lines of this run understate the cost of complete labels.
+In this run, the workload did all the iterations of a sample in one request. A
+request keeps the copy of the labelled bytes that the application can write for
+its first 64 KiB only. After about 20 iterations, the label of each read was
+partial: the bytes had taint, with no copy and no source. The workload now does
+16 iterations in each request, and it fails when a label is not complete.
 
 ### Counts of dropped labels
 
@@ -288,7 +306,10 @@ Raw files: `<tool>/overhead-on-memory/comparison.txt`.
 | `AllocationChurn/tainted-0`: the collection of 1 024 dead objects | No measurable difference | No measurable difference |
 | `AllocationChurn/tainted-25`: the same, 1 object in 4 labelled | No measurable difference | No measurable difference |
 
-25 000 live labelled objects add about 0.17 ms to a collection.
+For `FullGC/tainted-25`, the median of the woven variant is 0.17 ms above the
+median of the control. This difference is for the whole woven variant: the
+woven `tainted-0` line is also above its control (0.03 ms), so it is not the
+cost of the labels alone.
 
 ### Clear hook, worst case for one span
 
@@ -313,7 +334,12 @@ Raw files: `<tool>/micro/summary.txt`.
 | A clean slice of a tainted object | 24.90 ns, 24.19 ns, 24.14 ns | 36.01 ns, 36.19 ns, 36.19 ns |
 | A tainted slice, with its ranges | 65.02 ns, 69.37 ns, 66.48 ns | 110.3 ns, 110.5 ns, 110.6 ns |
 
-The time does not depend on the size of the object. `Set` is 415.0 ns ± 7 %
+The check reads the labels of 1 byte of the object. Its cost stays small for
+the 3 sizes that are tested: the 3 lines of one case differ by 5 ns at most
+with Orchestrion, and by 2 ns at most with otelc. Some of these differences are
+larger than the intervals (for example a clean object with Orchestrion:
+6.981 ns ± 0 % for 4 KiB, and 9.028 ns ± 0 % for 1 MiB), so this report does
+not say that the size has no effect. `Set` is 415.0 ns ± 7 %
 (Orchestrion) and 424.4 ns ± 33 % (otelc). `Copy` is 619.2 ns ± 16 % and
 652.0 ns ± 7 %.
 
@@ -325,16 +351,28 @@ dies, or when a write changes its label, the old record goes to a queue of
 queued records every 10 ms. This gives 102 400 records each second for each
 processor.
 
-`TracedRequest` makes 19 records for each request (`taint-labels/op`, in
-`<tool>/overhead-on-steady/comparison.txt`, the same for both tools). So one
-process can sustain about 102 400 / 19 = 5 400 tainted requests each second for
-each processor. The count is in records of the smallest size, so it is an upper
-limit of the queue entries, and the real rate can be higher. A request with more
-tainted data makes more records, and has a lower rate.
+`TracedRequest` reports 19 for `taint-labels/op` (in
+`<tool>/overhead-on-steady/comparison.txt`, the same value in the 10 samples of
+each tool). From this, 102 400 / 19 gives about 5 400 tainted requests each
+second for each processor. **This is an estimate, not a measured rate**, with
+these limits:
 
-`TaintBurst` shows what a process does above this rate. It is the request of
-`TracedRequest` in a loop with no pause, 10 000 requests for each sample. Raw
-files: `<tool>/overhead-on-burst/comparison.txt`.
+- `taint-labels/op` is not a count of queue entries. It is the change of the
+  bytes of the label records during one request, divided by 128 (the size of
+  the smallest record). A record with many ranges counts for more than 1.
+- The bytes include the records that wait for the worker, and that value also
+  has the copies of exposed memory (snapshots).
+- The worker can take back bytes during the request, which makes the number
+  smaller.
+- No run sends requests at several fixed rates, so no run shows the rate where
+  the drops start.
+
+A request with more tainted data makes more records.
+
+`TaintBurst` is one workload far above the estimate: the request of
+`TracedRequest` in a loop with no pause, 10 000 requests for each sample. Its
+result is the result of this workload. It is not the result for each rate above
+the estimate. Raw files: `<tool>/overhead-on-burst/comparison.txt`.
 
 | Metric of the woven variant | Orchestrion | otelc |
 |---|---|---|
@@ -343,7 +381,7 @@ files: `<tool>/overhead-on-burst/comparison.txt`.
 | Taint memory lost for each request (`taint-lost-bytes/op`) | 3.652 KiB ± 5 % | 5.750 KiB ± 3 % |
 | Time of one request | 14.15 µs to 47.64 µs | 18.62 µs to 71.16 µs |
 
-Above the rate:
+In this workload:
 
 - **Labels are dropped.** The request then has no taint, and the SQL sink
   reports nothing. This is a missed detection. It is not a wrong finding.
@@ -351,8 +389,12 @@ Above the rate:
   again. Lost taint memory stays lost until the process starts again. At 3.652 KiB
   for each request, the default limit of 64 MiB is used up after about 18 000
   such requests, and the process then accepts no label.
-- **The request is cheaper** than a request that keeps its taint (47.64 µs
-  against 140.13 µs with Orchestrion): most of its work is not done.
+- **The time of the request** (47.64 µs with Orchestrion, 71.16 µs with otelc)
+  is not comparable with the time of `TracedRequest` in the group `steady`
+  (140.13 µs and 141.94 µs). The 2 runs are on different runners, the group
+  `steady` has pauses between its batches, and `TaintBurst` also reads the
+  findings of each request. So this report does not say how much of the work
+  of a request is not done when its labels are dropped.
 
 ### Size of the goroutine structure
 

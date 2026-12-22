@@ -115,7 +115,8 @@ batches:
 - A batch frees 512 records at most (half of one queue).
 - Between 2 batches, with the timer stopped, the workload collects the dead
   objects, sleeps 10 ms, and waits until the runtime has no record to take
-  back. The control variant does the same pauses.
+  back. The control variant does the collection and the sleep, and not the
+  last wait: it has no label record.
 - The workload reports `taint-drops/op` and `taint-lost-bytes/op`, and it
   fails when one of them is not 0.
 
@@ -248,8 +249,10 @@ and a sample of 1 second of timed work is about 10 seconds of run time.
   and a header, builds a SQL query from them and runs it on a `database/sql`
   driver that does nothing. The handler is wrapped explicitly, so both tools
   trace it: this is the workload to compare mode `on` with mode `sampled-out`.
-  In mode `on`, it also reports `taint-labels/op`: the label records that one
-  request makes, in records of the smallest size (128 bytes).
+  In mode `on`, it also reports `taint-labels/op`: an estimate of the label
+  records that one request makes. It is the change of the bytes of the records
+  during one request, divided by the size of the smallest record (128 bytes).
+  It is not a count of the entries of the queue of the runtime.
 - `SQLSink` is one traced request with one query. The query has 1, 10 or 64
   request values (`parts-N`), or only constant text (`clean`). 10 is the
   default limit of ranges in a report. Each value comes from its own header: a
