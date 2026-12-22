@@ -368,9 +368,11 @@ the estimate. Raw files: `<tool>/overhead-on-burst/comparison.txt`.
 - **Labels are dropped.** The request then has no taint, and the SQL sink
   reports nothing. This is a missed detection. It is not a wrong finding.
 - **Taint memory is lost.** A record that finds the queue full is not used
-  again. Lost taint memory stays lost until the process starts again. At about
-  6.0 KiB for each request, the default limit of 64 MiB is used up after about
-  11 000 such requests, and the process then accepts no label.
+  again. Lost taint memory stays lost until the process starts again. The
+  samples stop at 10 000 requests, so this run does not measure the point
+  where the process accepts no label. As arithmetic only: if the loss stays at
+  about 6.0 KiB for each request, and if all of the default limit of 64 MiB can
+  be lost, the limit is reached after about 11 000 such requests.
 - **The time of the request** (108.31 µs with Orchestrion, 117.03 µs with otelc)
   is not comparable with the time of `TracedRequest` in the group `steady`
   (135.51 µs and 118.55 µs). The 2 suites are on different runners, the group
@@ -448,7 +450,10 @@ The numbers come from run `51067175820` of the workflow
 [`Benchmark report`](../../.github/workflows/benchmark-report.yml). The measured
 commit is the `revision` line of each `metadata.txt`:
 `6c340a1e32954a2ed16d79f67aeff99a7c641e68`, the merge commit that GitHub made for
-the pull request that added this report.
+the pull request that added this report. The pull request has commits after
+the measured commit. They change this report, and a check that makes a sample
+fail when taint tracking is off at its start. They change no code of a
+measured path.
 
 **On CI.** The workflow starts for a pull request that changes
 `benchmarks/**`, `_docs/benchmarks/**`, the micro benchmark file or the
