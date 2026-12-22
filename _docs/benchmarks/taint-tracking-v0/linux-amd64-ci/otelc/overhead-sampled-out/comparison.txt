@@ -1,26 +1,26 @@
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
+cpu: AMD EPYC 9V45 96-Core Processor                
                            │ control.txt │              iast.txt               │
                            │   sec/op    │   sec/op     vs base                │
-Health                       2.954µ ± 1%   3.381µ ± 3%  +14.46% (p=0.000 n=10)
-RequestProcessing            6.077µ ± 4%   7.353µ ± 2%  +21.00% (p=0.000 n=10)
-HTTPRoundTrip                39.98µ ± 3%   44.76µ ± 3%  +11.95% (p=0.000 n=10)
-HTTPRequestSources/clean     5.640µ ± 2%   6.969µ ± 4%  +23.57% (p=0.000 n=10)
-HTTPRequestSources/tainted   20.48µ ± 2%   22.34µ ± 4%   +9.07% (p=0.000 n=10)
-TracedRequest                19.39µ ± 4%   21.27µ ± 4%   +9.65% (p=0.000 n=10)
-geomean                      10.82µ        12.43µ       +14.82%
+Health                       2.344µ ± 2%   2.686µ ± 4%  +14.59% (p=0.000 n=10)
+RequestProcessing            4.803µ ± 6%   5.790µ ± 2%  +20.57% (p=0.000 n=10)
+HTTPRoundTrip                29.79µ ± 4%   31.88µ ± 5%   +7.00% (p=0.000 n=10)
+HTTPRequestSources/clean     4.298µ ± 3%   5.348µ ± 3%  +24.46% (p=0.000 n=10)
+HTTPRequestSources/tainted   15.50µ ± 4%   16.61µ ± 4%   +7.19% (p=0.000 n=10)
+TracedRequest                14.55µ ± 1%   15.54µ ± 4%   +6.79% (p=0.000 n=10)
+geomean                      8.292µ        9.388µ       +13.22%
 
                            │ control.txt  │               iast.txt                │
                            │     B/op     │     B/op      vs base                 │
 Health                       5.971Ki ± 0%   5.971Ki ± 0%       ~ (p=1.000 n=10) ¹
 RequestProcessing            8.509Ki ± 0%   8.509Ki ± 0%       ~ (p=1.000 n=10) ¹
-HTTPRoundTrip                9.313Ki ± 0%   9.314Ki ± 0%  +0.01% (p=0.003 n=10)
+HTTPRoundTrip                9.312Ki ± 0%   9.312Ki ± 0%  +0.01% (p=0.033 n=10)
 HTTPRequestSources/clean     4.492Ki ± 0%   4.492Ki ± 0%       ~ (p=1.000 n=10) ¹
 HTTPRequestSources/tainted   14.60Ki ± 0%   14.61Ki ± 0%  +0.11% (p=0.000 n=10)
 TracedRequest                13.82Ki ± 0%   13.84Ki ± 0%  +0.11% (p=0.000 n=10)
-geomean                      8.684Ki        8.687Ki       +0.04%
+geomean                      8.683Ki        8.687Ki       +0.04%
 ¹ all samples are equal
 
                            │ control.txt │              iast.txt               │

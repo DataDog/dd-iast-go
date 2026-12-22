@@ -1,90 +1,90 @@
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     314	   1890260 ns/op	   1170408 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     314	   1905519 ns/op	   1170488 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     846	    707726 ns/op	   1170832 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     848	    708107 ns/op	   1170880 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     387	   1629459 ns/op	   1172208 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     405	   1462554 ns/op	   1172264 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	     996	    559986 ns/op	   1172608 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1264	    473709 ns/op	   1172656 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     315	   1890096 ns/op	   1171688 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     316	   1902704 ns/op	   1171768 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     848	    709676 ns/op	   1172112 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     834	    718569 ns/op	   1172160 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     410	   1452484 ns/op	   1171232 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     410	   1461515 ns/op	   1171288 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1254	    475467 ns/op	   1171632 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1264	    471998 ns/op	   1171680 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     316	   1894688 ns/op	   1170776 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     316	   1895133 ns/op	   1170856 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     846	    708798 ns/op	   1171200 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     817	    706086 ns/op	   1171248 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     410	   1454572 ns/op	   1170272 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     411	   1463075 ns/op	   1170328 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1252	    480202 ns/op	   1170672 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1261	    474185 ns/op	   1170720 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     315	   1905558 ns/op	   1171112 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     316	   1899694 ns/op	   1171192 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     844	    708091 ns/op	   1171536 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     842	    716144 ns/op	   1171584 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     409	   1482061 ns/op	   1170800 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     362	   1653137 ns/op	   1170856 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1114	    508897 ns/op	   1171200 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1244	    478106 ns/op	   1171248 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     316	   1896464 ns/op	   1171384 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     314	   1897662 ns/op	   1171464 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     850	    706136 ns/op	   1171808 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     841	    710514 ns/op	   1171856 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     409	   1470781 ns/op	   1171712 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     409	   1461538 ns/op	   1171768 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1252	    482186 ns/op	   1172112 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1256	    486544 ns/op	   1172160 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     315	   1904916 ns/op	   1171384 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     316	   1903935 ns/op	   1171464 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     847	    705415 ns/op	   1171808 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     838	    716214 ns/op	   1171856 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     408	   1463861 ns/op	   1171280 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     400	   1591914 ns/op	   1171336 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1101	    516467 ns/op	   1171680 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1243	    480917 ns/op	   1171728 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     318	   1886963 ns/op	   1171368 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     315	   1894548 ns/op	   1171448 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     841	    710686 ns/op	   1171792 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     843	    705631 ns/op	   1171840 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     410	   1465736 ns/op	   1170912 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     360	   1657739 ns/op	   1170968 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1116	    518081 ns/op	   1171312 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1086	    532368 ns/op	   1171360 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     314	   1910676 ns/op	   1171112 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     314	   1905333 ns/op	   1171192 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     842	    711036 ns/op	   1171536 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     843	    711256 ns/op	   1171584 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     405	   1467956 ns/op	   1171168 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     411	   1451609 ns/op	   1171224 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1263	    472894 ns/op	   1171568 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1248	    484222 ns/op	   1171616 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     318	   1885945 ns/op	   1170728 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     316	   1887144 ns/op	   1170808 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     849	    707114 ns/op	   1171152 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     846	    710556 ns/op	   1171200 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     406	   1466211 ns/op	   1171392 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     408	   1463132 ns/op	   1171448 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1248	    477422 ns/op	   1171792 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1248	    480274 ns/op	   1171840 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	     313	   1904829 ns/op	   1171224 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     314	   1901702 ns/op	   1171304 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	     836	    708350 ns/op	   1171648 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	     844	    712946 ns/op	   1171696 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     390	   1530009 ns/op	   1170592 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     409	   1535827 ns/op	   1170648 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1107	    491629 ns/op	   1170992 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1232	    478451 ns/op	   1171040 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS

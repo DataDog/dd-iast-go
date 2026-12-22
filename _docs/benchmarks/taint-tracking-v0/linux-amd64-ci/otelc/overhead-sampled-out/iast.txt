@@ -1,110 +1,110 @@
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  173913	      3433 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   81704	      7295 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   12872	     45646 ns/op	    9538 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   82633	      6990 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   25702	     23164 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   28429	     21213 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  209898	      2833 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	  101856	      5779 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   18068	     32560 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  112170	      5435 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   33489	     16941 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   39901	     14940 ns/op	   14169 B/op	     161 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  174603	      3369 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   81163	      7687 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   13388	     44744 ns/op	    9538 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   83312	      7244 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   27391	     22240 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   26599	     21396 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  232984	      2591 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	  104037	      5819 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   18642	     32124 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  109033	      5365 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   35629	     16782 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   37964	     15882 ns/op	   14169 B/op	     161 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  170066	      3442 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   81355	      7517 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   13248	     45274 ns/op	    9538 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   88228	      6833 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   26882	     22057 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   29160	     20818 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  208292	      2720 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	  101436	      6309 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   17642	     33563 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  107952	      5479 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   35193	     17099 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   36553	     16745 ns/op	   14169 B/op	     161 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  173715	      3353 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   82674	      7318 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   13384	     44847 ns/op	    9538 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   81866	      6947 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   26616	     22305 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   28054	     22030 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  224142	      2595 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	  106382	      5627 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   19089	     33420 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  109884	      5373 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   35773	     16946 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   37918	     15892 ns/op	   14169 B/op	     161 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  175300	      3364 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   81591	      7469 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   13524	     44406 ns/op	    9538 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   82636	      6915 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   26844	     22375 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   28333	     21322 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  223971	      2557 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	  106978	      5697 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   19268	     31131 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  113631	      5228 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   36115	     16580 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   38709	     15653 ns/op	   14169 B/op	     161 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  174202	      3379 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   81274	      7366 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   13342	     44766 ns/op	    9538 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   84306	      7343 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   26842	     22245 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   26511	     22709 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  215457	      2681 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	  101217	      5802 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   19394	     30898 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  112940	      5426 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   37416	     15687 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   40327	     14810 ns/op	   14169 B/op	     161 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  176168	      3382 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   81757	      7293 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   13716	     43483 ns/op	    9537 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   84403	      7137 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   27030	     22397 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   28686	     20814 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  218088	      2717 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	  101980	      5871 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   18722	     31494 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  113674	      5204 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   37303	     15985 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   39418	     15159 ns/op	   14169 B/op	     161 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  162625	      3534 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   81562	      7358 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   13581	     44102 ns/op	    9537 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   82641	      7039 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   25521	     22983 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   28009	     21637 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  192439	      2602 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	  107727	      5759 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   18681	     32007 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  111931	      5332 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   36420	     16644 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   38046	     15765 ns/op	   14169 B/op	     161 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  170467	      3350 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   82777	      7347 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   13108	     45431 ns/op	    9538 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   86011	      6909 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   20845	     27097 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   29799	     20287 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  217336	      2691 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	  103123	      5827 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   18774	     31748 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  110422	      5284 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   36363	     16572 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   39038	     15346 ns/op	   14169 B/op	     161 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkHealth             	  171048	      3473 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing  	   82648	      7297 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip      	   14245	     42014 ns/op	    9537 B/op	     112 allocs/op
-BenchmarkHTTPRequestSources/clean         	   87300	      6843 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted       	   27775	     21660 ns/op	   14962 B/op	     170 allocs/op
-BenchmarkTracedRequest                    	   29565	     20422 ns/op	   14169 B/op	     161 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkHealth             	  209901	      2726 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing  	   98095	      5701 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip      	   19486	     30489 ns/op	    9536 B/op	     112 allocs/op
+BenchmarkHTTPRequestSources/clean         	  119394	      5127 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted       	   37634	     15928 ns/op	   14962 B/op	     170 allocs/op
+BenchmarkTracedRequest                    	   40120	     15429 ns/op	   14169 B/op	     161 allocs/op
 PASS

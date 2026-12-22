@@ -1,90 +1,90 @@
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     446	   1351058 ns/op	   1172896 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     446	   1343115 ns/op	   1172976 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1327	    454703 ns/op	   1173320 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1303	    457249 ns/op	   1173368 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     379	   1566817 ns/op	   1173440 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     382	   1575052 ns/op	   1173520 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1462	    405320 ns/op	   1173864 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1431	    414964 ns/op	   1173912 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     445	   1345070 ns/op	   1172896 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     447	   1341599 ns/op	   1172976 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1304	    460595 ns/op	   1173320 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1310	    458966 ns/op	   1173368 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     370	   1615190 ns/op	   1172960 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     363	   1632772 ns/op	   1173040 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1448	    396835 ns/op	   1173384 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1461	    391459 ns/op	   1173432 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     447	   1338694 ns/op	   1173584 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     447	   1359030 ns/op	   1173664 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1298	    460134 ns/op	   1174008 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1327	    455245 ns/op	   1174056 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     392	   1528082 ns/op	   1173904 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     388	   1531777 ns/op	   1173984 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1502	    391291 ns/op	   1174328 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1560	    379970 ns/op	   1174376 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     444	   1343907 ns/op	   1172944 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     442	   1352313 ns/op	   1173024 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1305	    461580 ns/op	   1173368 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1311	    456700 ns/op	   1173416 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     374	   1568363 ns/op	   1172304 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     379	   1578604 ns/op	   1172384 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1430	    403619 ns/op	   1172728 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1498	    398467 ns/op	   1172776 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     446	   1344894 ns/op	   1173056 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     408	   1379789 ns/op	   1173136 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1330	    451467 ns/op	   1173480 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1390	    433333 ns/op	   1173528 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     382	   1559356 ns/op	   1178776 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     382	   1561081 ns/op	   1178856 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1455	    402773 ns/op	   1179200 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1519	    391844 ns/op	   1179248 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     454	   1314754 ns/op	   1172416 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     454	   1347355 ns/op	   1172496 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1340	    448980 ns/op	   1172840 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1306	    457719 ns/op	   1172888 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     388	   1532670 ns/op	   1172960 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     387	   1558825 ns/op	   1173040 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1545	    372489 ns/op	   1173384 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1490	    379489 ns/op	   1173432 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     442	   1345876 ns/op	   1172912 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     445	   1345194 ns/op	   1172992 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1304	    460531 ns/op	   1173336 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1298	    458415 ns/op	   1173384 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     378	   1581146 ns/op	   1173456 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     381	   1572211 ns/op	   1173536 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1465	    399293 ns/op	   1173880 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1450	    409706 ns/op	   1173928 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     405	   1431598 ns/op	   1173712 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     416	   1421475 ns/op	   1173792 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1257	    482761 ns/op	   1174136 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1281	    478541 ns/op	   1174184 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     375	   1578097 ns/op	   1173008 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     378	   1577183 ns/op	   1173088 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1450	    411021 ns/op	   1173432 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1453	    411679 ns/op	   1173480 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     448	   1337137 ns/op	   1173264 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     446	   1338968 ns/op	   1173344 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1330	    453576 ns/op	   1173688 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1314	    455670 ns/op	   1173736 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     385	   1532630 ns/op	   1172512 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     390	   1519755 ns/op	   1172592 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1527	    387107 ns/op	   1172936 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1501	    386296 ns/op	   1172984 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-BenchmarkFullGC/tainted-0         	     444	   1349739 ns/op	   1179144 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	     445	   1340717 ns/op	   1179224 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	    1315	    459764 ns/op	   1179568 live-heap-bytes	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	    1302	    462275 ns/op	   1179616 live-heap-bytes	       0 B/op	       0 allocs/op
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     399	   1517920 ns/op	   1173920 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     392	   1523812 ns/op	   1174000 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1520	    381831 ns/op	   1174344 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1525	    387628 ns/op	   1174392 live-heap-bytes	       0 B/op	       0 allocs/op
 PASS

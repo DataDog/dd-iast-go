@@ -1,14 +1,14 @@
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 9V74 80-Core Processor                
-           │ control.txt │               iast.txt               │
-           │   sec/op    │   sec/op     vs base                 │
-TaintBurst   18.62µ ± 2%   71.16µ ± 1%  +282.21% (p=0.000 n=10)
+cpu: AMD EPYC 7763 64-Core Processor                
+           │ control.txt │               iast.txt                │
+           │   sec/op    │    sec/op     vs base                 │
+TaintBurst   28.97µ ± 2%   117.03µ ± 2%  +304.00% (p=0.000 n=10)
 
            │ control.txt  │               iast.txt                │
            │     B/op     │     B/op      vs base                 │
-TaintBurst   13.82Ki ± 0%   31.98Ki ± 0%  +131.36% (p=0.000 n=10)
+TaintBurst   13.82Ki ± 0%   32.08Ki ± 0%  +132.05% (p=0.000 n=10)
 
            │ control.txt │              iast.txt              │
            │  allocs/op  │ allocs/op   vs base                │
@@ -20,8 +20,8 @@ TaintBurst   1.700m ± 0%
 
            │    iast.txt    │
            │ taint-drops/op │
-TaintBurst       7.998 ± 2%
+TaintBurst       7.313 ± 3%
 
            │      iast.txt       │
            │ taint-lost-bytes/op │
-TaintBurst          5.750Ki ± 3%
+TaintBurst          6.007Ki ± 1%

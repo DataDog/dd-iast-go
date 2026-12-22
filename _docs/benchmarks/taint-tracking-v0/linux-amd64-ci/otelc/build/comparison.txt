@@ -3,24 +3,24 @@ goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
       │  plain.txt  │          control.txt           │            iast.txt            │
       │   sec/op    │   sec/op     vs base           │   sec/op     vs base           │
-Build   34.36 ± ∞ ¹   48.68 ± ∞ ¹  ~ (p=0.100 n=3) ²   50.53 ± ∞ ¹  ~ (p=0.100 n=3) ²
+Build   31.79 ± ∞ ¹   48.69 ± ∞ ¹  ~ (p=0.100 n=3) ²   49.41 ± ∞ ¹  ~ (p=0.100 n=3) ²
 ¹ need >= 6 samples for confidence interval at level 0.95
 ² need >= 4 samples to detect a difference at alpha level 0.05
 
       │  plain.txt  │          control.txt           │            iast.txt            │
       │ cpu-sec/op  │ cpu-sec/op   vs base           │ cpu-sec/op   vs base           │
-Build   123.7 ± ∞ ¹   177.1 ± ∞ ¹  ~ (p=0.100 n=3) ²   183.2 ± ∞ ¹  ~ (p=0.100 n=3) ²
+Build   121.2 ± ∞ ¹   176.1 ± ∞ ¹  ~ (p=0.100 n=3) ²   178.6 ± ∞ ¹  ~ (p=0.100 n=3) ²
 ¹ need >= 6 samples for confidence interval at level 0.95
 ² need >= 4 samples to detect a difference at alpha level 0.05
 
       │   plain.txt    │            control.txt            │             iast.txt              │
       │ peak-rss-bytes │ peak-rss-bytes  vs base           │ peak-rss-bytes  vs base           │
-Build    403.7Mi ± ∞ ¹    402.4Mi ± ∞ ¹  ~ (p=1.000 n=3) ²    413.8Mi ± ∞ ¹  ~ (p=0.100 n=3) ²
+Build    400.5Mi ± ∞ ¹    405.1Mi ± ∞ ¹  ~ (p=0.100 n=3) ²    412.6Mi ± ∞ ¹  ~ (p=0.100 n=3) ²
 ¹ need >= 6 samples for confidence interval at level 0.95
 ² need >= 4 samples to detect a difference at alpha level 0.05
 
       │   plain.txt   │           control.txt            │             iast.txt             │
       │ binary-bytes  │ binary-bytes   vs base           │ binary-bytes   vs base           │
-Build   21.89Mi ± ∞ ¹   21.89Mi ± ∞ ¹  ~ (p=0.100 n=3) ²   22.84Mi ± ∞ ¹  ~ (p=0.100 n=3) ²
+Build   21.91Mi ± ∞ ¹   21.92Mi ± ∞ ¹  ~ (p=0.100 n=3) ²   22.86Mi ± ∞ ¹  ~ (p=0.100 n=3) ²
 ¹ need >= 6 samples for confidence interval at level 0.95
 ² need >= 4 samples to detect a difference at alpha level 0.05

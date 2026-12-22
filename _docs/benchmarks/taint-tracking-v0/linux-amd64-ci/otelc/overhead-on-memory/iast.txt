@@ -2,89 +2,89 @@ goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1924466 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2022378 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    841871 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    810978 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   1900631 ns/op	   1285232 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2028496 ns/op	   1285312 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    797186 ns/op	   1286016 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    769610 ns/op	   1286064 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1891184 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2054778 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    789032 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    795230 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   1894527 ns/op	   1285888 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2031085 ns/op	   1286000 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    788168 ns/op	   1286672 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    795465 ns/op	   1286720 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1893244 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2027383 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    820775 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    836844 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   2006622 ns/op	   1285568 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2045364 ns/op	   1285680 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    812883 ns/op	   1286352 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    823624 ns/op	   1286400 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1909457 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2020778 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    769715 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    817039 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   1917465 ns/op	   1286336 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2076914 ns/op	   1286448 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    819949 ns/op	   1287120 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    792899 ns/op	   1287168 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1906314 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2032204 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    807083 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    813993 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   1892243 ns/op	   1285888 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2046178 ns/op	   1286000 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    808569 ns/op	   1286672 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    812660 ns/op	   1286720 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1894910 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2043765 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    768353 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    798036 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   1900610 ns/op	   1286336 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2040466 ns/op	   1286448 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    804782 ns/op	   1287120 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    816523 ns/op	   1287168 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1890615 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2030471 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    841383 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    835603 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   1944458 ns/op	   1286544 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2043769 ns/op	   1286656 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    815546 ns/op	   1287328 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    814309 ns/op	   1287376 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1887453 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2049629 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    813170 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    818927 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   1914984 ns/op	   1286064 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2028025 ns/op	   1286144 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    807664 ns/op	   1286848 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    772082 ns/op	   1286896 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1887425 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2041924 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    816575 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    787621 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   1909153 ns/op	   1286224 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2085180 ns/op	   1286304 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    846368 ns/op	   1287008 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    853933 ns/op	   1287056 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: AMD EPYC 7763 64-Core Processor                
-BenchmarkFullGC/tainted-0         	      50	   1893607 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkFullGC/tainted-25        	      50	   2043174 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-0         	      50	    773461 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkAllocationChurn/tainted-25        	      50	    832429 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-0         	      50	   1891745 ns/op	   1286704 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	      50	   2058518 ns/op	   1286784 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	      50	    825275 ns/op	   1287488 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	      50	    837774 ns/op	   1287536 live-heap-bytes	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
 PASS

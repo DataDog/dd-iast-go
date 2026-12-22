@@ -2,589 +2,589 @@ goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	        95.79 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	        75.39 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        49.88 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        46.78 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       194.9 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       294.0 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        58.39 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        35.66 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       806.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       891.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       361.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       420.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1078 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1333 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       423.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       482.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       131.2 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	       125.8 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        50.94 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        80.63 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       228.0 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       320.2 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        94.33 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        42.01 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        24.98 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       432.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4773 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      9360 ns/op	    8715 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9658 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     47750 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       418.4 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     27750 ns/op	   16343 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1184 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     27311 ns/op	   16452 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      9117 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     89264 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5399 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4658 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2083 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2372 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16540 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7419 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2517 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2621 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2124 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      8006 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      6966 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    142035 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52938 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     68887 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13228 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    123111 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    230995 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79178 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    864882 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247324 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3935 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44488 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkRuntimeLowerings/concat   	    2000	        86.23 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	        92.59 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        34.00 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        39.46 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       184.1 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       257.9 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        47.16 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        31.34 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       619.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       671.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       295.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       344.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       938.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1032 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       365.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       388.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concat                 	    2000	        95.89 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	       100.5 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        36.54 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        47.37 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       168.1 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       256.4 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        51.93 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        32.56 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        19.84 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       364.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      3812 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      8381 ns/op	    8714 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      8067 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     39584 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9693 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       349.9 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     22513 ns/op	   16342 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	       993.0 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     23485 ns/op	   16452 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7638 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     75790 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4477 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      6637 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1832 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      2072 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     14234 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6341 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      2022 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2282 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1791 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6834 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5709 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    121619 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52936 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     58986 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    106085 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    192275 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79178 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    703268 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247322 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3348 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     38597 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	        90.50 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	       100.0 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        39.35 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        47.26 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       215.9 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       296.1 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        57.11 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        37.05 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       722.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       842.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       340.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       399.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1182 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1232 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       409.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       506.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concat   	    2000	        90.22 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	        76.86 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        36.54 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        40.23 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       176.8 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       269.8 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        51.95 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        38.98 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       596.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       685.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       299.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       344.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       913.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1031 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       370.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       391.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
 BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       107.2 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	       109.4 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        40.16 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        42.76 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       194.0 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       313.1 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        58.70 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        39.94 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        25.65 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       449.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4463 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      9250 ns/op	    8714 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9386 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     47808 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9693 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       387.2 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     26943 ns/op	   16343 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1244 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     26964 ns/op	   16452 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      9031 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     87549 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5469 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4289 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2175 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2473 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16402 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7614 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2408 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2790 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2234 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      7954 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      6793 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    145049 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52938 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     69684 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    126487 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    234378 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79178 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    861317 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3868 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44680 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        70.09 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        33.84 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        39.50 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       175.2 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       235.9 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        46.44 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        32.66 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        21.36 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       339.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      3783 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      7569 ns/op	    8714 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      8149 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     42176 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9693 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       329.6 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     22854 ns/op	   16342 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	      1048 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     22756 ns/op	   16451 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7599 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     73576 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4097 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      6544 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1772 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      2021 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     14565 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6568 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      1911 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2146 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1729 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6721 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5608 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    118867 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52936 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     60053 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    106198 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    196746 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    706861 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3305 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     37878 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	       121.0 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	       102.0 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        55.74 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        56.32 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       220.4 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       290.7 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        57.95 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        36.50 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       769.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       867.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       375.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       398.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1122 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1228 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       414.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       466.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       121.1 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        96.35 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        52.40 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        51.79 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       198.4 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       302.7 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        50.28 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        38.89 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        25.28 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       443.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4565 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      9006 ns/op	    8714 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9196 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     46505 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9693 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       389.9 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     26510 ns/op	   16342 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1220 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     27051 ns/op	   16451 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      9004 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     88153 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30023 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5400 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4314 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2307 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2530 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16591 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7490 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2448 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2688 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2308 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      8138 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      7025 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    141368 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     68630 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13228 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    123979 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    231751 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79178 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    859890 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3976 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44571 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkRuntimeLowerings/concat   	    2000	        80.61 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	        78.16 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        55.62 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        50.00 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       150.2 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       297.6 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        77.90 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        38.10 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       636.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       681.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       298.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       344.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       921.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1056 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       376.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       414.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concat                 	    2000	        88.32 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	       101.0 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        40.89 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        48.33 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       201.5 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       290.6 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        78.14 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        44.35 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        27.00 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       353.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      3938 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      7750 ns/op	    8714 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      8387 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     39541 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       347.3 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     23771 ns/op	   16343 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	      1035 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     23606 ns/op	   16451 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7753 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     74113 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4169 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      6393 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1791 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      2023 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     14008 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6285 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      2008 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2183 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1791 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6781 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5752 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    119740 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     58737 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13228 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    104867 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    191332 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    700361 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247322 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3354 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     40505 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	       111.1 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	        91.60 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        58.75 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        50.53 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       179.8 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       333.5 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        49.23 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        36.89 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       754.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       817.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       380.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       419.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1096 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1191 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       430.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       465.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       122.4 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	       109.3 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        41.20 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        46.25 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       200.4 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       309.2 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        63.29 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        40.09 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        25.71 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       437.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4534 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      9009 ns/op	    8714 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9184 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     46547 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9693 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       402.8 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     26899 ns/op	   16343 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1199 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     27495 ns/op	   16451 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      9030 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     88012 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5412 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4269 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2094 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2310 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16302 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7483 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2392 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2554 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2104 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      7834 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      6829 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    141850 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52938 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     68341 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    123254 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    230249 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79178 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    855186 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3941 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44940 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkRuntimeLowerings/concat   	    2000	        89.64 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	        83.39 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        52.10 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        47.31 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       160.7 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       257.1 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        39.39 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        34.95 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       611.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       681.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       307.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       353.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       939.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1005 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       345.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       390.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concat                 	    2000	        85.52 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        83.48 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        48.46 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        38.96 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       169.5 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       253.5 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        42.68 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        32.36 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        21.32 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       362.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      3866 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      7552 ns/op	    8715 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      7895 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     41213 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9693 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       338.7 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     24078 ns/op	   16343 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	      1013 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     22916 ns/op	   16452 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7598 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     73673 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30023 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4432 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      6415 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1840 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      1999 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     13859 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6255 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      2046 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2178 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1807 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6716 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5513 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    118206 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     59288 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    103644 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    190766 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    705053 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247322 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3398 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     40446 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	       116.1 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	        85.15 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        55.90 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        60.63 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       222.3 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       297.1 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        45.12 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        36.79 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       705.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       782.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       335.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       371.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1062 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1271 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       421.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       463.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concat                 	    2000	        99.52 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	       116.0 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        48.58 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        44.01 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       200.9 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       301.3 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        61.84 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        39.18 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        24.57 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       414.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4503 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      9176 ns/op	    8714 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9295 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     46361 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       376.5 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     26313 ns/op	   16342 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1173 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     27107 ns/op	   16451 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      8951 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     86813 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5351 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4100 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2039 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2276 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16348 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7413 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2442 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2686 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2049 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      7870 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      6881 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    143023 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52938 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     69097 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13228 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    125172 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    229092 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    845598 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3919 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44186 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-PASS
-goos: linux
-goarch: amd64
-pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	       133.4 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	        84.57 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        57.12 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        58.18 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       184.0 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       293.4 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        70.47 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        55.34 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       712.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       772.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       346.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       422.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1089 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1189 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       432.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       463.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concat                 	    2000	        97.99 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        88.81 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        40.23 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        46.91 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       230.1 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       283.4 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        52.65 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        41.65 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        25.62 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       419.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4603 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      9315 ns/op	    8715 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9288 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     46153 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       386.6 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     25997 ns/op	   16343 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1167 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     27014 ns/op	   16451 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      8870 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     87660 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30023 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5531 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4209 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2076 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2342 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16234 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7450 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2370 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2677 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2173 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      7965 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      6838 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    141793 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     68445 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13228 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    123756 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    231024 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    851851 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3867 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44711 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-PASS
-goos: linux
-goarch: amd64
-pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	        97.80 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	       117.6 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        36.51 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        46.81 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       198.1 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       322.2 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        64.01 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        47.79 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       711.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       781.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       380.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       371.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1083 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1215 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       414.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       463.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       105.7 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	       100.6 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        40.83 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        50.92 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       200.8 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       329.2 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        59.33 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        41.43 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        25.56 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       407.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4436 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      9171 ns/op	    8715 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9289 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     46128 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       375.8 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     26423 ns/op	   16343 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1232 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     26921 ns/op	   16451 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      9019 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     87296 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5548 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4147 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2115 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2416 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16444 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7483 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2414 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2691 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2102 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      7937 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      6733 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    141443 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52938 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     69997 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    123352 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    229033 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79178 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    841936 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247324 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3826 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44111 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-PASS
-goos: linux
-goarch: amd64
-pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	       111.2 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	        85.38 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        39.36 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        47.23 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       222.6 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       265.4 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        56.33 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        39.08 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       761.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       881.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       361.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       389.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1073 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1189 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       419.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       477.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concat                 	    2000	        89.56 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	       116.6 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        46.59 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        44.44 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       202.1 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       261.2 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        50.46 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        40.87 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        26.42 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       420.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4526 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      9048 ns/op	    8714 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9421 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     47325 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       378.9 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     26617 ns/op	   16343 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1258 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     27361 ns/op	   16451 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      9011 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     87583 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5455 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4543 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2142 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2346 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16280 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7347 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2394 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2737 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2220 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      7973 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      6968 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    141729 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52938 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     69760 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    123929 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    231345 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    854633 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3853 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44213 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-PASS
-goos: linux
-goarch: amd64
-pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	        96.99 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	        90.82 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        45.35 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        54.62 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       193.9 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       302.8 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        53.07 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        38.46 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       812.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       885.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       339.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       399.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1079 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1194 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       453.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       488.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concat                 	    2000	        96.71 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	       120.7 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        40.84 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        43.26 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       190.8 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concat   	    2000	        74.44 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	       104.8 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        33.94 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        51.96 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       163.0 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       252.2 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        48.69 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        31.93 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       621.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       721.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       296.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       356.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       953.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1118 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       400.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       397.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       108.8 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        94.44 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        37.34 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        38.25 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       196.2 ns/op	     256 B/op	       1 allocs/op
 BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       292.8 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        48.71 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        38.05 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        24.71 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       441.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4461 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      9045 ns/op	    8714 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9213 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     46672 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       410.4 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     26475 ns/op	   16344 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1169 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     27231 ns/op	   16451 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      9167 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     87809 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5540 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4408 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2206 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2381 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16359 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7417 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2445 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2714 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2164 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      7934 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      7019 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    146195 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52938 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     69851 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13228 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    125606 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    234323 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79178 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    852376 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3953 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44347 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        47.88 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        36.93 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        35.29 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       363.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      3850 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      8441 ns/op	    8715 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      7996 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     38595 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       325.2 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     23093 ns/op	   16342 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	      1097 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     23713 ns/op	   16452 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7601 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     76167 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30023 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4593 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      6687 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1672 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      1868 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     14157 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6356 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      1954 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2193 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1722 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6355 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5554 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    118179 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     58049 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    105422 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    191788 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    702223 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3260 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     39635 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
 PASS
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
 cpu: INTEL(R) XEON(R) PLATINUM 8573C
-BenchmarkRuntimeLowerings/concat   	    2000	       111.2 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/concatbytes         	    2000	       103.0 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/bytestostring       	    2000	        57.46 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtobytes       	    2000	        51.01 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/stringtorunes       	    2000	       172.4 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/runestostring       	    2000	       284.3 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/grow                	    2000	        45.62 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/growbuf             	    2000	        36.58 ns/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concat      	    2000	       745.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       867.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       362.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       432.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	      1080 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1199 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       460.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       477.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       121.5 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        93.23 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        40.99 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        45.19 ns/op	      64 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       207.3 ns/op	     256 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       303.8 ns/op	      80 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        61.48 ns/op	     128 B/op	       1 allocs/op
-BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        40.46 ns/op	       8 B/op	       1 allocs/op
-BenchmarkSmallStringBytes/clean                         	    2000	        26.94 ns/op	       0 B/op	       0 allocs/op
-BenchmarkSmallStringBytes/tainted                       	    2000	       433.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
-BenchmarkHealth                                         	    2000	      4594 ns/op	    6114 B/op	      19 allocs/op
-BenchmarkRequestProcessing                              	    2000	      8995 ns/op	    8714 B/op	      46 allocs/op
-BenchmarkRequestProcessingParallel                      	    2000	      9482 ns/op	    8713 B/op	      46 allocs/op
-BenchmarkHTTPRoundTrip                                  	    2000	     47385 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9693 B/op	     113 allocs/op
-BenchmarkWeakHashNoActiveSpan                           	    2000	       407.1 ns/op	     272 B/op	       6 allocs/op
-BenchmarkWeakHashActiveSpan                             	    2000	     26603 ns/op	   16343 B/op	     100 allocs/op
-BenchmarkWeakCipherNoActiveSpan                         	    2000	      1224 ns/op	     400 B/op	       7 allocs/op
-BenchmarkWeakCipherActiveSpan                           	    2000	     27425 ns/op	   16451 B/op	     101 allocs/op
-BenchmarkHTTPRequestSources/clean                       	    2000	      9142 ns/op	    4600 B/op	      48 allocs/op
-BenchmarkHTTPRequestSources/tainted                     	    2000	     88147 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
-BenchmarkReadAll/clean                                  	    2000	      5409 ns/op	    7680 B/op	       8 allocs/op
-BenchmarkReadAll/tainted                                	    2000	      4328 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
-BenchmarkFmt/string-and-number                          	    2000	      2119 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkFmt/padding                                    	    2000	      2442 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
-BenchmarkFmt/quoted                                     	    2000	     16456 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
-BenchmarkFmt/hexadecimal                                	    2000	      7473 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
-BenchmarkStringsAndBytes/builder                        	    2000	      2388 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/join                           	    2000	      2593 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/buffer                         	    2000	      2046 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
-BenchmarkStringsAndBytes/replace                        	    2000	      7829 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkStringsAndBytes/upper                          	    2000	      6891 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
-BenchmarkTracedRequest                                  	    2000	    143106 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52938 B/op	     366 allocs/op
-BenchmarkSQLSink/clean                                  	    2000	     69384 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
-BenchmarkSQLSink/parts-1                                	    2000	    127518 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
-BenchmarkSQLSink/parts-10                               	    2000	    236056 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
-BenchmarkSQLSink/parts-64                               	    2000	    870209 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247322 B/op	     736 allocs/op
-BenchmarkSnapshotCheck/4KiB                             	    2000	      3883 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
-BenchmarkSnapshotCheck/64KiB                            	    2000	     44686 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkRuntimeLowerings/concat   	    2000	        90.41 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	        87.14 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        43.95 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        37.97 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       180.2 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       285.5 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        59.41 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        35.11 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       625.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       682.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       287.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       347.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       942.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	       989.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       374.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       408.5 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concat                 	    2000	        97.44 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        83.82 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        34.03 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        37.67 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       171.7 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       248.7 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        45.88 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        32.67 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        23.02 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       367.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      3944 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      7837 ns/op	    8715 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      8058 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     41946 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       357.5 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     22576 ns/op	   16343 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	      1058 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     24590 ns/op	   16452 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7995 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     74196 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4430 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      6566 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1789 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      2000 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     14108 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6379 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      1952 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2235 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1876 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6481 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5738 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    117815 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     58908 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    105129 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    191109 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    704487 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3462 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     39793 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRuntimeLowerings/concat   	    2000	        73.66 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	        79.19 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        40.43 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        41.96 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       169.4 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       270.1 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        37.88 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        31.25 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       612.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       693.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       292.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       329.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       899.0 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1014 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       364.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       380.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       102.3 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        79.72 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        40.27 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        38.12 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       186.9 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       248.7 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        53.60 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        33.70 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        23.37 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       350.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      3872 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      7566 ns/op	    8714 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      7906 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     38913 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9693 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       336.0 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     22372 ns/op	   16343 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	      1038 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     23051 ns/op	   16451 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7719 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     74828 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4422 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      6449 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1796 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      1919 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     13992 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6435 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      1875 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2128 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1806 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6816 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5766 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    119150 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     58394 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    103151 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    190292 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    704653 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247322 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3437 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     39424 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRuntimeLowerings/concat   	    2000	        88.93 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	        64.24 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        54.90 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        52.64 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       187.6 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       251.0 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        40.19 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        37.21 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       636.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       748.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       316.9 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       338.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       918.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	       994.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       371.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       406.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       116.0 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        85.55 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        37.66 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        36.32 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       181.6 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       257.2 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        68.30 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        41.20 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        21.37 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       346.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      4074 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      7614 ns/op	    8714 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      7983 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     41067 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       325.0 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     22392 ns/op	   16343 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	       992.8 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     22587 ns/op	   16451 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7791 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     72789 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4391 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      6471 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1822 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      2000 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     14198 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6211 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      2065 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2200 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1829 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6670 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5747 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    116951 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     57930 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    103143 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    190287 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79179 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    701198 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247322 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3386 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     40123 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRuntimeLowerings/concat   	    2000	        85.99 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	        61.96 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        52.73 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        58.68 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       151.6 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       232.3 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        46.52 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        32.47 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       615.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       686.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       311.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       352.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       909.6 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1027 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       379.7 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       404.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concat                 	    2000	       118.5 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        96.16 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        38.59 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        41.88 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       192.2 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       263.5 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        64.20 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        34.66 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        21.09 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       372.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      3981 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      7831 ns/op	    8714 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      8054 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     39627 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       325.7 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     23389 ns/op	   16343 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	      1122 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     23182 ns/op	   16451 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7672 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     73472 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4502 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      7225 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1730 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      2061 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     13860 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6424 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      2107 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2172 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1792 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6535 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5699 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    118303 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     58697 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    103257 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36557 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    189691 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79178 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    706448 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3307 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     37546 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRuntimeLowerings/concat   	    2000	       106.2 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/concatbytes         	    2000	        93.29 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/bytestostring       	    2000	        60.85 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtobytes       	    2000	        38.38 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/stringtorunes       	    2000	       149.8 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/runestostring       	    2000	       238.8 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/grow                	    2000	        48.45 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/growbuf             	    2000	        34.12 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concat      	    2000	       628.4 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/concatbytes 	    2000	       680.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/bytestostring         	    2000	       287.2 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtobytes         	    2000	       331.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/stringtorunes         	    2000	       923.8 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/runestostring         	    2000	      1125 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/grow                  	    2000	       355.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/tainted/growbuf               	    2000	       378.3 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concat                 	    2000	        82.11 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/concatbytes            	    2000	        82.12 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/bytestostring          	    2000	        36.74 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtobytes          	    2000	        38.13 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/stringtorunes          	    2000	       186.3 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/runestostring          	    2000	       242.9 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/grow                   	    2000	        48.00 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLoweringsCounted/growbuf                	    2000	        35.64 ns/op	       8 B/op	       1 allocs/op
+BenchmarkSmallStringBytes/clean                         	    2000	        21.99 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSmallStringBytes/tainted                       	    2000	       359.1 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       8 B/op	       1 allocs/op
+BenchmarkHealth                                         	    2000	      3962 ns/op	    6114 B/op	      19 allocs/op
+BenchmarkRequestProcessing                              	    2000	      7718 ns/op	    8714 B/op	      46 allocs/op
+BenchmarkRequestProcessingParallel                      	    2000	      7979 ns/op	    8713 B/op	      46 allocs/op
+BenchmarkHTTPRoundTrip                                  	    2000	     40627 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    9690 B/op	     113 allocs/op
+BenchmarkWeakHashNoActiveSpan                           	    2000	       361.1 ns/op	     272 B/op	       6 allocs/op
+BenchmarkWeakHashActiveSpan                             	    2000	     23038 ns/op	   16343 B/op	     100 allocs/op
+BenchmarkWeakCipherNoActiveSpan                         	    2000	      1130 ns/op	     400 B/op	       7 allocs/op
+BenchmarkWeakCipherActiveSpan                           	    2000	     24173 ns/op	   16451 B/op	     101 allocs/op
+BenchmarkHTTPRequestSources/clean                       	    2000	      7737 ns/op	    4600 B/op	      48 allocs/op
+BenchmarkHTTPRequestSources/tainted                     	    2000	     73478 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   30024 B/op	     185 allocs/op
+BenchmarkReadAll/clean                                  	    2000	      4503 ns/op	    7680 B/op	       8 allocs/op
+BenchmarkReadAll/tainted                                	    2000	      6501 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    7680 B/op	       8 allocs/op
+BenchmarkFmt/string-and-number                          	    2000	      1785 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkFmt/padding                                    	    2000	      1955 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     100 B/op	       2 allocs/op
+BenchmarkFmt/quoted                                     	    2000	     14232 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      84 B/op	       2 allocs/op
+BenchmarkFmt/hexadecimal                                	    2000	      6385 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     116 B/op	       2 allocs/op
+BenchmarkStringsAndBytes/builder                        	    2000	      1923 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     160 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/join                           	    2000	      2157 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	     144 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/buffer                         	    2000	      1824 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	       0 B/op	       0 allocs/op
+BenchmarkStringsAndBytes/replace                        	    2000	      6709 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkStringsAndBytes/upper                          	    2000	      5659 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	      48 B/op	       1 allocs/op
+BenchmarkTracedRequest                                  	    2000	    118799 ns/op	         0 taint-drops/op	        19.00 taint-labels/op	         0 taint-lost-bytes/op	   52937 B/op	     366 allocs/op
+BenchmarkSQLSink/clean                                  	    2000	     58030 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   13229 B/op	     166 allocs/op
+BenchmarkSQLSink/parts-1                                	    2000	    103936 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   36556 B/op	     296 allocs/op
+BenchmarkSQLSink/parts-10                               	    2000	    189076 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	   79178 B/op	     479 allocs/op
+BenchmarkSQLSink/parts-64                               	    2000	    703475 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	  247323 B/op	     736 allocs/op
+BenchmarkSnapshotCheck/4KiB                             	    2000	      3325 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
+BenchmarkSnapshotCheck/64KiB                            	    2000	     39011 ns/op	         0 taint-drops/op	         0 taint-lost-bytes/op	    1796 B/op	       2 allocs/op
 PASS

@@ -1,22 +1,22 @@
 goos: linux
 goarch: amd64
 pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
-cpu: AMD EPYC 7763 64-Core Processor                
-                           │ control.txt │              iast.txt              │
-                           │   sec/op    │   sec/op     vs base               │
-FullGC/tainted-0             1.889m ± 1%   1.896m ± 1%       ~ (p=0.315 n=10)
-FullGC/tainted-25            1.877m ± 0%   1.901m ± 0%  +1.28% (p=0.000 n=10)
-AllocationChurn/tainted-0    691.8µ ± 1%   708.2µ ± 0%  +2.37% (p=0.000 n=10)
-AllocationChurn/tainted-25   694.7µ ± 0%   710.9µ ± 1%  +2.33% (p=0.002 n=10)
-geomean                      1.142m        1.161m       +1.58%
+cpu: Intel(R) Xeon(R) 6973P-C
+                           │ control.txt  │              iast.txt               │
+                           │    sec/op    │    sec/op     vs base               │
+FullGC/tainted-0             1.452m ± 12%   1.467m ±  4%       ~ (p=0.052 n=10)
+FullGC/tainted-25            1.445m ±  8%   1.463m ± 13%       ~ (p=0.089 n=10)
+AllocationChurn/tainted-0    455.4µ ±  1%   486.9µ ±  6%  +6.91% (p=0.000 n=10)
+AllocationChurn/tainted-25   456.8µ ±  1%   479.4µ ±  1%  +4.93% (p=0.001 n=10)
+geomean                      812.9µ         841.3µ        +3.50%
 
                            │   control.txt   │                iast.txt                │
                            │ live-heap-bytes │ live-heap-bytes  vs base               │
-FullGC/tainted-0                1.109Mi ± 0%      1.117Mi ± 0%  +0.73% (p=0.000 n=10)
-FullGC/tainted-25               1.109Mi ± 0%      1.117Mi ± 0%  +0.73% (p=0.000 n=10)
-AllocationChurn/tainted-0       1.109Mi ± 0%      1.117Mi ± 0%  +0.73% (p=0.000 n=10)
-AllocationChurn/tainted-25      1.109Mi ± 0%      1.117Mi ± 0%  +0.73% (p=0.000 n=10)
-geomean                         1.109Mi           1.117Mi       +0.73%
+FullGC/tainted-0                1.109Mi ± 0%      1.117Mi ± 0%  +0.75% (p=0.000 n=10)
+FullGC/tainted-25               1.109Mi ± 0%      1.117Mi ± 0%  +0.75% (p=0.000 n=10)
+AllocationChurn/tainted-0       1.109Mi ± 0%      1.117Mi ± 0%  +0.75% (p=0.000 n=10)
+AllocationChurn/tainted-25      1.109Mi ± 0%      1.117Mi ± 0%  +0.75% (p=0.000 n=10)
+geomean                         1.109Mi           1.117Mi       +0.75%
 
                            │ control.txt  │              iast.txt               │
                            │     B/op     │    B/op     vs base                 │
