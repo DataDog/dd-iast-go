@@ -139,12 +139,13 @@ default) and `memory`. `TaintBurst` runs only in mode `on`.
 
 `FullGC` and `AllocationChurn` time a garbage collection, and the time of a
 collection follows the live heap of the process. After the other workloads,
-the woven process keeps more live memory than the control (findings and spans
-of the workloads before): 1.6 MB to 3.7 MB against 1.1 MB in one measurement.
-In a process that ran all the workloads, the 2 memory workloads then show a
+the woven process keeps more live memory than the control: 1.6 MB to 3.7 MB
+against 1.1 MB, in one measurement on a developer machine (darwin/arm64). In a
+process that ran all the workloads, the 2 memory workloads then show a
 difference that is not a cost of the collection of their objects. Alone, the 2
-variants start with the same live heap. Each of the 2 workloads reports it as
-`live-heap-bytes`: compare 2 results only when this value is similar.
+variants start with the same live heap (1.11 MiB and 1.12 MiB on a CI runner).
+Each of the 2 workloads reports it as `live-heap-bytes`: compare 2 results only
+when this value is similar.
 
 ## Build suite
 

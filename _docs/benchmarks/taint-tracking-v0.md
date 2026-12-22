@@ -4,8 +4,10 @@ This report gives the cost of taint tracking for the 2 build tools, Orchestrion
 and otelc: the run-time cost when taint tracking is off, when it is on with
 clean data, and when it is on with tainted data; and the cost of a woven build.
 
-All numbers come from one run of the `Benchmark report` workflow on GitHub
-runners (linux/amd64, 4 processors, Go 1.27.5). The raw files of that run are in
+All numbers come from 2 runs of the `Benchmark report` workflow on GitHub
+runners (linux/amd64, 4 processors, Go 1.27.5): run `50842114520` for all the
+suites but one, and run `51024334683` for the suite `overhead-off-memory`. The
+raw files of the 2 runs are in
 [`taint-tracking-v0/linux-amd64-ci/`](taint-tracking-v0/linux-amd64-ci). Each
 table names its raw file, as a path below that directory. The report has no
 pass or fail threshold.
@@ -94,7 +96,9 @@ Raw files: `<tool>/overhead-off/comparison.txt`.
 | All workloads (geometric mean) | +15.49 % | +17.22 % |
 
 The geometric mean includes the weak hash and weak cipher workloads (+31 % to
-+280 %). Their cost is the report of a finding, and not taint tracking.
++280 %). Their cost is the report of a finding, and not taint tracking. It also
+includes the lines of the 2 memory workloads that the end of this section says
+not to use.
 
 **Hooks that stop inlining.** The hooks of `fmt`, `strings` and `bytes` make
 some small functions too large for the compiler to inline. This cost is there
@@ -112,15 +116,34 @@ when taint tracking is off.
 | `StringsAndBytes/replace` | +62.89 % (137.1 ns to 223.4 ns) | +82.31 % (151.2 ns to 275.7 ns) |
 | `StringsAndBytes/upper` | +41.53 % (145.3 ns to 205.7 ns) | +29.82 % (184.2 ns to 239.2 ns) |
 
-**A result that this report does not explain.** In this run, the 2 memory
-workloads are slower in the woven variant with taint tracking off: `FullGC`
-+20.6 % to +24.5 % (Orchestrion) and +45.6 % to +45.9 % (otelc), and
-`AllocationChurn` +72.9 % to +73.6 % and +144.0 % to +146.5 %, with intervals up
-to ± 13 %. The same workloads with taint tracking on, alone in their process,
-show +1.6 % to +9.0 % and no measurable difference (see
-[Garbage collection](#garbage-collection)). In the off run, they run last, in a
-process that ran all the other workloads before. This report gives no
-conclusion from the off lines of these 2 workloads.
+**Garbage collection with taint tracking off.** Alone in their process, the 2
+memory workloads cost 0 % to 3 % more in the woven variant. Raw files:
+`<tool>/overhead-off-memory/comparison.txt`.
+
+| Workload | Orchestrion | otelc |
+|---|---|---|
+| `FullGC/tainted-0` | No measurable difference (1.889 ms, 1.896 ms) | No measurable difference (1.341 ms, 1.345 ms) |
+| `FullGC/tainted-25` | +1.28 % (1.877 ms to 1.901 ms) | +1.02 % (1.333 ms to 1.346 ms) |
+| `AllocationChurn/tainted-0` | +2.37 % (691.8 µs to 708.2 µs) | +3.22 % (445.6 µs to 459.9 µs) |
+| `AllocationChurn/tainted-25` | +2.33 % (694.7 µs to 710.9 µs) | +2.53 % (446.2 µs to 457.5 µs) |
+| Live heap at the start (`live-heap-bytes`) | 1.109 MiB and 1.117 MiB | 1.110 MiB and 1.119 MiB |
+
+With taint tracking off, no object has a label, so the 2 sub-benchmarks of each
+workload do the same work.
+
+The files `<tool>/overhead-off/comparison.txt` also have lines for these 2
+workloads, with a larger difference: `FullGC` +20.6 % to +24.5 % (Orchestrion)
+and +45.6 % to +45.9 % (otelc), and `AllocationChurn` +72.9 % to +73.6 % and
++144.0 % to +146.5 %. Do not use these lines. In that run, the 2 workloads ran
+last, in a process that ran all the other workloads before. The time of a
+collection follows the live heap of the process, and the woven process had more
+live memory than the control at that point. That run has no metric for the live
+heap, so its files do not prove this cause. The cause comes from the run of
+`overhead-off-memory`, where the 2 variants start with the same live heap and
+the difference is 0 % to 3 %, and from a measurement on a developer machine
+(in the [README of the benchmark module](../../benchmarks/overhead/README.md)).
+The runner now measures the 2 workloads alone, and a new run of `overhead-off`
+has no line for `FullGC`, `AllocationChurn` and `TaintBurst`.
 
 ### Armed, with no taint
 
@@ -370,13 +393,14 @@ Each suite has one directory for each tool:
 
 | Suite | Files |
 |---|---|
-| `overhead-off`, `overhead-on-steady`, `overhead-on-memory`, `overhead-on-burst`, `overhead-sampled-out` | `control.txt` and `iast.txt` (the `go test` output of the 10 samples of each variant), `comparison.txt` (`benchstat` of the 2 files), `metadata.txt` |
+| `overhead-off`, `overhead-off-memory`, `overhead-on-steady`, `overhead-on-memory`, `overhead-on-burst`, `overhead-sampled-out` | `control.txt` and `iast.txt` (the `go test` output of the 10 samples of each variant), `comparison.txt` (`benchstat` of the 2 files), `metadata.txt` |
 | `build` | `plain.txt`, `control.txt` and `iast.txt` (one line for each build), `comparison.txt`, `metadata.txt` |
 | `micro` | `results.txt` (the output of the 2 commands), `summary.txt` (`benchstat` of `results.txt`), `metadata.txt` |
 
 `metadata.txt` has the tool, the mode, the group, the measured commit, the Go
 version, the processor and the operating system of the runner, and the length
-of the run.
+of the run. The files of `overhead-off-memory` are from run `51024334683`. All
+the other files are from run `50842114520`.
 
 ## Limits
 
@@ -397,18 +421,28 @@ of the run.
 
 ## How to measure again
 
-The numbers come from run `50842114520` of the workflow
+The numbers come from 2 runs of the workflow
 [`Benchmark report`](../../.github/workflows/benchmark-report.yml). The measured
-commit is the `revision` line of each `metadata.txt`:
-`a8dcc6ab12983c104234e80c4c67c06c999e5b7e`, the merge commit that GitHub made for
-the pull request that added this report. It is a commit of the pull request
-before its last rebase. The rebase changed no code that a benchmark runs: the
-commits that it added below the pull request change only the CI workflow and a
-tool for the coverage report.
+commit is the `revision` line of each `metadata.txt`. It is the merge commit
+that GitHub made for the pull request that added this report.
+
+| Run | Suites | Measured commit |
+|---|---|---|
+| `50842114520` | All the suites but `overhead-off-memory` | `a8dcc6ab12983c104234e80c4c67c06c999e5b7e` |
+| `51024334683` | `overhead-off-memory` | `954125dc46026edc4dd42264ee9c5a80da891bff` |
+
+The first commit is a commit of the pull request before its last rebase. The
+rebase changed no code that a benchmark runs: the commits that it added below
+the pull request change only the CI workflow and a tool for the coverage
+report. Between the 2 runs, the pull request added the suite
+`overhead-off-memory` and the metric `live-heap-bytes`, and it removed
+`FullGC`, `AllocationChurn` and `TaintBurst` from the suite `overhead-off`. So
+a new run of `overhead-off` no longer has the lines of these 3 workloads, which
+the committed files of `overhead-off` have.
 
 **On CI.** The workflow starts for a pull request that changes
 `benchmarks/**`, `_docs/benchmarks/**`, the micro benchmark file or the
-workflow file. Each of its 14 jobs uploads its output directory as an artifact
+workflow file. Each of its 16 jobs (2 tools and 8 suites) uploads its output directory as an artifact
 named `benchmark-report-<tool>-<suite>`. A new run of one job measures that
 suite again.
 
@@ -419,6 +453,7 @@ add `-outputdir=<directory>` to select one.
 | Suite | Command |
 |---|---|
 | `overhead-off` | `go -C benchmarks/overhead run ./runner -tool=<tool> -taint=off` |
+| `overhead-off-memory` | `go -C benchmarks/overhead run ./runner -tool=<tool> -taint=off -group=memory` |
 | `overhead-on-steady` | `go -C benchmarks/overhead run ./runner -tool=<tool> -taint=on -group=steady` |
 | `overhead-on-memory` | `go -C benchmarks/overhead run ./runner -tool=<tool> -taint=on -group=memory` |
 | `overhead-on-burst` | `go -C benchmarks/overhead run ./runner -tool=<tool> -taint=on -group=burst` |
