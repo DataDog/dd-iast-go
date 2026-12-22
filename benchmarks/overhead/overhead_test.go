@@ -346,6 +346,8 @@ func BenchmarkWeakCipherActiveSpan(b *testing.B) {
 type taintLoss struct {
 	// tracking is false when taint tracking was not active at the time of the read.
 	tracking bool
+	// expected is true in a process that the runner started as a woven variant with taint tracking on.
+	expected bool
 	// drops has the dropped labels for each reason of the telemetry, and then the writes that the runtime
 	// dropped.
 	drops     [len(telemetry.TaintDropped) + 1]uint64
@@ -355,6 +357,7 @@ type taintLoss struct {
 // readTaintLoss is a variable so that a test can give the losses of a process.
 var readTaintLoss = func() (loss taintLoss) {
 	loss.tracking = heapranges.Enabled()
+	loss.expected = taintExpected()
 	for i := range telemetry.TaintDropped {
 		loss.drops[i] = telemetry.TaintDropped[i].Load()
 	}
@@ -367,9 +370,13 @@ var readTaintLoss = func() (loss taintLoss) {
 // since compares the losses of a process with a read at an earlier time. It returns the labels that were
 // dropped and the bytes that were lost after that time, and a description of the loss, which is empty when
 // there is none. Taint tracking that stopped after the earlier read is a loss: the breaker of the runtime
-// turns it off for good, and the work after that has no label.
+// turns it off for good, and the work after that has no label. Taint tracking that was already off at the
+// earlier read is a loss too, in a process that must have it: the breaker can trip before a workload starts.
 func (before taintLoss) since(now taintLoss) (drops, lostBytes uint64, description string) {
 	if !before.tracking {
+		if before.expected {
+			return 0, 0, "taint tracking was not active at the start"
+		}
 		return 0, 0, ""
 	}
 	var reasons []string
@@ -396,12 +403,11 @@ func (before taintLoss) since(now taintLoss) (drops, lostBytes uint64, descripti
 // report adds the loss since before to the result, for each iteration, when taint tracking was on at that
 // time. It returns the description of the loss, which is empty when there is none.
 func (before taintLoss) report(b *testing.B) string {
-	if !before.tracking {
-		return ""
-	}
 	drops, lostBytes, description := before.since(readTaintLoss())
-	b.ReportMetric(float64(drops)/float64(b.N), "taint-drops/op")
-	b.ReportMetric(float64(lostBytes)/float64(b.N), "taint-lost-bytes/op")
+	if before.tracking {
+		b.ReportMetric(float64(drops)/float64(b.N), "taint-drops/op")
+		b.ReportMetric(float64(lostBytes)/float64(b.N), "taint-lost-bytes/op")
+	}
 	return description
 }
 
@@ -604,6 +610,9 @@ func BenchmarkReadAll(b *testing.B) {
 				httptrace.WrapHandler(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
 					ran = true
 					reader := &bodyReader{data: data}
+					if tainted {
+						requireTracking(b)
+					}
 					if tainted && heapranges.Enabled() {
 						seed := []byte("body")
 						p := unsafe.Pointer(unsafe.SliceData(seed)) //nolint:gosec // The seed stays live through the calls.
@@ -909,6 +918,9 @@ func BenchmarkTaintBurst(b *testing.B) {
 		found += len(request.findings)
 		request.findings = request.findings[:0]
 	})
+	if before.expected && !before.tracking {
+		b.Fatal("taint tracking was not active at the start of the workload")
+	}
 	if before.tracking {
 		b.ReportMetric(float64(found)/float64(b.N), "findings/op")
 		before.report(b)
