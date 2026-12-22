@@ -29,24 +29,29 @@ that `benchstat` gives for 10 samples.
 | Cold build: peak memory of one process (median of 3 builds) | 964.9 MiB to 949.3 MiB (402.5 MiB with no tool) | 405.1 MiB to 412.6 MiB (400.5 MiB with no tool) |
 | Binary size | 22.08 MiB to 23.01 MiB (21.91 MiB with no tool) | 21.92 MiB to 22.86 MiB (21.91 MiB with no tool) |
 
+The numbers of this table are from one run. The section
+[Repeatability](#repeatability) compares them with a second run.
+
 What these lines say:
 
-- **Off:** a traced request costs 2 % to 9 % more. The largest cost
-  when off is in the `strings` and `bytes` calls that have a hook (+24 % to +93 %),
-  because the hooks stop the inlining of small functions.
-- **On, clean data:** a request handler costs about 18 % to 20 % more. A traced
-  request that is not sampled costs about 7 % to 12 % more.
+- **Off:** a traced request costs 2 % to 15 % more in the 2 runs. The largest
+  cost when off is in the `strings` and `bytes` calls that have a hook
+  (+24 % to +95 % in the 2 runs), because the hooks stop the inlining of small
+  functions.
+- **On, clean data:** a request handler costs about 18 % to 20 % more in the 2
+  runs. A traced request that is not sampled costs about 7 % to 12 % more (one
+  run).
 - **On, tainted data:** a request that reads 3 request values and builds a SQL
-  query from them costs about 99 µs to 112 µs more. This is the cost of the
-  labels, of their propagation and of the report of the finding.
+  query from them costs about 86 µs to 117 µs more in the 2 runs. This is the
+  cost of the labels, of their propagation and of the report of the finding.
 - **Rate:** the runtime takes back the memory of 1 024 label records every
   10 ms for each processor. The rate of requests is an estimate from this
   number; no run measured where the drops start. A process that frees records
   faster than the runtime takes them back drops labels: detections are missed.
   No wrong finding is reported.
 - **Build:** the median of the woven build is 15.2 s above the median of the
-  control with Orchestrion, and 0.7 s with otelc. Each median is of 3 builds,
-  with no usable interval. The binary is about 0.94 MiB larger.
+  control with Orchestrion, and 0.7 s with otelc (one run). Each median is of
+  3 builds, with no usable interval. The binary is about 0.94 MiB larger.
 
 ## How to read the numbers
 
@@ -56,7 +61,9 @@ What these lines say:
   alternating order, 10 times each.
 - **Compare only the 2 variants of one result line.** Do not compare 2 lines, 2
   suites or 2 tools: each job ran on its own runner, and the runners have
-  different processors (the `cpu_model` line of each `metadata.txt`).
+  different processors (the `cpu_model` line of each `metadata.txt`). The
+  section [Repeatability](#repeatability) gives the size of the difference
+  between 2 runs.
 - **Intervals.** A difference that `benchstat` does not mark as significant is
   written "no measurable difference".
 - **The 4 states of the gate.** Off: taint tracking is off. Armed: it is on,
@@ -99,8 +106,9 @@ Raw files: `<tool>/overhead-off/comparison.txt`.
 | `RuntimeLowerings` (8 operations) | 4 with no measurable difference; the others -3.6 % to +1.8 % | 5 with no measurable difference; the others -2.4 % to +12.2 % |
 | All workloads (geometric mean) | +8.28 % | +14.71 % |
 
-The geometric mean includes the weak hash and weak cipher workloads (+9 % to +272 %).
-Their cost is the report of a finding, and not taint tracking.
+The geometric mean includes the weak hash and weak cipher workloads (+9 % to
++272 % in this run, +37 % to +277 % in the second run). Their cost is the
+report of a finding, and not taint tracking.
 
 **Hooks that stop inlining.** The hooks of `fmt`, `strings` and `bytes` make
 some small functions too large for the compiler to inline. This cost is there
@@ -261,7 +269,7 @@ count of the hook calls on.
 The count shows no cost that is larger than the intervals. For `io.ReadAll`,
 no workload runs with the count off, so the cost of the count alone is not
 measured. The `ReadAll` rows give the cost of the whole woven path against the
-control:
+control, in this run:
 
 | Workload | Orchestrion | otelc |
 |---|---|---|
@@ -427,6 +435,86 @@ Each suite has one directory for each tool:
 version, the processor and the operating system of the runner, and the length
 of the run.
 
+The directory `taint-tracking-v0/linux-amd64-ci-second-run/` has the same 4
+files for the suites `overhead-off` and `overhead-on-steady` of a second run
+(see [Repeatability](#repeatability)).
+
+## Repeatability
+
+A second run of the workflow (run `51078852772`, on the code of the pull request
+after its last commit) measured the same workloads again. Its files for the
+suites `overhead-off` and `overhead-on-steady` are in
+[`taint-tracking-v0/linux-amd64-ci-second-run/`](taint-tracking-v0/linux-amd64-ci-second-run),
+with the same file names as the first run. The tables of the other sections
+use the first run only.
+
+**Cost of the headline lines in the 2 runs.** Each cell is the difference
+between the woven variant and the control, and the median of the woven variant.
+
+| Line | Orchestrion, first run | Orchestrion, second run | otelc, first run | otelc, second run |
+|---|---|---|---|---|
+| Off: `TracedRequest` | +1.67 % (13.53 µs) | +3.41 % (28.05 µs) | +8.63 % (23.77 µs) | +14.56 % (18.59 µs) |
+| Off: `StringsAndBytes/replace` | +92.95 % (163.45 ns) | +62.43 % (272.1 ns) | +73.69 % (226.8 ns) | +95.33 % (186.35 ns) |
+| On, clean: `RequestProcessing` | +20.22 % (8.956 µs) | +20.06 % (5.629 µs) | +18.45 % (7.734 µs) | +20.00 % (9.031 µs) |
+| On, tainted: `TracedRequest` | +479 % (135.51 µs) | +390 % (108.23 µs) | +501 % (118.55 µs) | +498 % (140.48 µs) |
+| On, tainted: `SQLSink/parts-10` | +587 % (224.15 µs) | +500 % (191.61 µs) | +527 % (190.94 µs) | +587 % (232.00 µs) |
+| On, tainted: `SQLSink/parts-64` | +910 % (806.84 µs) | +552 % (655.8 µs) | +861 % (703.98 µs) | +905 % (840.81 µs) |
+| On, tainted: `ReadAll/tainted` | +389 % (6.940 µs) | +257 % (5.700 µs) | +418 % (6.523 µs) | +415 % (8.089 µs) |
+| On, tainted: `RuntimeLowerings/tainted/concat` | +999 % (738.25 ns) | +736 % (594.40 ns) | +903 % (620.75 ns) | +920 % (746.00 ns) |
+| On, tainted: `Fmt/quoted` | +2752 % (16 013.5 ns) | +1894 % (11 208.5 ns) | +2928 % (14 132.5 ns) | +2665 % (16 246.0 ns) |
+| On, tainted: `StringsAndBytes/replace` | +2163 % (7 652.0 ns) | +1720 % (6 623.0 ns) | +2392 % (6 712.5 ns) | +1963 % (7 868.5 ns) |
+| On: `SnapshotCheck/64KiB`, woven median only | 23.133 µs | 17.666 µs | 39.530 µs | 45.274 µs |
+
+**All the lines.** The cost ratio of a line is the median of the woven variant
+divided by the median of the control. The table counts the lines whose cost
+ratio differs by more than 20 % between the 2 runs, and the medians (2 for each
+line) that differ by more than 20 %.
+
+| Suite and tool | Processor, first run | Processor, second run | Cost ratio differs by more than 20 % | Medians that differ by more than 20 % | Largest difference of a median |
+|---|---|---|---|---|---|
+| `overhead-off`, Orchestrion | AMD EPYC 9V45 | AMD EPYC 7763 | 2 of 54 | 108 of 108 | +431 % (`WeakCipherActiveSpan`, woven) |
+| `overhead-on-steady`, Orchestrion | Intel Xeon Platinum 8573C | AMD EPYC 9V45 | 14 of 54 | 69 of 108 | -52 % (`RuntimeLowerings/grow`, woven) |
+| `overhead-off`, otelc | AMD EPYC 9V74 | AMD EPYC 9V45 | 1 of 54 | 83 of 108 | -35 % (`StringsAndBytes/buffer`, control) |
+| `overhead-on-steady`, otelc | Intel Xeon Platinum 8573C | Intel Xeon Platinum 8573C | 6 of 54 | 34 of 108 | +62 % (`RuntimeLowerings/grow`, control) |
+
+What is stable, what is not, and how to use this report:
+
+- **Stable: the relative cost with taint tracking off, and the relative cost
+  of clean data.** With taint tracking off, the cost ratio stays within 20 %
+  for 105 of the 108 lines of the 2 tools. With taint tracking on, the request
+  handlers with clean data (`Health`, `RequestProcessing`,
+  `HTTPRequestSources/clean`, `ReadAll/clean`) stay within 6 %.
+- **Not stable: the times, and the relative cost of tainted data on a
+  different processor.** A time is true for the processor of its job: on a
+  different processor, most medians differ by more than 20 %, and all the
+  medians of one job differ by 49 % or more. With Orchestrion, the 2 runs of
+  `overhead-on-steady` are on different processors: the cost ratio of
+  `TracedRequest` differs by 15 %, the ratio of `SQLSink/parts-64` by 35 %, and
+  the ratio of 9 of the 20 tainted operations by more than 20 % (up to 37 %).
+  With otelc, the 2 runs are on the same processor model: the ratio of
+  `TracedRequest` is the same, and the ratio of 1 of the 20 tainted operations
+  differs by 20 %. The fast clean operations (some tens of nanoseconds, with
+  samples of 2 000 iterations) have wide intervals in each run, and their ratio
+  differs by up to 39 %.
+- **Use the order of magnitude of a cost, not its exact value.** For example:
+  a tainted request with a SQL injection costs about 5 to 6 times the control
+  (about 86 µs to 117 µs more), and a tainted `%q` format costs about 20 to 30
+  times the control. Do not use a difference of some percent between 2 lines,
+  2 tools or 2 runs.
+
+Two lines of the first run are not confirmed by the second run. With
+Orchestrion and taint tracking off, `WeakHashActiveSpan` and
+`WeakCipherActiveSpan` are +118.40 % and +9.23 % in the first run, and +252.62 % and
++220.92 % in the second run, which is the range of the other weak hash and
+weak cipher lines. These lines measure the report of a finding, and not taint
+tracking. With otelc and taint tracking off, `ReadAll/clean` is +11.60 % in the
+first run, and has no measurable difference in the second run.
+
+The second run does not have the files of the other suites
+(`overhead-off-memory`, `overhead-on-memory`, `overhead-on-burst`,
+`overhead-sampled-out`, `micro`, `build`): each of their numbers is from one
+run.
+
 ## Limits
 
 - **Shared runners.** The jobs ran on shared GitHub runners with different
@@ -453,7 +541,8 @@ commit is the `revision` line of each `metadata.txt`:
 the pull request that added this report. The pull request has commits after
 the measured commit. They change this report, and a check that makes a sample
 fail when taint tracking is off at its start. They change no code of a
-measured path.
+measured path. The second run (`51078852772`) measured the last of these commits:
+its `metadata.txt` files have its own `revision`.
 
 **On CI.** The workflow starts for a pull request that changes
 `benchmarks/**`, `_docs/benchmarks/**`, the micro benchmark file or the
