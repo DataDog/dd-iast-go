@@ -1005,6 +1005,16 @@ func releaseObjects(b *testing.B) {
 	settle(b)
 }
 
+// liveHeap collects the dead objects, and returns the bytes of the objects that stay live. The time of a
+// collection follows the live heap of the process, which has the objects that the workloads before left: a
+// result of a collection is comparable only with a result that has a similar live heap.
+func liveHeap() float64 {
+	runtime.GC()
+	var stats runtime.MemStats
+	runtime.ReadMemStats(&stats)
+	return float64(stats.HeapAlloc)
+}
+
 var labelShares = []struct {
 	name  string
 	every int
@@ -1012,18 +1022,21 @@ var labelShares = []struct {
 
 // BenchmarkFullGC measures a garbage collection of a heap with 100 000 live objects of 64 bytes. "tainted-25"
 // labels 1 object in 4. The objects are made one time, before the timed part, and all of them stay live: the
-// collection frees no label.
+// collection frees no label. "live-heap-bytes" is the live heap of the process before the workload makes its
+// objects.
 func BenchmarkFullGC(b *testing.B) {
 	requireTracking(b)
 	for _, share := range labelShares {
 		b.Run(share.name, func(b *testing.B) {
 			before := readTaintLoss()
+			live := liveHeap()
 			allocateObjects(b, 100_000, share.every)
 			runtime.GC()
 			for b.Loop() {
 				runtime.GC()
 			}
 			b.StopTimer()
+			b.ReportMetric(live, "live-heap-bytes")
 			releaseObjects(b)
 			if loss := before.report(b); loss != "" {
 				b.Fatal("the process lost taint during the workload: " + loss)
@@ -1042,6 +1055,7 @@ func BenchmarkAllocationChurn(b *testing.B) {
 		b.Run(share.name, func(b *testing.B) {
 			settle(b)
 			before := readTaintLoss()
+			live := liveHeap()
 			for b.Loop() {
 				b.StopTimer()
 				allocateObjects(b, 1024, share.every)
@@ -1055,6 +1069,7 @@ func BenchmarkAllocationChurn(b *testing.B) {
 				}
 			}
 			b.StopTimer()
+			b.ReportMetric(live, "live-heap-bytes")
 			liveObjects = nil
 			if loss := before.report(b); loss != "" {
 				b.Fatal("the process lost taint during the workload: " + loss)

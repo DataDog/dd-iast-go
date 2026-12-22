@@ -30,6 +30,7 @@ jobs:
         tool: [orchestrion, otelc]
         suite:
           - overhead-off
+          - overhead-off-memory
           - overhead-on-steady
           - overhead-on-memory
           - overhead-on-burst
@@ -60,6 +61,7 @@ jobs:
         run: |
           case "$SUITE" in
             overhead-off) arguments=(-taint=off) ;;
+            overhead-off-memory) arguments=(-taint=off -group=memory) ;;
             overhead-on-steady) arguments=(-taint=on -group=steady) ;;
             overhead-on-memory) arguments=(-taint=on -group=memory) ;;
             overhead-on-burst) arguments=(-taint=on -group=burst) ;;

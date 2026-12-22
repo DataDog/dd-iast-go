@@ -401,7 +401,10 @@ The numbers come from run `50842114520` of the workflow
 [`Benchmark report`](../../.github/workflows/benchmark-report.yml). The measured
 commit is the `revision` line of each `metadata.txt`:
 `a8dcc6ab12983c104234e80c4c67c06c999e5b7e`, the merge commit that GitHub made for
-the pull request that added this report.
+the pull request that added this report. It is a commit of the pull request
+before its last rebase. The rebase changed no code that a benchmark runs: the
+commits that it added below the pull request change only the CI workflow and a
+tool for the coverage report.
 
 **On CI.** The workflow starts for a pull request that changes
 `benchmarks/**`, `_docs/benchmarks/**`, the micro benchmark file or the

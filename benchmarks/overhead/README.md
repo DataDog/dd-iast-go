@@ -37,7 +37,7 @@ Useful controls use the same names as `go test` where the concepts overlap:
 |---|---:|---|
 | `-tool` | `orchestrion` | Build tool: `orchestrion` or `otelc` |
 | `-taint` | `off` | Taint tracking mode: `off`, `on` or `sampled-out` (see below) |
-| `-group` | `steady` | In mode `on`, the group of workloads: `steady`, `memory` or `burst` |
+| `-group` | `steady` | In the modes `off` and `on`, the group of workloads: `steady`, `memory`, or `burst` (mode `on` only) |
 | `-count` | `10` | Independent process samples per variant |
 | `-benchtime` | `500ms`, or the length of the group in mode `on` | Go benchmark duration or iteration count per workload |
 | `-cpu` | `1` | One fixed positive `GOMAXPROCS` and `-test.cpu` value |
@@ -80,7 +80,7 @@ settings to the control and to the IAST variant.
 
 | Mode | Settings | Workloads |
 |---|---|---|
-| `off` (default) | Taint tracking off | All. This measures the woven hooks with the gate off. |
+| `off` (default) | Taint tracking off | The workloads of the group `steady` or `memory`. This measures the woven hooks with the gate off. |
 | `on` | `DD_IAST_TAINT_TRACKING_ENABLED=true`, all requests sampled | The workloads of the group |
 | `sampled-out` | `DD_IAST_TAINT_TRACKING_ENABLED=true`, `DD_IAST_REQUEST_SAMPLING=0` | The request workloads: no request makes a label, so the other workloads measure nothing in this mode |
 
@@ -89,6 +89,7 @@ taint tracking is not active (for example on a platform with no support). In
 mode `on`, it also fails when the request workloads report no SQL injection.
 
 ```console
+go -C benchmarks/overhead run ./runner -group=memory
 go -C benchmarks/overhead run ./runner -taint=on
 go -C benchmarks/overhead run ./runner -taint=on -group=memory
 go -C benchmarks/overhead run ./runner -taint=on -group=burst
@@ -130,6 +131,20 @@ fixed number of iterations:
 
 A batch starts after a pause, so its first operations run with a colder CPU
 cache than in a loop with no pause. Both variants have this effect.
+
+### Why the memory workloads run alone
+
+The groups also apply in mode `off`, with samples of 500 ms: `steady` (the
+default) and `memory`. `TaintBurst` runs only in mode `on`.
+
+`FullGC` and `AllocationChurn` time a garbage collection, and the time of a
+collection follows the live heap of the process. After the other workloads,
+the woven process keeps more live memory than the control (findings and spans
+of the workloads before): 1.6 MB to 3.7 MB against 1.1 MB in one measurement.
+In a process that ran all the workloads, the 2 memory workloads then show a
+difference that is not a cost of the collection of their objects. Alone, the 2
+variants start with the same live heap. Each of the 2 workloads reports it as
+`live-heap-bytes`: compare 2 results only when this value is similar.
 
 ## Build suite
 

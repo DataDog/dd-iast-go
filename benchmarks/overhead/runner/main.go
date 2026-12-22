@@ -247,7 +247,10 @@ func parseFlags(arguments []string) (options, error) {
 	if err != nil {
 		return options{}, err
 	}
-	selected := selectWorkloads(values.taint, values.group)
+	selected, err := selectWorkloads(values.taint, values.group)
+	if err != nil {
+		return options{}, err
+	}
 	if !set["bench"] {
 		values.benchmark = selected.benchmark
 	}
@@ -309,7 +312,7 @@ func newFlagSet(values *flagValues) *flag.FlagSet {
 	flags.StringVar(&values.cpu, "cpu", values.cpu, "use one positive GOMAXPROCS `value`")
 	flags.StringVar(&values.builds, "builds", values.builds, "in the build suite, build each variant `n` times")
 	flags.StringVar(&values.suite, "suite", values.suite, "measure the run-time overhead or the build with `suite` (overhead or build)")
-	flags.StringVar(&values.group, "group", values.group, "in mode on, run the workloads of `group` (steady, memory or burst)")
+	flags.StringVar(&values.group, "group", values.group, "in the modes off and on, run the workloads of `group` (steady, memory, or burst in mode on)")
 	flags.StringVar(&values.taint, "taint", values.taint, "run the variants with taint tracking in `mode` (off, on or sampled-out)")
 	flags.StringVar(&values.tool, "tool", values.tool, "build the variants with `tool` (orchestrion or otelc)")
 	flags.StringVar(&values.outputDir, "outputdir", values.outputDir, "write artifacts to `directory` (default: temporary directory)")
@@ -711,16 +714,22 @@ func benchmarkExpression(workloads []string) string {
 	return "^Benchmark(" + strings.Join(workloads, "|") + ")$"
 }
 
-// selectWorkloads returns the defaults of -bench and -benchtime. The group is
-// used only in mode "on".
-func selectWorkloads(taint, group string) selection {
+// selectWorkloads returns the defaults of -bench and -benchtime. Mode "off"
+// has the groups "steady" and "memory", with samples of 500 ms: a workload
+// that measures a garbage collection must not run after the other workloads,
+// because the time of a collection follows the live heap that they leave.
+// Mode "sampled-out" has no group.
+func selectWorkloads(taint, group string) (selection, error) {
 	switch taint {
 	case taintOn:
-		return groups[group]
+		return groups[group], nil
 	case taintSampledOut:
-		return selection{benchmark: benchmarkExpression(requestWorkloads), benchtime: "500ms"}
+		return selection{benchmark: benchmarkExpression(requestWorkloads), benchtime: "500ms"}, nil
 	default:
-		return selection{benchmark: ".", benchtime: "500ms"}
+		if group == groupBurst {
+			return selection{}, fmt.Errorf("-group=%s needs -taint=%s: the workload measures dropped labels", groupBurst, taintOn)
+		}
+		return selection{benchmark: groups[group].benchmark, benchtime: "500ms"}, nil
 	}
 }
 
@@ -778,7 +787,7 @@ func writeMetadata(cfg configuration, name string) error {
 // metadataGroup returns the group of the run, or "none" when the mode has no
 // group.
 func metadataGroup(cfg configuration) string {
-	if cfg.taint != taintOn || cfg.suite == suiteBuild {
+	if cfg.taint == taintSampledOut || cfg.suite == suiteBuild {
 		return "none"
 	}
 	return cfg.group

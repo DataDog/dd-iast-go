@@ -821,6 +821,18 @@ jobs:
             -count=2 \
             -benchtime=100ms \
             -cpu=1
+      - name: Run benchmarks (taint tracking off, memory group)
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          go -C benchmarks/overhead run ./runner \
+            -tool="${TOOL}" \
+            -outputdir="$BENCHMARK_OUTPUT_DIR/off-memory" \
+            -taint=off \
+            -group=memory \
+            -count=2 \
+            -benchtime=100ms \
+            -cpu=1
       - name: Run benchmarks (taint tracking on, steady group)
         env:
           TOOL: ${{ matrix.tool }}
@@ -873,7 +885,7 @@ jobs:
         env:
           TOOL: ${{ matrix.tool }}
         run: |
-          for run in off on-steady on-memory on-burst sampled-out; do
+          for run in off off-memory on-steady on-memory on-burst sampled-out; do
             if [[ -s "$BENCHMARK_OUTPUT_DIR/$run/comparison.txt" ]]; then
               {
                 echo "## IAST overhead benchmark comparison (${TOOL}, ${run})"

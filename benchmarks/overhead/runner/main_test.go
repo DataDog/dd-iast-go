@@ -28,7 +28,7 @@ func TestParseFlags(t *testing.T) {
 	}{
 		{
 			name: "defaults",
-			want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "."},
+			want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: groups[groupSteady].benchmark},
 		},
 		{
 			name: "overrides",
@@ -46,7 +46,7 @@ func TestParseFlags(t *testing.T) {
 		{
 			name:      "iteration benchtime",
 			arguments: []string{"-benchtime=100x"},
-			want:      options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "100x", cpu: 1, benchmark: "."},
+			want:      options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "100x", cpu: 1, benchmark: groups[groupSteady].benchmark},
 		},
 		{name: "positional argument", arguments: []string{"extra"}, wantError: "unexpected positional arguments"},
 		{name: "zero count", arguments: []string{"-count=0"}, wantError: "-count must be a single positive integer"},
@@ -73,10 +73,12 @@ func TestParseFlags(t *testing.T) {
 		{name: "memory group", arguments: []string{"-taint=on", "-group=memory"}, want: options{tool: "orchestrion", taint: "on", group: "memory", suite: "overhead", builds: 3, count: 10, benchtime: "50x", cpu: 1, benchmark: "^Benchmark(AllocationChurn|FullGC)$"}},
 		{name: "burst group", arguments: []string{"-taint=on", "-group=burst"}, want: options{tool: "orchestrion", taint: "on", group: "burst", suite: "overhead", builds: 3, count: 10, benchtime: "10000x", cpu: 1, benchmark: "^Benchmark(TaintBurst)$"}},
 		{name: "explicit selection in a group", arguments: []string{"-taint=on", "-group=memory", "-bench=FullGC", "-benchtime=5x"}, want: options{tool: "orchestrion", taint: "on", group: "memory", suite: "overhead", builds: 3, count: 10, benchtime: "5x", cpu: 1, benchmark: "FullGC"}},
-		{name: "group with taint off", arguments: []string{"-group=burst"}, want: options{tool: "orchestrion", taint: "off", group: "burst", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "."}},
+		{name: "memory group with taint off", arguments: []string{"-group=memory"}, want: options{tool: "orchestrion", taint: "off", group: "memory", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "^Benchmark(AllocationChurn|FullGC)$"}},
+		{name: "burst group with taint off", arguments: []string{"-group=burst"}, wantError: "-group=burst needs -taint=on"},
+		{name: "burst group with requests not sampled", arguments: []string{"-taint=sampled-out", "-group=burst"}, want: options{tool: "orchestrion", taint: "sampled-out", group: "burst", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "^Benchmark(HTTPRequestSources|HTTPRoundTrip|Health|RequestProcessing|TracedRequest)$"}},
 		{name: "sampled out", arguments: []string{"-taint=sampled-out"}, want: options{tool: "orchestrion", taint: "sampled-out", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "^Benchmark(HTTPRequestSources|HTTPRoundTrip|Health|RequestProcessing|TracedRequest)$"}},
 		{name: "invalid group", arguments: []string{"-group=all"}, wantError: `-group must be "steady", "memory" or "burst": "all"`},
-		{name: "build suite", arguments: []string{"-suite=build", "-builds=1"}, want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "build", builds: 1, count: 10, benchtime: "500ms", cpu: 1, benchmark: "."}},
+		{name: "build suite", arguments: []string{"-suite=build", "-builds=1"}, want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "build", builds: 1, count: 10, benchtime: "500ms", cpu: 1, benchmark: groups[groupSteady].benchmark}},
 		{name: "invalid suite", arguments: []string{"-suite=link"}, wantError: `-suite must be "overhead" or "build": "link"`},
 		{name: "zero builds", arguments: []string{"-builds=0"}, wantError: "-builds must be a single positive integer"},
 		{name: "unknown flag", arguments: []string{"-unknown"}, wantError: "flag provided but not defined"},
