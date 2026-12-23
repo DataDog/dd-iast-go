@@ -44,8 +44,7 @@ func setCounters(t *testing.T) {
 		sinks[i] = telemetry.InstrumentedSink[i].Swap(0)
 	}
 	propagation := telemetry.InstrumentedPropagation.Swap(0)
-	tainted := telemetry.ExecutedTainted.Swap(0)
-	requestTainted := telemetry.RequestTainted.Swap(0)
+	tainted := telemetry.RequestTainted.Swap(0)
 	executedPropagation := telemetry.ExecutedPropagation.Swap(0)
 	// All the executed source and sink counters are saved and set to zero, so
 	// that only the counters set below are submitted.
@@ -65,8 +64,7 @@ func setCounters(t *testing.T) {
 			telemetry.InstrumentedSink[i].Store(cnt)
 		}
 		telemetry.InstrumentedPropagation.Store(propagation)
-		telemetry.ExecutedTainted.Store(tainted)
-		telemetry.RequestTainted.Store(requestTainted)
+		telemetry.RequestTainted.Store(tainted)
 		telemetry.ExecutedPropagation.Store(executedPropagation)
 		for counter, cnt := range executed {
 			counter.Store(cnt)
@@ -78,7 +76,6 @@ func setCounters(t *testing.T) {
 	telemetry.InstrumentedPropagation.Store(4)
 	telemetry.InstrumentedSink[constants.VulnerabilityTypeWeakHash].Store(5)
 	telemetry.InstrumentedSink[constants.VulnerabilityTypeWeakCipher].Store(8)
-	telemetry.ExecutedTainted.Store(6)
 	telemetry.RequestTainted.Store(6)
 	telemetry.ExecutedPropagation.Store(7)
 	telemetry.ExecutedSource.HttpRequestQuery.Store(9)
@@ -110,7 +107,6 @@ func TestReportOff(t *testing.T) {
 
 	assert.Empty(t, got)
 	// The run-time counters are not reset.
-	assert.Equal(t, uint64(6), telemetry.ExecutedTainted.Load())
 	assert.Equal(t, uint64(6), telemetry.RequestTainted.Load())
 }
 
@@ -124,7 +120,6 @@ func TestReportMandatory(t *testing.T) {
 	for _, s := range got {
 		assert.NotContains(t, []string{"request.tainted", "executed.tainted"}, s.name)
 	}
-	assert.Equal(t, uint64(6), telemetry.ExecutedTainted.Load())
 	assert.Equal(t, uint64(6), telemetry.RequestTainted.Load())
 }
 
@@ -136,10 +131,9 @@ func TestReportInformation(t *testing.T) {
 	heartbeat.Report(record(&got))
 	assert.Equal(t, append(append([]submission(nil), buildTime...), runTime...), got)
 
-	// The run-time counters are reset, except "executed.tainted" and "executed.propagation", which are
+	// The run-time counters are reset, except "executed.propagation", which is
 	// only submitted with the DEBUG verbosity. The build-time counters are not.
 	assert.Zero(t, telemetry.RequestTainted.Load())
-	assert.Equal(t, uint64(6), telemetry.ExecutedTainted.Load())
 	assert.Zero(t, telemetry.ExecutedSource.HttpRequestQuery.Load())
 	assert.Zero(t, telemetry.ExecutedSink.WeakHash.Load())
 	assert.Equal(t, uint64(7), telemetry.ExecutedPropagation.Load())
@@ -161,13 +155,35 @@ func TestReportDebug(t *testing.T) {
 	want = append(want, submission{"executed.tainted", nil, 6}, submission{"executed.propagation", nil, 7})
 	assert.Equal(t, want, got)
 	assert.Zero(t, telemetry.ExecutedPropagation.Load())
-	assert.Zero(t, telemetry.ExecutedTainted.Load())
 	assert.Zero(t, telemetry.RequestTainted.Load())
+}
+
+func TestReportDebugReadsTaintedCountOnce(t *testing.T) {
+	setCounters(t)
+	config.TelemetryVerbosity = config.LogLevelDebug
+
+	// A request ends while the heartbeat runs, after the read of the counter.
+	var got []submission
+	metrics := record(&got)
+	count := metrics.Count
+	metrics.Count = func(name string, tags []string, value float64) {
+		if name == "request.tainted" {
+			telemetry.RequestTainted.Add(4)
+		}
+		count(name, tags, value)
+	}
+	heartbeat.Report(metrics)
+	assert.Contains(t, got, submission{"request.tainted", nil, 6})
+	assert.Contains(t, got, submission{"executed.tainted", nil, 6})
+
+	got = nil
+	heartbeat.Report(record(&got))
+	assert.Contains(t, got, submission{"request.tainted", nil, 4})
+	assert.Contains(t, got, submission{"executed.tainted", nil, 4})
 }
 
 func TestReportDebugSendsNoZeroTaintedCount(t *testing.T) {
 	setCounters(t)
-	telemetry.ExecutedTainted.Store(0)
 	telemetry.RequestTainted.Store(0)
 	config.TelemetryVerbosity = config.LogLevelDebug
 

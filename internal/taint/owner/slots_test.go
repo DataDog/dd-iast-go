@@ -407,15 +407,11 @@ func TestNoAccessToAnotherOwner(t *testing.T) {
 }
 
 func TestCleanGivesTaintedCountToTelemetry(t *testing.T) {
-	requestTainted, executedTainted := telemetry.RequestTainted.Swap(0), telemetry.ExecutedTainted.Swap(0)
-	t.Cleanup(func() {
-		telemetry.RequestTainted.Store(requestTainted)
-		telemetry.ExecutedTainted.Store(executedTainted)
-	})
+	requestTainted := telemetry.RequestTainted.Swap(0)
+	t.Cleanup(func() { telemetry.RequestTainted.Store(requestTainted) })
 	for _, count := range []uint64{5, 0} {
 		t.Run(strconv.FormatUint(count, 10), func(t *testing.T) {
 			telemetry.RequestTainted.Store(0)
-			telemetry.ExecutedTainted.Store(0)
 			f := fake()
 			backend := f.backend()
 			var takes, endsAtTake []int64
@@ -443,9 +439,6 @@ func TestCleanGivesTaintedCountToTelemetry(t *testing.T) {
 			}
 			if got := telemetry.RequestTainted.Load(); got != count {
 				t.Errorf("RequestTainted = %d, want %d", got, count)
-			}
-			if got := telemetry.ExecutedTainted.Load(); got != count {
-				t.Errorf("ExecutedTainted = %d, want %d", got, count)
 			}
 		})
 	}

@@ -53,10 +53,8 @@ var (
 // Run-time metrics. These are modified by the running application and have to
 // be atomic or synchronized.
 var (
-	// ExecutedTainted is the number of values that got taint in the requests that ended since the last
-	// heartbeat that sent it.
-	ExecutedTainted atomic.Uint64
 	// RequestTainted is the number of values that got taint in the requests that ended since the last heartbeat.
+	// It is the value of the 2 metrics "request.tainted" and "executed.tainted".
 	RequestTainted atomic.Uint64
 	// ExecutedSource is the number of instrumented sources that have actually been executed since the last heartbeat.
 	ExecutedSource executedSource

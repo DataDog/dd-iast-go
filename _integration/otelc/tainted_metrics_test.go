@@ -20,9 +20,9 @@ import (
 // taintedMetricValues keeps the strings of the test request on the heap.
 var taintedMetricValues [3]string
 
-// TestTaintedValueCount checks the counters of the "request.tainted" and "executed.tainted" metrics: a request
+// TestTaintedValueCount checks the counter of the "request.tainted" and "executed.tainted" metrics: a request
 // that makes 3 more tainted values than a control request adds 3 more, and a request that is not analyzed adds 0.
-// The child process has no telemetry client, so no heartbeat sets the counters to 0 during the test.
+// The child process has no telemetry client, so no heartbeat sets the counter to 0 during the test.
 func TestTaintedValueCount(t *testing.T) {
 	if childMode(t) == "" {
 		runChild(t, "count", "DD_IAST_REQUEST_SAMPLING=50")
@@ -30,11 +30,8 @@ func TestTaintedValueCount(t *testing.T) {
 	}
 	// The package of the common checks, which this test binary links, sets the sampling to 100 when it starts.
 	config.RequestSamplingPct = 50
-	requestTainted, executedTainted := telemetry.RequestTainted.Load(), telemetry.ExecutedTainted.Load()
-	t.Cleanup(func() {
-		telemetry.RequestTainted.Store(requestTainted)
-		telemetry.ExecutedTainted.Store(executedTainted)
-	})
+	requestTainted := telemetry.RequestTainted.Load()
+	t.Cleanup(func() { telemetry.RequestTainted.Store(requestTainted) })
 	startAgent(t, true)
 
 	control := http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
@@ -62,39 +59,31 @@ func TestTaintedValueCount(t *testing.T) {
 	mux.Handle("/not-analyzed", traced(derived, false))
 	tr := serve(t, mux, false)
 
-	// measure returns the 2 counters after 1 request.
-	measure := func(path string, analyzed bool) (uint64, uint64) {
+	// measure returns the counter after 1 request.
+	measure := func(path string, analyzed bool) uint64 {
 		t.Helper()
 		telemetry.RequestTainted.Store(0)
-		telemetry.ExecutedTainted.Store(0)
 		tr.do(t, request{target: path + "?q=" + strings.Repeat("tainted-", 5)})
 		<-finished
 		for deadline := time.Now().Add(5 * time.Second); analyzed && time.Now().Before(deadline); time.Sleep(time.Millisecond) {
-			if telemetry.RequestTainted.Load() != 0 && telemetry.ExecutedTainted.Load() != 0 {
+			if telemetry.RequestTainted.Load() != 0 {
 				break
 			}
 		}
-		return telemetry.RequestTainted.Load(), telemetry.ExecutedTainted.Load()
+		return telemetry.RequestTainted.Load()
 	}
 
-	base, baseExecuted := measure("/control", true)
+	base := measure("/control", true)
 	if base == 0 {
 		t.Fatal("the control request counted no tainted value: its request values have labels")
 	}
-	if baseExecuted != base {
-		t.Errorf("the control request added %d to ExecutedTainted and %d to RequestTainted, want the same value", baseExecuted, base)
-	}
-	if again, _ := measure("/control", true); again != base {
+	if again := measure("/control", true); again != base {
 		t.Errorf("the second control request counted %d tainted values, the first one %d", again, base)
 	}
-	got, gotExecuted := measure("/derived", true)
-	if got != base+3 {
+	if got := measure("/derived", true); got != base+3 {
 		t.Errorf("the request with 3 more tainted values counted %d, want %d (control) + 3", got, base)
 	}
-	if gotExecuted != got {
-		t.Errorf("the request added %d to ExecutedTainted and %d to RequestTainted, want the same value", gotExecuted, got)
-	}
-	if got, gotExecuted := measure("/not-analyzed", false); got != 0 || gotExecuted != 0 {
-		t.Errorf("a request that is not analyzed added %d to RequestTainted and %d to ExecutedTainted, want 0", got, gotExecuted)
+	if got := measure("/not-analyzed", false); got != 0 {
+		t.Errorf("a request that is not analyzed added %d to RequestTainted, want 0", got)
 	}
 }

@@ -301,7 +301,6 @@ func (t *table) clean(index uint32, generation uint64) {
 	if t.backend.tainted != nil {
 		if count := t.backend.tainted(index); count != 0 {
 			telemetry.RequestTainted.Add(count)
-			telemetry.ExecutedTainted.Add(count)
 		}
 	}
 	if t.backend.goroutineOwner != nil && t.backend.setOwner != nil && t.backend.goroutineOwner() == heapranges.OwnerOf(index, generation) {
