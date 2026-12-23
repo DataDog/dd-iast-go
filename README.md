@@ -163,7 +163,7 @@ Item | Supported
 ---|---
 Go versions | Go 1.26 (`1.26.6` or later) and Go 1.27. Later versions and gotip are not supported.
 Platforms | `linux` and `darwin`, on `amd64` and `arm64`. On the other platforms, and in a build with `-asan` or `-msan`, taint tracking is off.
-Build tools | Orchestrion (tested with `v1.15.0`) and otelc (`v1.3.0` or later). In this version, an otelc build fails for an application that is not in this module: see [Known limits](_docs/known-limits.md#platforms-go-versions-and-build-tools).
+Build tools | Orchestrion (tested with `v1.15.0`) and otelc (`v1.3.0` or later).
 HTTP servers | The requests that the dd-trace-go HTTP server integration traces (`net/http` and chi are tested).
 
 Sources (the request data that is tainted):

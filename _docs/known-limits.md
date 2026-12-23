@@ -260,16 +260,6 @@ Other limits of the readers:
 
 ## Platforms, Go versions and build tools
 
-- **otelc: the build of an application fails.** `go tool otelc go build` fails
-  for an application whose module path does not start with
-  `github.com/DataDog/dd-iast-go/`, also when the application uses only one
-  detection of this module and also with taint tracking off:
-
-  ```
-  otelc.runtime.go:12:8: use of internal package github.com/DataDog/dd-iast-go/internal/taint/heapranges not allowed
-  ```
-
-  Use Orchestrion for such an application.
 - otelc does not support a build that has only the `vendor` directory (a build
   with no module cache).
 - With otelc, a release of chi, `lib/pq` or `pgx` that changes the signature of
