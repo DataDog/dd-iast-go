@@ -5,12 +5,10 @@
 
 //go:build tools
 
-// This is the Orchestrion tool file of the application.
-
 package main
 
 import (
-	_ "github.com/DataDog/orchestrion" // Orchestrion itself
+	_ "github.com/DataDog/orchestrion"
 
 	_ "github.com/DataDog/dd-iast-go" // IAST aspects
 )

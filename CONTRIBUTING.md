@@ -104,6 +104,9 @@ DD_IAST_REQUEST_SAMPLING=100 /tmp/outside
 DD_IAST_REQUEST_SAMPLING=100 DD_IAST_TAINT_TRACKING_ENABLED=true /tmp/outside
 ```
 
+Do these 3 commands again with `tool orchestrion`, and with a separate
+`GOCACHE` for each tool.
+
 Run the tests for the separate overhead benchmark module as well:
 
 ```console

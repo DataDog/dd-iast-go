@@ -86,8 +86,11 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("request: %w", err)
 	}
-	_, _ = io.Copy(io.Discard, response.Body)
+	_, err = io.Copy(io.Discard, response.Body)
 	_ = response.Body.Close()
+	if err != nil {
+		return fmt.Errorf("read the response: %w", err)
+	}
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("request: status %d", response.StatusCode)
 	}
@@ -112,7 +115,6 @@ func run() error {
 	return errors.Join(problems...)
 }
 
-// agent is a trace agent that keeps the trace payloads that it receives.
 type agent struct {
 	mu       sync.Mutex
 	payloads [][]byte
@@ -137,8 +139,6 @@ func (a *agent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// findingTypes returns the types of the findings in the spans that the agent
-// received.
 func (a *agent) findingTypes() (map[string]bool, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
