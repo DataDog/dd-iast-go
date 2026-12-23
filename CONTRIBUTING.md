@@ -93,13 +93,13 @@ go -C _integration/otelc/setups/hashonly tool otelc go test -shuffle=on ./...
 go -C _integration/otelc/setups/rootandhash tool otelc go test -shuffle=on ./...
 ```
 
-Build and run the application in `_integration/outside` with both tools. Its
-module path is not below `github.com/DataDog/dd-iast-go`, as the module of a
-user: Go refuses an import of an `internal` package of this module there. The
-application exits with an error when an expected finding is missing:
+Build and run the application in `_integration/testdata/outside` with both
+tools. Its module path is not below `github.com/DataDog/dd-iast-go`, as the
+module of a user: Go refuses an import of an `internal` package of this module
+there. The application exits with an error when an expected finding is missing:
 
 ```console
-go -C _integration/outside tool otelc go build -o /tmp/outside .
+go -C _integration/testdata/outside tool otelc go build -o /tmp/outside .
 DD_IAST_REQUEST_SAMPLING=100 /tmp/outside
 DD_IAST_REQUEST_SAMPLING=100 DD_IAST_TAINT_TRACKING_ENABLED=true /tmp/outside
 ```
@@ -181,7 +181,7 @@ version that CI uses (`v2.15.0`, see `.github/workflows/ci.yml`) from the
 ```console
 for module in . benchmarks/overhead \
     _integration/otelc/setups/hashonly _integration/otelc/setups/rootandhash \
-    _integration/outside; do
+    _integration/testdata/outside; do
   (cd "${module}" && golangci-lint run ./...)
 done
 (cd _integration/otelc && golangci-lint run ./... ./internal/testdata/suite \

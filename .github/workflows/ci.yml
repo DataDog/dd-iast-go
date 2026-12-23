@@ -71,7 +71,7 @@ jobs:
           - _integration/otelc
           - _integration/otelc/setups/hashonly
           - _integration/otelc/setups/rootandhash
-          - _integration/outside
+          - _integration/testdata/outside
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -305,10 +305,10 @@ jobs:
           # A skipped test passes, so check that it ran.
           grep -q -- '--- PASS: TestRunFailsWithoutInstrumentation' "${RUNNER_TEMP}/unwoven.txt"
 
-  # Builds and runs the application of _integration/outside. Its module path is
-  # not below github.com/DataDog/dd-iast-go, as the module of a user: Go refuses
-  # an import of an internal package of dd-iast-go there. The other modules of
-  # this repository cannot show such an import.
+  # Builds and runs the application of _integration/testdata/outside. Its
+  # module path is not below github.com/DataDog/dd-iast-go, as the module of a
+  # user: Go refuses an import of an internal package of dd-iast-go there. The
+  # other modules of this repository cannot show such an import.
   outside-module:
     runs-on: ubuntu-latest
     name: Outside module (${{ matrix.tool }}, ${{ matrix.go }})
@@ -333,7 +333,7 @@ jobs:
           tool: ${{ matrix.tool }}
           scope: outside
       - name: Build
-        working-directory: _integration/outside
+        working-directory: _integration/testdata/outside
         env:
           TOOL: ${{ matrix.tool }}
         run: go tool "${TOOL}" go build -o "${RUNNER_TEMP}/outside" .

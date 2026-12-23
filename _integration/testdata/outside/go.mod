@@ -125,7 +125,7 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/DataDog/dd-iast-go => ../..
+replace github.com/DataDog/dd-iast-go => ../../..
 
 tool (
 	github.com/DataDog/orchestrion
