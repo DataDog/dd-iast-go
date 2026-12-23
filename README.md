@@ -17,6 +17,107 @@ instrumentation tool: [Orchestrion] (`github.com/DataDog/orchestrion`) or
 [Orchestrion]: https://github.com/DataDog/orchestrion
 [otelc]: https://github.com/open-telemetry/opentelemetry-go-compile-instrumentation
 
+## Getting Started
+
+These steps add IAST to an application, for all the detections of this module.
+Before you start, you need:
+
+- Go 1.26 (`1.26.6` or later) or Go 1.27;
+- a Datadog Agent that receives the traces of the application.
+
+You do not change the code of the application: the build tool adds dd-trace-go
+to the application and starts the tracer. At the end, the application sends its
+findings to Datadog with its traces.
+
+Do the steps for one build tool. Run the commands in the directory that
+contains the `go.mod` file of the application. Do not use the same Go build
+cache (`GOCACHE`) for the 2 tools.
+
+### With Orchestrion
+
+1. Add Orchestrion to the module. The second command creates the file
+   `orchestrion.tool.go`.
+
+   ```console
+   go get -tool github.com/DataDog/orchestrion@latest
+   go tool orchestrion pin
+   ```
+
+2. Add this line to the import list of `orchestrion.tool.go`:
+
+   ```go
+   _ "github.com/DataDog/dd-iast-go" // integration
+   ```
+
+3. Add this module to the application:
+
+   ```console
+   go get github.com/DataDog/dd-iast-go
+   go mod tidy
+   ```
+
+4. Build the application with Orchestrion:
+
+   ```console
+   go tool orchestrion go build -o my-app .
+   ```
+
+5. Start the application. `DD_IAST_ENABLED` is `true` by default. For a first
+   run, `DD_IAST_REQUEST_SAMPLING=100` makes IAST analyze each request (the
+   default is 30 %).
+
+   ```console
+   DD_IAST_ENABLED=true DD_IAST_REQUEST_SAMPLING=100 ./my-app
+   ```
+
+6. Send a request that runs code with a vulnerability (for example, code that
+   calls `md5.Sum`). The trace of the request then has the finding (here, a
+   weak hash).
+
+### With otelc
+
+otelc `v1.3.0` or later is necessary.
+
+1. Add otelc to the module:
+
+   ```console
+   go get -tool go.opentelemetry.io/otelc/tool/cmd/otelc@latest
+   ```
+
+2. Create the file `otel.instrumentation.go`, next to `go.mod`, with this
+   content:
+
+   ```go
+   //go:build tools
+
+   package tools
+
+   import (
+   	_ "github.com/DataDog/dd-iast-go"                                  // IAST rules
+   	_ "github.com/DataDog/dd-trace-go/v2/ddtrace/tracer"               // Tracer rules
+   	_ "github.com/DataDog/dd-trace-go/v2/instrumentation/appsec/dyngo" // AppSec rules
+   )
+   ```
+
+3. Add this module to the application:
+
+   ```console
+   go get github.com/DataDog/dd-iast-go
+   go mod tidy
+   ```
+
+4. Build the application with otelc:
+
+   ```console
+   go tool otelc go build -o my-app .
+   ```
+
+5. Start the application, and send a request, as in steps 5 and 6 for
+   Orchestrion.
+
+Taint tracking (SQL injection and command injection) is off by default: see
+[Turn It On and Off](#turn-it-on-and-off).
+
 ## Taint Tracking
 
 Many of the functionality provided by this module relies on taint tracking:
