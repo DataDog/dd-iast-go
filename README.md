@@ -30,6 +30,79 @@ Many of the functionality provided by this module relies on taint tracking:
   query execution function), and no corresponding safety _mark_ has been placed,
   a _vulnerability_ is reported.
 
+### Turn It On and Off
+
+Taint tracking is off by default. To turn it on, start the process with these
+2 values in its environment:
+
+```console
+DD_IAST_ENABLED=true
+DD_IAST_TAINT_TRACKING_ENABLED=true
+```
+
+`DD_IAST_ENABLED` is `true` by default. The values are read one time, when
+the process starts. The log of dd-trace-go then has one of these lines (level
+`INFO`): `heap taint tracking: on`, or `heap taint tracking: off (<reason>)`.
+
+To turn it off, start the process again with
+`DD_IAST_TAINT_TRACKING_ENABLED=false` (or with no value). The values
+`DD_IAST_ENABLED=false` and `DD_IAST_TAINT_MEMORY_LIMIT=0` also turn it off.
+The woven code stays in the binary when taint tracking is off: each hook then
+reads one value and returns.
+
+Taint tracking can also stop while the process runs, when one of its checks
+fails. The log then has one warning, `heap taint tracking stopped: <reason>`,
+and taint tracking stays off until the process starts again.
+
+### What Is Supported
+
+Item | Supported
+---|---
+Go versions | Go 1.26 (`1.26.6` or later) and Go 1.27. Later versions and gotip are not supported.
+Platforms | `linux` and `darwin`, on `amd64` and `arm64`. On the other platforms, and in a build with `-asan` or `-msan`, the application builds and runs, and taint tracking is off.
+Build tools | Orchestrion (tested with `v1.15.0`) and otelc (`v1.3.0` or later). In this version, an otelc build fails for an application that is not in this module: see [Known limits](_docs/known-limits.md#platforms-go-versions-and-build-tools).
+HTTP servers | The requests that the dd-trace-go HTTP server integration traces (`net/http` and chi are tested).
+
+Sources (the request data that is tainted):
+
+- The `net/http` request: the URI, the path, the query string, the header
+  values, the cookies and the body.
+- The values that these functions return: `url.Values.Get`, and the `FormValue`,
+  `PostFormValue`, `Cookie`, `Cookies`, `CookiesNamed` and `PathValue` methods
+  of `*http.Request`.
+- The values of a multipart form.
+- The route parameters of chi: `chi.URLParam`, `chi.URLParamFromCtx` and the
+  `URLParam` method of `*chi.Context`.
+- The values that the application gives to `taint.TaintString` and
+  `taint.TaintBytes` of the package `github.com/DataDog/dd-iast-go/taint`.
+
+Propagation (the operations that keep the taint):
+
+- Go operations: the concatenation of strings, the conversions between
+  `string`, `[]byte` and `[]rune`, the growth of a slice in `append`, and a
+  part of a string or of a slice (`s[i:j]`).
+- `fmt`: `Sprintf`, `Sprint`, `Sprintln`, `Errorf`, and the `Fprint` functions
+  that write to a `strings.Builder` or a `bytes.Buffer`, with the verbs `%s`,
+  `%v`, `%q`, `%x` and `%X`.
+- `strings`: `Builder` (`Write`, `WriteString`), `Join`, `Repeat`, `Replace`,
+  `ReplaceAll`, `ToUpper`, `ToLower` and `Reader`.
+- `bytes`: `Buffer` (`Write`, `WriteString`, `ReadFrom`), `Join`, `Repeat`,
+  `Replace`, `ToUpper`, `ToLower` and `Reader`.
+- `strconv`: the `Quote` and `AppendQuote` functions, and `Unquote`.
+- `net/url`: the escape and unescape functions (for example `QueryEscape` and
+  `QueryUnescape`).
+- Readers: `io.ReadAll`, and `bufio.Reader` (`Read`, `ReadBytes`, `ReadLine`,
+  `ReadString`, `Peek`).
+- `encoding/json`: see [JSON Request Bodies](#json-request-bodies).
+
+Sinks (the calls that report a vulnerability):
+
+- SQL injection: the `QueryContext`, `ExecContext` and `PrepareContext` methods
+  of `*sql.DB`, `*sql.Tx` and `*sql.Conn` of `database/sql`, and the methods
+  that call them (for example `Query` and `Exec`).
+- Command injection: the `Start` method of `*exec.Cmd` of `os/exec`, and the
+  methods that call it (`Run`, `Output` and `CombinedOutput`).
+
 ### SQL Sanitizers
 
 A request value that goes through one of these functions gets the SQL injection
@@ -74,10 +147,11 @@ A value that `encoding/json` decodes from a tainted request body keeps its
 taint and its source, with `json.Unmarshal` and with `json.Decoder`. The
 [JSON coverage matrix](_docs/json-coverage-matrix.md) gives the result for each
 way to read the body. This applies to the 2 implementations of
-`encoding/json`: the first one (all builds with Go 1.26, and the builds with
-Go 1.27 that set `GOEXPERIMENT=nojsonv2`), and the second one (the other builds
-with Go 1.27), with its packages `encoding/json/v2` and
-`encoding/json/jsontext`. Known limits:
+`encoding/json`: the first one (the default builds with Go 1.26, and the builds
+with Go 1.27 that set `GOEXPERIMENT=nojsonv2`), and the second one (the other
+builds with Go 1.27), with its packages `encoding/json/v2` and
+`encoding/json/jsontext`. A build with Go 1.26 that sets
+`GOEXPERIMENT=jsonv2` has the JSON hooks off. Known limits:
 
 - A body that the application reads into memory that it can write (for example
   with `io.ReadAll` or a `bufio.Reader`) keeps its taint for its first 64 KiB.
@@ -114,6 +188,13 @@ with Go 1.27), with its packages `encoding/json/v2` and
   implementation can give a string that it made for an earlier request to a
   later request that sends the same text: that value gives no finding.
 
+### Known Limits and Cost
+
+- [Known limits](_docs/known-limits.md): the detections that taint tracking
+  misses, the known false positives, and what this version does not support.
+- [Benchmark report](_docs/benchmarks/taint-tracking-v0.md): the cost in time
+  and in memory, with taint tracking off and on.
+
 ## Cost Control
 
 Taint tracking has non-trivial associated cost; both in terms of memory and
@@ -141,9 +222,9 @@ Environment variable | Type | Default | Description
 `DD_IAST_REDACTION_NAME_PATTERN` | `regexp` regular expression | Sensible built-in pattern | Pattern used to identify source names that must be redacted; matched without regard to case.
 `DD_IAST_REDACTION_VALUE_PATTERN` | `regexp` regular expression | Sensible built-in pattern | Pattern used to identify source values that must be redacted; matched without regard to case.
 `DD_IAST_TRUNCATION_MAX_VALUE` | Non-negative integer | `250` | Maximum number of Unicode characters retained before truncating source values, vulnerability evidence, redacted patterns, and individual evidence value parts. It also limits the text of a request body that is kept for a report.
-`DD_IAST_MAX_RANGE_COUNT` | Non-negative integer | `10` | Maximum number of taint ranges retained for one value.
+`DD_IAST_MAX_RANGE_COUNT` | Non-negative integer | `10` | Maximum number of tainted parts that one value has in a finding. The last of these parts contains all the tainted data after it, and has no source. With `0`, taint tracking reports no finding.
 `DD_IAST_TELEMETRY_VERBOSITY` | `OFF`, `MANDATORY`, `INFORMATION`, or `DEBUG` | `INFORMATION` | Sets IAST telemetry verbosity.
-`DD_IAST_DB_ROWS_TO_TAINT` | Non-negative integer | `1` | Number of database rows tainted for each request.
+`DD_IAST_DB_ROWS_TO_TAINT` | Non-negative integer | `1` | Not implemented: database rows are not a taint source, and this variable has no effect.
 `DD_IAST_STACK_TRACE_ENABLED` | Boolean | `true` | Includes stack traces in vulnerability reports.
 
 > [!NOTE]
