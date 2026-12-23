@@ -141,12 +141,13 @@ Other limits of the readers:
   1 more word at the end of the command.
 - Redaction: the check for sensitive data reads the stored source value, which
   is cut (see above). The value pattern does not see a secret after the cut.
-  When the source itself matches a redaction rule (its name or its stored
-  value matches a pattern), the evidence hides all the parts of that source.
-  When only a part of the evidence starts the redaction (the check of the SQL
-  query or of the command finds sensitive text there), the evidence hides that
-  part, and the source list hides the value of its source. The other parts of
-  that source can stay visible.
+  When `DD_IAST_REDACTION_ENABLED` is `true`, there are 2 cases. In the first
+  case, the source itself matches a redaction rule (its name or its stored
+  value matches a pattern): the evidence hides all the parts of that source.
+  In the second case, only a part of the evidence starts the redaction (the
+  check of the SQL query or of the command finds sensitive text there): the
+  evidence hides that part, and the source list hides the value of its
+  source. The other parts of that source can stay visible.
 - chi: the `URLParam` method of `*chi.Context` has no request context. In a
   goroutine that the handler started, the value keeps the request path as its
   source, with no parameter name. `chi.URLParam` and `chi.URLParamFromCtx` give
@@ -312,9 +313,10 @@ Other limits of the readers:
   (`chi.URLParam` or `chi.URLParamFromCtx`) that gets a request with no route
   context, in a goroutine that has a request; and 4 failed attempts in a row
   to reach the request.
-- `executed.source` counts the body 1 time for each request, at the first read
-  that gives bytes. A body that the application never reads is not counted,
-  with 1 rare exception: when the memory address of a body that was freed is
+- For a body that taint tracking supports (the request body of `net/http`),
+  in a request that is analyzed, `executed.source` counts the first read that
+  gives bytes. A body that the application never reads is not counted, with 1
+  rare exception: when the memory address of a body that was freed is
   used again for a different body, a read of that body can add 1 count for
   the request of the body that was not read.
 - `executed.propagation` (verbosity `DEBUG` only) does not count a `Write` or
