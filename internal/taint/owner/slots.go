@@ -297,6 +297,13 @@ func (t *table) unpin(owner heapranges.Owner) {
 func (t *table) clean(index uint32, generation uint64) {
 	s := &t.slots[index]
 	t.backend.end(index, generation)
+	// The count is taken after the owner ended: a write that comes later is not counted.
+	if t.backend.tainted != nil {
+		if count := t.backend.tainted(index); count != 0 {
+			telemetry.RequestTainted.Add(count)
+			telemetry.ExecutedTainted.Add(count)
+		}
+	}
 	if t.backend.goroutineOwner != nil && t.backend.setOwner != nil && t.backend.goroutineOwner() == heapranges.OwnerOf(index, generation) {
 		t.backend.setOwner(heapranges.NoOwner)
 	}

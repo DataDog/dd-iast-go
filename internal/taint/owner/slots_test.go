@@ -405,3 +405,48 @@ func TestNoAccessToAnotherOwner(t *testing.T) {
 	table.unpin(b)
 	table.finish(2)
 }
+
+func TestCleanGivesTaintedCountToTelemetry(t *testing.T) {
+	requestTainted, executedTainted := telemetry.RequestTainted.Swap(0), telemetry.ExecutedTainted.Swap(0)
+	t.Cleanup(func() {
+		telemetry.RequestTainted.Store(requestTainted)
+		telemetry.ExecutedTainted.Store(executedTainted)
+	})
+	for _, count := range []uint64{5, 0} {
+		t.Run(strconv.FormatUint(count, 10), func(t *testing.T) {
+			telemetry.RequestTainted.Store(0)
+			telemetry.ExecutedTainted.Store(0)
+			f := fake()
+			backend := f.backend()
+			var takes, endsAtTake []int64
+			backend.tainted = func(slot uint32) uint64 {
+				takes = append(takes, int64(slot))
+				endsAtTake = append(endsAtTake, f.ends.Load())
+				return count
+			}
+			table := newTable(1, backend)
+			owner := table.start(1)
+			if owner == heapranges.NoOwner {
+				t.Fatal("cannot start the owner")
+			}
+			if len(takes) != 0 {
+				t.Fatal("the count was taken before the owner ended")
+			}
+			table.finish(1)
+			table.close(owner)
+			table.finish(1)
+			if len(takes) != 1 || takes[0] != 0 {
+				t.Fatalf("the count was taken for the slots %v, want 1 time for the slot 0", takes)
+			}
+			if endsAtTake[0] != 1 {
+				t.Errorf("the owner was ended %d times before the count was taken, want 1", endsAtTake[0])
+			}
+			if got := telemetry.RequestTainted.Load(); got != count {
+				t.Errorf("RequestTainted = %d, want %d", got, count)
+			}
+			if got := telemetry.ExecutedTainted.Load(); got != count {
+				t.Errorf("ExecutedTainted = %d, want %d", got, count)
+			}
+		})
+	}
+}
