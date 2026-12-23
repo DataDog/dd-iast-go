@@ -33,7 +33,6 @@ func TestTaintedCount(t *testing.T) {
 		taintedObjects = append(taintedObjects, data)
 		return unsafe.Pointer(&data[0]) //nolint:gosec // The pointer and the size describe the slice.
 	}
-	// expect checks the number of objects that the operation counted for the owner slot.
 	expect := func(name string, want uint64, operation func()) {
 		t.Helper()
 		heapranges.TakeOwnerTainted(slot)
@@ -94,8 +93,6 @@ func TestTaintedCount(t *testing.T) {
 		t.Errorf("TakeOwnerTainted of a slot that does not exist returned %d, want 0", got)
 	}
 
-	// The cell keeps the count of a request that ended until the next request of the slot starts.
-	heapranges.SetLabel(object(), size, origin, heapranges.Immutable)
 	if !heapranges.EndOwner(slot, generation) {
 		t.Fatal("cannot end the owner")
 	}
@@ -103,11 +100,20 @@ func TestTaintedCount(t *testing.T) {
 		heapranges.SetLabel(object(), size, origin, heapranges.Immutable)
 		heapranges.Copy(object(), labelled, size, heapranges.Immutable, owner)
 	})
-	heapranges.SetLabel(object(), size, origin, heapranges.Immutable)
+
+	// The cell keeps the count of a request that ended, until the next request of the slot starts.
 	if !heapranges.StartOwner(slot, generation+1) {
-		t.Fatal("cannot start the next owner of the slot")
+		t.Fatal("cannot start the second owner of the slot")
 	}
-	defer heapranges.EndOwner(slot, generation+1)
+	second := heapranges.Origin(uint64(heapranges.OwnerOf(slot, generation+1)) | 1<<46)
+	expect("label for the second owner of the slot", 1, func() { heapranges.SetLabel(object(), size, second, heapranges.Immutable) })
+	if heapranges.SetLabel(object(), size, second, heapranges.Immutable) != heapranges.SetComplete {
+		t.Fatal("cannot leave a count in the cell of the slot")
+	}
+	if !heapranges.EndOwner(slot, generation+1) || !heapranges.StartOwner(slot, generation+2) {
+		t.Fatal("cannot start the third owner of the slot")
+	}
+	defer heapranges.EndOwner(slot, generation+2)
 	if got := heapranges.TakeOwnerTainted(slot); got != 0 {
 		t.Errorf("%d objects counted for the slot after the start of its next owner, want 0", got)
 	}

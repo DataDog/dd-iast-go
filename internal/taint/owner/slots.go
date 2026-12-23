@@ -297,7 +297,8 @@ func (t *table) unpin(owner heapranges.Owner) {
 func (t *table) clean(index uint32, generation uint64) {
 	s := &t.slots[index]
 	t.backend.end(index, generation)
-	// The count is taken after the owner ended: a write that comes later is not counted.
+	// The end of the owner stops new writes at the check that the owner is live. A write that already
+	// passed this check can still add 1 after the take: the start of the next owner sets the count to 0.
 	if t.backend.tainted != nil {
 		if count := t.backend.tainted(index); count != 0 {
 			telemetry.RequestTainted.Add(count)

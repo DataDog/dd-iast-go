@@ -58,8 +58,10 @@ func TestTaintedValueCount(t *testing.T) {
 	mux.Handle("/derived", traced(derived, true))
 	mux.Handle("/not-analyzed", traced(derived, false))
 	tr := serve(t, mux, false)
+	// The client adds no "Accept-Encoding" header: its short value can share a memory object with another
+	// short value, and the number of objects of 2 equal requests can then differ.
+	tr.client.Transport.(*http.Transport).DisableCompression = true
 
-	// measure returns the counter after 1 request.
 	measure := func(path string, analyzed bool) uint64 {
 		t.Helper()
 		telemetry.RequestTainted.Store(0)
