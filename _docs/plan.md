@@ -5,14 +5,14 @@
 - **Outcome:** 1 documentation PR on top of the stack. A user can find how to turn taint tracking on and off, what it supports, and what it does not detect. The working documents of the stack do not go to `main`.
 - **Decision for the reviewer of this plan:** `plan approved`, or `changes requested` with the changes.
 - **Main risk:** a sentence in the documentation that is not true for the code. Each sentence about a limit comes from a written input (below), and the author checks it against the code at the head of the PR.
-- **Size:** about 250 new lines of Markdown, and 2 deleted files (about 4 300 lines). No Go code changes.
+- **Size:** about 250 new lines of Markdown, and 3 deleted files (about 4 800 lines). No Go code changes.
 
 ## Choices, with their reasons
 
 1. **The limits go into 1 new file, `_docs/known-limits.md`.** `README.md` links it. Reason: about 80 limits are too many for the README, and 1 file is easy to link from a support answer.
 2. **The 2 lists of limits that `README.md` already has (SQL sanitizers, JSON request bodies) stay where they are.** The new file links them and does not repeat them. Reason: these texts are already reviewed, and 1 fact in 2 places goes out of date.
 3. **The row of `DD_IAST_DB_ROWS_TO_TAINT` stays in the table**, with the text "Not implemented: database rows are not a taint source, and this variable has no effect." Reason: the other Datadog tracers have this variable, so a user looks for it.
-4. **`_docs/plans/taint-tracking-basic-api.md` is not deleted.** Reason: it is on `main` already; the stack did not add it.
+4. **`_docs/plans/taint-tracking-basic-api.md` is deleted too**, though it is on `main` already and the stack did not add it. Reason: the code of that plan is delivered, and the repository rule says that a plan is deleted when its feature is delivered.
 5. **The benchmark report is linked, not summarized.** Reason: numbers in 2 places go out of date.
 6. **The full checklist of limits is in the hand-back comment of the author, not in the PR description.** The PR description gives the number of limits for each heading of the new file. Reason: the checklist has about 75 lines and names internal items; a PR description is short and self-contained.
 
@@ -102,7 +102,7 @@ The other deferred findings of the stack are about tests, comments, CI time and 
 
 ### Step 4: delete the working documents
 
-Delete `_docs/design/taint-tracking-v0.md` and `_docs/plans/heap-taint-ranges.md`, in a commit of their own (so that the diff of the documentation stays readable). Delete `_docs/plan.md` (this file) before the PR leaves draft.
+Delete `_docs/design/taint-tracking-v0.md`, `_docs/plans/heap-taint-ranges.md` and `_docs/plans/taint-tracking-basic-api.md`, in a commit of their own (so that the diff of the documentation stays readable). Delete `_docs/plan.md` (this file) before the PR leaves draft.
 
 ### Step 5: PR
 
@@ -115,8 +115,8 @@ Title `docs: document taint tracking v0 and delete its stack contract`. Base: th
 | The README has the table of environment variables (type, default, range, effect), the on and off instructions, the Go versions and platforms, and SQLi and CMDi as implemented | The reviewer ticks the 5 items. For each row of the table, the author gives the file and line of the configuration code. |
 | Every known limit is in the user documentation | The checklist of the author: 1 line for each item of inputs A, B and C (about 80 lines), with the heading of the new file that has it, or "merged with line N", or "changed" with the file and line. The reviewer takes 15 lines at random and reads the code. |
 | `DD_IAST_DB_ROWS_TO_TAINT` is documented as not implemented | `grep -n 'DD_IAST_DB_ROWS_TO_TAINT' README.md` shows "Not implemented". |
-| The working documents are deleted | `test ! -e _docs/design/taint-tracking-v0.md && test ! -e _docs/plans/heap-taint-ranges.md && test ! -e _docs/plan.md` on the head. |
-| Nothing refers to a deleted file | `grep -rnI '_docs/design\|heap-taint-ranges\|_docs/plan\.md' --exclude-dir=.git .` prints nothing. |
+| The working documents are deleted | `test ! -e _docs/design/taint-tracking-v0.md && test ! -e _docs/plans/heap-taint-ranges.md && test ! -e _docs/plans/taint-tracking-basic-api.md && test ! -e _docs/plan.md` on the head. |
+| Nothing refers to a deleted file | `grep -rnI '_docs/design\|heap-taint-ranges\|taint-tracking-basic-api\|_docs/plan\.md' --exclude-dir=.git .` prints nothing. |
 | No private identifier in the user documentation | `grep -nE 'AC-[A-Z]|\bS[0-9]{1,2}[a-d]?\b|\bX1\b|[Dd]ecision [0-9]|[Ss]ection [0-9]|#51\b' README.md _docs/known-limits.md` prints nothing. |
 | Every relative link works | For each `](path)` of `README.md` and `_docs/known-limits.md`: the file exists, and the anchor exists when the link has one. The author gives the command and its output. |
 | The generated JSON matrix is not changed | `git diff --stat <base>..HEAD -- _docs/json-coverage-matrix.md` prints nothing, and `go -C _integration/otelc test ./internal/jsonmatrix` passes. |
