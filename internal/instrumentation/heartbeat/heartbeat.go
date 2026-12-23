@@ -88,8 +88,10 @@ func Report(metrics Metrics) {
 		count("instrumented.sink", []string{instrumentation.TelemetryTagVulnerabilityType + ":" + vulnType.String()}, float64(cnt))
 	}
 
-	if cnt := telemetry.ExecutedTainted.Swap(0); cnt != 0 {
-		count("executed.tainted", nil, float64(cnt))
+	if config.TelemetryVerbosity >= config.LogLevelInformation {
+		if cnt := telemetry.RequestTainted.Swap(0); cnt != 0 {
+			count("request.tainted", nil, float64(cnt))
+		}
 	}
 	for origin, counter := range telemetry.ExecutedSource.Each {
 		cnt := counter.Swap(0)
@@ -141,6 +143,9 @@ func Report(metrics Metrics) {
 
 	if config.TelemetryVerbosity != config.LogLevelDebug {
 		return
+	}
+	if cnt := telemetry.ExecutedTainted.Swap(0); cnt != 0 {
+		count("executed.tainted", nil, float64(cnt))
 	}
 	cnt := telemetry.ExecutedPropagation.Swap(0)
 	if n := executedLowerings(); n != 0 {

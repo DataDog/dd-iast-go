@@ -45,6 +45,7 @@ func setCounters(t *testing.T) {
 	}
 	propagation := telemetry.InstrumentedPropagation.Swap(0)
 	tainted := telemetry.ExecutedTainted.Swap(0)
+	requestTainted := telemetry.RequestTainted.Swap(0)
 	executedPropagation := telemetry.ExecutedPropagation.Swap(0)
 	// All the executed source and sink counters are saved and set to zero, so
 	// that only the counters set below are submitted.
@@ -65,6 +66,7 @@ func setCounters(t *testing.T) {
 		}
 		telemetry.InstrumentedPropagation.Store(propagation)
 		telemetry.ExecutedTainted.Store(tainted)
+		telemetry.RequestTainted.Store(requestTainted)
 		telemetry.ExecutedPropagation.Store(executedPropagation)
 		for counter, cnt := range executed {
 			counter.Store(cnt)
@@ -77,6 +79,7 @@ func setCounters(t *testing.T) {
 	telemetry.InstrumentedSink[constants.VulnerabilityTypeWeakHash].Store(5)
 	telemetry.InstrumentedSink[constants.VulnerabilityTypeWeakCipher].Store(8)
 	telemetry.ExecutedTainted.Store(6)
+	telemetry.RequestTainted.Store(6)
 	telemetry.ExecutedPropagation.Store(7)
 	telemetry.ExecutedSource.HttpRequestQuery.Store(9)
 	telemetry.ExecutedSink.WeakHash.Store(10)
@@ -91,9 +94,9 @@ var buildTime = []submission{
 }
 
 // runTime are the submissions of the run-time metrics set by setCounters
-// (without "executed.propagation", which needs the DEBUG verbosity).
+// (without "executed.tainted" and "executed.propagation", which need the DEBUG verbosity).
 var runTime = []submission{
-	{"executed.tainted", nil, 6},
+	{"request.tainted", nil, 6},
 	{"executed.source", []string{"source_type:http.request.query"}, 9},
 	{"executed.sink", []string{"vulnerability_type:WEAK_HASH"}, 10},
 }
@@ -108,6 +111,21 @@ func TestReportOff(t *testing.T) {
 	assert.Empty(t, got)
 	// The run-time counters are not reset.
 	assert.Equal(t, uint64(6), telemetry.ExecutedTainted.Load())
+	assert.Equal(t, uint64(6), telemetry.RequestTainted.Load())
+}
+
+func TestReportMandatory(t *testing.T) {
+	setCounters(t)
+	config.TelemetryVerbosity = config.LogLevelMandatory
+
+	var got []submission
+	heartbeat.Report(record(&got))
+
+	for _, s := range got {
+		assert.NotContains(t, []string{"request.tainted", "executed.tainted"}, s.name)
+	}
+	assert.Equal(t, uint64(6), telemetry.ExecutedTainted.Load())
+	assert.Equal(t, uint64(6), telemetry.RequestTainted.Load())
 }
 
 func TestReportInformation(t *testing.T) {
@@ -118,9 +136,10 @@ func TestReportInformation(t *testing.T) {
 	heartbeat.Report(record(&got))
 	assert.Equal(t, append(append([]submission(nil), buildTime...), runTime...), got)
 
-	// The run-time counters are reset, except "executed.propagation", which is
+	// The run-time counters are reset, except "executed.tainted" and "executed.propagation", which are
 	// only submitted with the DEBUG verbosity. The build-time counters are not.
-	assert.Zero(t, telemetry.ExecutedTainted.Load())
+	assert.Zero(t, telemetry.RequestTainted.Load())
+	assert.Equal(t, uint64(6), telemetry.ExecutedTainted.Load())
 	assert.Zero(t, telemetry.ExecutedSource.HttpRequestQuery.Load())
 	assert.Zero(t, telemetry.ExecutedSink.WeakHash.Load())
 	assert.Equal(t, uint64(7), telemetry.ExecutedPropagation.Load())
@@ -139,9 +158,25 @@ func TestReportDebug(t *testing.T) {
 	var got []submission
 	heartbeat.Report(record(&got))
 	want := append(append([]submission(nil), buildTime...), runTime...)
-	want = append(want, submission{"executed.propagation", nil, 7})
+	want = append(want, submission{"executed.tainted", nil, 6}, submission{"executed.propagation", nil, 7})
 	assert.Equal(t, want, got)
 	assert.Zero(t, telemetry.ExecutedPropagation.Load())
+	assert.Zero(t, telemetry.ExecutedTainted.Load())
+	assert.Zero(t, telemetry.RequestTainted.Load())
+}
+
+func TestReportDebugSendsNoZeroTaintedCount(t *testing.T) {
+	setCounters(t)
+	telemetry.ExecutedTainted.Store(0)
+	telemetry.RequestTainted.Store(0)
+	config.TelemetryVerbosity = config.LogLevelDebug
+
+	var got []submission
+	heartbeat.Report(record(&got))
+
+	for _, s := range got {
+		assert.NotContains(t, []string{"request.tainted", "executed.tainted"}, s.name)
+	}
 }
 
 func TestReportExecutedLowerings(t *testing.T) {
