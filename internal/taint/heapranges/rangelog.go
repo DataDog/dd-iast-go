@@ -46,6 +46,7 @@ var (
 var (
 	runtimeSetExecutedCount  func(bool)
 	runtimeExecutedLowerings func() uint64
+	runtimeTakeOwnerTainted  func(uint32) uint64
 )
 
 // Reset empties the log.
@@ -123,6 +124,15 @@ func ExecutedLowerings() uint64 {
 		return 0
 	}
 	return runtimeExecutedLowerings()
+}
+
+// TakeOwnerTainted returns the number of memory objects that got their first taint range for the request
+// owner of the slot since the last call, and sets that number to 0.
+func TakeOwnerTainted(slot uint32) uint64 {
+	if runtimeTakeOwnerTainted == nil {
+		return 0
+	}
+	return runtimeTakeOwnerTainted(slot)
 }
 
 // SetReadAllReady turns the woven io.ReadAll hook on or off. The hook reads this flag in the runtime, where it

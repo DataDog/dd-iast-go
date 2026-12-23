@@ -85,3 +85,14 @@ func TestExecutedCountWithoutRuntimeHooks(t *testing.T) {
 		t.Errorf("%d hook invocations counted with no runtime hooks, want 0", got)
 	}
 }
+
+// TestTakeOwnerTaintedWithoutRuntimeHooks checks the function in the state of a build that has no runtime hooks.
+func TestTakeOwnerTaintedWithoutRuntimeHooks(t *testing.T) {
+	take := runtimeTakeOwnerTainted
+	t.Cleanup(func() { runtimeTakeOwnerTainted = take })
+	runtimeTakeOwnerTainted = nil
+
+	if got := TakeOwnerTainted(0); got != 0 {
+		t.Errorf("%d objects counted with no runtime hooks, want 0", got)
+	}
+}
