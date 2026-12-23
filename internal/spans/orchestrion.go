@@ -107,8 +107,6 @@ func Finished(span *tracer.Span) {
 }
 
 func (a *Annotation) publish(span *tracer.Span) {
-	defer a.submitTelemetry()
-
 	// The tag is also set when the annotation is created. Setting it here
 	// guarantees that findings never leave without it.
 	if a.Sampled {
