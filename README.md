@@ -47,8 +47,10 @@ the process starts. The log of dd-trace-go then has one of these lines (level
 To turn it off, start the process again with
 `DD_IAST_TAINT_TRACKING_ENABLED=false` (or with no value). The values
 `DD_IAST_ENABLED=false` and `DD_IAST_TAINT_MEMORY_LIMIT=0` also turn it off.
-The woven code stays in the binary when taint tracking is off: each hook then
-reads one value and returns.
+The woven code stays in the binary when taint tracking is off. The switch
+stops the taint analysis: no value is tainted, and taint tracking reports no
+finding. It does not remove all the work of the hooks: see
+[Cost](_docs/known-limits.md#cost).
 
 Taint tracking can also stop while the process runs, when one of its checks
 fails. The log then has one warning, `heap taint tracking stopped: <reason>`,
@@ -59,7 +61,7 @@ and taint tracking stays off until the process starts again.
 Item | Supported
 ---|---
 Go versions | Go 1.26 (`1.26.6` or later) and Go 1.27. Later versions and gotip are not supported.
-Platforms | `linux` and `darwin`, on `amd64` and `arm64`. On the other platforms, and in a build with `-asan` or `-msan`, the application builds and runs, and taint tracking is off.
+Platforms | `linux` and `darwin`, on `amd64` and `arm64`. On the other platforms, and in a build with `-asan` or `-msan`, taint tracking is off.
 Build tools | Orchestrion (tested with `v1.15.0`) and otelc (`v1.3.0` or later). In this version, an otelc build fails for an application that is not in this module: see [Known limits](_docs/known-limits.md#platforms-go-versions-and-build-tools).
 HTTP servers | The requests that the dd-trace-go HTTP server integration traces (`net/http` and chi are tested).
 
@@ -222,7 +224,7 @@ Environment variable | Type | Default | Description
 `DD_IAST_REDACTION_NAME_PATTERN` | `regexp` regular expression | Sensible built-in pattern | Pattern used to identify source names that must be redacted; matched without regard to case.
 `DD_IAST_REDACTION_VALUE_PATTERN` | `regexp` regular expression | Sensible built-in pattern | Pattern used to identify source values that must be redacted; matched without regard to case.
 `DD_IAST_TRUNCATION_MAX_VALUE` | Non-negative integer | `250` | Maximum number of Unicode characters retained before truncating source values, vulnerability evidence, redacted patterns, and individual evidence value parts. It also limits the text of a request body that is kept for a report.
-`DD_IAST_MAX_RANGE_COUNT` | Non-negative integer | `10` | Maximum number of tainted parts that one value has in a finding. The last of these parts contains all the tainted data after it, and has no source. With `0`, taint tracking reports no finding.
+`DD_IAST_MAX_RANGE_COUNT` | Non-negative integer | `10` | Maximum number of tainted parts that one value has in a finding. When a value has more tainted parts, the last permitted part contains all the tainted data after it, and has no source. With `0`, taint tracking reports no finding.
 `DD_IAST_TELEMETRY_VERBOSITY` | `OFF`, `MANDATORY`, `INFORMATION`, or `DEBUG` | `INFORMATION` | Sets IAST telemetry verbosity.
 `DD_IAST_DB_ROWS_TO_TAINT` | Non-negative integer | `1` | Not implemented: database rows are not a taint source, and this variable has no effect.
 `DD_IAST_STACK_TRACE_ENABLED` | Boolean | `true` | Includes stack traces in vulnerability reports.
