@@ -71,6 +71,7 @@ jobs:
           - _integration/otelc
           - _integration/otelc/setups/hashonly
           - _integration/otelc/setups/rootandhash
+          - _integration/outside
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -303,6 +304,47 @@ jobs:
           go test -count=1 -v -run '^TestRunFailsWithoutInstrumentation$' ./internal/testdata/sentinel | tee "${RUNNER_TEMP}/unwoven.txt"
           # A skipped test passes, so check that it ran.
           grep -q -- '--- PASS: TestRunFailsWithoutInstrumentation' "${RUNNER_TEMP}/unwoven.txt"
+
+  # Builds and runs the application of _integration/outside. Its module path is
+  # not below github.com/DataDog/dd-iast-go, as the module of a user: Go refuses
+  # an import of an internal package of dd-iast-go there. The other modules of
+  # this repository cannot show such an import.
+  outside-module:
+    runs-on: ubuntu-latest
+    name: Outside module (${{ matrix.tool }}, ${{ matrix.go }})
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [otelc, orchestrion]
+        go: [oldstable, stable]
+    env:
+      # The application sends only 1 request, and the default is to analyze a
+      # part of the requests.
+      DD_IAST_REQUEST_SAMPLING: '100'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Go
+        uses: ./.github/actions/setup-go-tool
+        with:
+          go-version: ${{ matrix.go }}
+          tool: ${{ matrix.tool }}
+          scope: outside
+      - name: Build
+        working-directory: _integration/outside
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: go tool "${TOOL}" go build -o "${RUNNER_TEMP}/outside" .
+      # The application exits with an error when a finding is missing, or when
+      # it reports a SQL injection with taint tracking off.
+      - name: Run (taint tracking off)
+        run: '"${RUNNER_TEMP}/outside"'
+      - name: Run (taint tracking on)
+        env:
+          DD_IAST_TAINT_TRACKING_ENABLED: 'true'
+        run: '"${RUNNER_TEMP}/outside"'
 
   # The tests of the woven code with the race detector. The race detector does
   # not instrument package runtime.
@@ -906,7 +948,7 @@ jobs:
   green-ci:
     runs-on: ubuntu-latest
     name: Green CI
-    needs: [validate-licenses, lint, golangci-lint, test, integration, sentinel, race, platform-tests, arm64-baseline, feature-off, cross-build, runtime-experiments, stack-move, codegen-check, generated-template, upload-coverage, benchmark]
+    needs: [validate-licenses, lint, golangci-lint, test, integration, sentinel, outside-module, race, platform-tests, arm64-baseline, feature-off, cross-build, runtime-experiments, stack-move, codegen-check, generated-template, upload-coverage, benchmark]
     if: always()
     steps:
       - name: Success
@@ -917,6 +959,7 @@ jobs:
           && needs.test.result            == 'success'
           && needs.integration.result     == 'success'
           && needs.sentinel.result        == 'success'
+          && needs.outside-module.result  == 'success'
           && needs.race.result            == 'success'
           && needs.platform-tests.result  == 'success'
           && needs.arm64-baseline.result  == 'success'
@@ -937,6 +980,7 @@ jobs:
           || needs.test.result            != 'success'
           || needs.integration.result     != 'success'
           || needs.sentinel.result        != 'success'
+          || needs.outside-module.result  != 'success'
           || needs.race.result            != 'success'
           || needs.platform-tests.result  != 'success'
           || needs.arm64-baseline.result  != 'success'
