@@ -1,0 +1,26 @@
+Builder	3
+Builder with Grow	1
+strings.Join	1
+strings.Repeat	1
+strings.Replace	1
+strings.ReplaceAll	1
+strings.ToUpper	1
+strings.ToLower	1
+strings.ToUpper of runes	1
+strings.ToLower with no change	0
+strings.Map	1
+strings.Map with no change	0
+Replacer.Replace	2
+Replacer.WriteString	6
+Buffer	2
+Buffer on the stack	1
+Buffer with Reset and Truncate	1
+Buffer.ReadFrom	3
+Fprintf to a Buffer	3
+bytes.Join	1
+bytes.Repeat	1
+bytes.Replace	1
+bytes.ReplaceAll	1
+bytes.ToUpper	1
+bytes.ToLower of runes	1
+bytes.Map	1

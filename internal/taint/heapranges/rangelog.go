@@ -34,6 +34,8 @@ var (
 	runtimeDroppedWrites   func() uint64
 	runtimeSetReadAllReady func(bool)
 	runtimeSetFmtReady     func(bool)
+	runtimeSetStringsReady func(bool)
+	runtimeSetBytesReady   func(bool)
 )
 
 // Reset empties the log.
@@ -93,5 +95,19 @@ func SetReadAllReady(ready bool) {
 func SetFmtReady(ready bool) {
 	if runtimeSetFmtReady != nil {
 		runtimeSetFmtReady(ready)
+	}
+}
+
+// SetStringsReady turns the woven strings hooks on or off.
+func SetStringsReady(ready bool) {
+	if runtimeSetStringsReady != nil {
+		runtimeSetStringsReady(ready)
+	}
+}
+
+// SetBytesReady turns the woven bytes hooks on or off.
+func SetBytesReady(ready bool) {
+	if runtimeSetBytesReady != nil {
+		runtimeSetBytesReady(ready)
 	}
 }

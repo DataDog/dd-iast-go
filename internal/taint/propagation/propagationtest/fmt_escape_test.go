@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -22,6 +23,13 @@ import (
 )
 
 const escapeProgram = "github.com/DataDog/dd-iast-go/internal/taint/propagation/propagationtest/internal/fmtprog"
+
+// hookedPackages are the standard library packages that the text hooks change.
+var hookedPackages = []string{"fmt", "strings", "bytes"}
+
+// resultName is the name of a result in a message of the compiler. A tool can give a name to a result that has
+// none in the source.
+var resultName = regexp.MustCompile(`to result \S+`)
 
 var decisionLine = regexp.MustCompile(`^(.+?):\d+(?::\d+)?: (.+)$`)
 
@@ -57,10 +65,10 @@ func escapeDecisions(output string, packages ...string) (map[string]int, error) 
 		file := filepath.Base(match[1])
 		// A tool also adds code to a main package, for example to start a tracer: only the file of the program
 		// counts there.
-		if current != "fmt" && file != "main.go" {
+		if !slices.Contains(hookedPackages, current) && file != "main.go" && file != "text.go" {
 			continue
 		}
-		decisions[file+": "+message]++
+		decisions[file+": "+resultName.ReplaceAllString(message, "to result")]++
 	}
 	for _, pkg := range packages {
 		if !seen[pkg] {
@@ -89,6 +97,38 @@ func newEscapes(plain, woven map[string]int, approved map[string]bool) []string 
 	}
 	sort.Strings(added)
 	return added
+}
+
+// weakerSummaries returns the decisions about a parameter of a hooked package that the plain build has, and that
+// the woven build has fewer times. A hook that hides from the compiler where a parameter goes (for example a
+// result that can be the input) makes a caller keep a value in a stack frame that the result outlives.
+func weakerSummaries(plain, woven map[string]int) []string {
+	var missing []string
+	for key, count := range plain {
+		file, message, _ := strings.Cut(key, ": ")
+		if file == "main.go" || file == "text.go" || !strings.HasPrefix(message, "leaking param") || woven[key] >= count {
+			continue
+		}
+		missing = append(missing, key)
+	}
+	sort.Strings(missing)
+	return missing
+}
+
+// aliasHooks are the hooks that call their original function through a declaration with no body: the compiler
+// knows what they do with their input only from their own code.
+var aliasHooks = []string{"__dd_iast_strings_to_upper", "__dd_iast_strings_to_lower", "__dd_iast_strings_map"}
+
+// hiddenAliases returns the hooks of aliasHooks for which the compiler does not record that the input s can be
+// the result.
+func hiddenAliases(output string) []string {
+	var hidden []string
+	for _, hook := range aliasHooks {
+		if !regexp.MustCompile(`parameter s leaks to [^{ ]\S* for ` + hook + ` with derefs=0`).MatchString(output) {
+			hidden = append(hidden, hook)
+		}
+	}
+	return hidden
 }
 
 func TestEscapeComparisonFindsNewEscapes(t *testing.T) {
@@ -125,19 +165,39 @@ func TestEscapeComparisonFindsNewEscapes(t *testing.T) {
 	if added := newEscapes(decide(plain), decide(woven+"./main.go:9:2: text escapes to heap\n"), nil); len(added) != 1 {
 		t.Fatalf("an escape in the program gives %v", added)
 	}
+	if missing := weakerSummaries(decide(plain), decide(woven)); len(missing) != 0 {
+		t.Fatalf("equal decisions give the weaker summaries %v", missing)
+	}
+	// The hook no longer tells that the content of b goes to the heap.
+	hidden := strings.Replace(woven, "/work/fmt/print.go:103:25: leaking param content: b\n", "/work/fmt/print.go:103:25: b does not escape\n", 1)
+	if missing := weakerSummaries(decide(plain), decide(hidden)); len(missing) != 1 || missing[0] != "print.go: leaking param content: b" {
+		t.Fatalf("a missing summary gives %v", missing)
+	}
+	const summary = "<generated>:73: parameter s leaks to ~r0 for __dd_iast_strings_to_upper with derefs=0:\n" +
+		"<generated>:83: parameter s leaks to _unnamedRetVal0 for __dd_iast_strings_to_lower with derefs=0:\n"
+	if got := hiddenAliases(summary + "<generated>:93: parameter s leaks to {heap} for __dd_iast_strings_map with derefs=0:\n"); len(got) != 1 || got[0] != "__dd_iast_strings_map" {
+		t.Fatalf("a hook that moves its input to the heap gives %v", got)
+	}
+	if got := hiddenAliases(summary); len(got) != 1 || got[0] != "__dd_iast_strings_map" {
+		t.Fatalf("a hook with no summary gives %v", got)
+	}
 	if _, err := escapeDecisions("# fmt\n", "fmt", "example.com/program"); err == nil {
 		t.Fatal("a build output with no decision for the program passed")
 	}
 }
 
-// buildEscapeProgram builds the program with the escape decisions of the compiler for fmt and for the program,
-// and returns the output of the compiler.
+// buildEscapeProgram builds the program with the escape decisions of the compiler for the hooked packages and
+// for the program, and returns the output of the compiler.
 func buildEscapeProgram(t *testing.T, tool string) string {
 	t.Helper()
 	dir := t.TempDir()
 	// Orchestrion reads the compiler flags: it accepts neither "-m=2" nor a list of packages in 1 flag.
-	args := []string{"build", "-gcflags=fmt=-m -m", "-gcflags=" + escapeProgram + "=-m -m", "-o", filepath.Join(dir, "program"), escapeProgram}
-	cmd := exec.Command("go", args...) //nolint:gosec // The arguments are fixed.
+	args := []string{"build"}
+	for _, pkg := range append(slices.Clone(hookedPackages), escapeProgram) {
+		args = append(args, "-gcflags="+pkg+"=-m -m")
+	}
+	args = append(args, "-o", filepath.Join(dir, "program"), escapeProgram)
+	cmd := exec.Command("go", args...)
 	// Each build has its own cache: the compiler prints its decisions only when it compiles a package.
 	cmd.Env = append(os.Environ(), "GOCACHE="+filepath.Join(dir, "cache"), "GOFLAGS=")
 	if tool != "" {
@@ -157,7 +217,8 @@ func buildEscapeProgram(t *testing.T, tool string) string {
 	return string(output)
 }
 
-// TestTextWrapperEscapes fails when a hook makes a value of fmt, or of a program that calls fmt, go to the heap.
+// TestTextWrapperEscapes fails when a hook makes a value of fmt, strings or bytes, or of a program that calls
+// them, go to the heap.
 // A value that escapes only with the hooks allocates in every call, also when taint tracking is off.
 func TestTextWrapperEscapes(t *testing.T) {
 	if !build.Instrumented() {
@@ -177,18 +238,27 @@ func TestTextWrapperEscapes(t *testing.T) {
 		}
 	}
 	plainOutput, wovenOutput := buildEscapeProgram(t, ""), buildEscapeProgram(t, build.Tool())
-	if !strings.Contains(wovenOutput, "__dd_iast_fmt_free") {
-		t.Fatal("the instrumented build has no fmt hook")
+	for _, hook := range []string{"__dd_iast_fmt_free", "__dd_iast_strings_write_string", "__dd_iast_bytes_write_string"} {
+		if !strings.Contains(wovenOutput, hook) {
+			t.Fatalf("the instrumented build has no hook %s", hook)
+		}
 	}
-	plain, err := escapeDecisions(plainOutput, "fmt", escapeProgram)
+	packages := append(slices.Clone(hookedPackages), escapeProgram)
+	plain, err := escapeDecisions(plainOutput, packages...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	woven, err := escapeDecisions(wovenOutput, "fmt", escapeProgram)
+	woven, err := escapeDecisions(wovenOutput, packages...)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if added := newEscapes(plain, woven, approved); len(added) != 0 {
 		t.Fatalf("the hooks add %d heap escapes that testdata/approved-escapes.txt does not list:\n%s", len(added), strings.Join(added, "\n"))
+	}
+	if missing := weakerSummaries(plain, woven); len(missing) != 0 {
+		t.Fatalf("the hooks hide %d parameter summaries of the build with no instrumentation:\n%s", len(missing), strings.Join(missing, "\n"))
+	}
+	if hidden := hiddenAliases(wovenOutput); len(hidden) != 0 {
+		t.Fatalf("the compiler does not know that the result of these hooks can be their input: %s", strings.Join(hidden, ", "))
 	}
 }

@@ -3,8 +3,9 @@
 // This product includes software developed at Datadog (https://www.datadoghq.com/).
 // Copyright 2026-present Datadog, Inc.
 
-// Command fmtprog calls fmt with values that the compiler can keep on the stack. The escape check compares
-// the decisions of the compiler for this program and for fmt, with and without instrumentation.
+// Command fmtprog calls fmt, strings and bytes with values that the compiler can keep on the stack. The escape
+// check compares the decisions of the compiler for this program and for these packages, with and without
+// instrumentation.
 package main
 
 import (
@@ -45,7 +46,7 @@ func formats(text string, raw []byte, number int) int {
 }
 
 func main() {
-	if formats("text", []byte("bytes"), len(os.Args)) == 0 {
+	if formats("text", []byte("bytes"), len(os.Args))+texts("text", []byte("bytes"), len(os.Args)) == 0 {
 		os.Exit(1)
 	}
 }
