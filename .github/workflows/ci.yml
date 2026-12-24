@@ -147,6 +147,24 @@ jobs:
             echo "scripts/otelc-test.sh ./... exited with ${status}, want 2" >&2
             exit 1
           fi
+      # On Go stable, encoding/json uses its v2 implementation, and the tests of
+      # the hooks of the v1 implementation skip. This step runs them with the v1
+      # implementation of the same Go version.
+      - name: Unit tests of the encoding/json hooks with JSON v1
+        if: matrix.go == 'stable'
+        env:
+          TOOL: ${{ matrix.tool }}
+          GOEXPERIMENT: nojsonv2
+        run: |
+          set -o pipefail
+          pattern='^(TestDestinationTypeCheck|TestJSON.*)$'
+          if [[ "${TOOL}" == orchestrion ]]; then
+            go tool orchestrion go test -timeout=20m -count=1 -v -run "${pattern}" ./internal/taint/propagation/... | tee "${RUNNER_TEMP}/json-v1-unit.txt"
+          else
+            scripts/otelc-test.sh -timeout=20m -count=1 -v "-run=${pattern}" | tee "${RUNNER_TEMP}/json-v1-unit.txt"
+          fi
+          # The test must run, not skip.
+          grep -q -- '--- PASS: TestDestinationTypeCheck ' "${RUNNER_TEMP}/json-v1-unit.txt"
       - name: Overhead benchmark unit tests
         if: matrix.tool == 'orchestrion'
         run: go -C benchmarks/overhead test -shuffle=on ./...
@@ -213,8 +231,9 @@ jobs:
           go tool "${TOOL}" go test -timeout=30m -shuffle=on "${packages[@]}"
       # On Go stable, encoding/json uses its v2 implementation. This step runs
       # the JSON coverage matrix again with the v1 implementation of the same
-      # Go version. The golden file has a result for each of the 2.
-      - name: JSON coverage matrix with JSON v1
+      # Go version, and the other tests of the hooks of that implementation.
+      # The golden file of the matrix has a result for each of the 2.
+      - name: JSON tests with JSON v1
         if: matrix.module == '_integration/otelc' && matrix.go == 'stable'
         working-directory: ${{ matrix.module }}
         env:
@@ -222,9 +241,12 @@ jobs:
           GOEXPERIMENT: nojsonv2
         run: |
           set -o pipefail
-          go tool "${TOOL}" go test -timeout=30m -count=1 -v -run '^TestJSONCoverageMatrix$' . | tee "${RUNNER_TEMP}/json-v1.txt"
-          # The test must run, and with the v1 implementation.
-          grep -q -- '--- PASS: TestJSONCoverageMatrix ' "${RUNNER_TEMP}/json-v1.txt"
+          tests='TestJSONCoverageMatrix|TestJSONPropagationInReport|TestJSONOnWritableBuffers|TestLabelsOnSharedOrChangedStorage|TestResetReaderGetsNewOwner'
+          go tool "${TOOL}" go test -timeout=30m -count=1 -v -run "^(${tests})\$" . | tee "${RUNNER_TEMP}/json-v1.txt"
+          # Each test must run, and with the v1 implementation.
+          for name in ${tests//|/ }; do
+            grep -q -- "--- PASS: ${name} " "${RUNNER_TEMP}/json-v1.txt"
+          done
           grep -q -E 'JSON coverage matrix mode: go1\.[0-9]+/v1$' "${RUNNER_TEMP}/json-v1.txt"
       # cmd/app runs instrumented sinks during the package initialization (before
       # the init functions of dd-iast-go). It exits with an error if the

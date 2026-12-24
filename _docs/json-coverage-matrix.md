@@ -3,9 +3,10 @@
 
 # JSON coverage matrix
 
-This baseline measures the taint tracking of a JSON request body with only the runtime hooks, the request body
-source, the `io.ReadAll` wrapper, and the wrappers of `bufio.Reader`, `bytes.Reader` and `strings.Reader`: no wrapper
-exists yet for `encoding/json`, and each scenario builds its SQL query with plain concatenation.
+This baseline measures the taint tracking of a JSON request body with the runtime hooks, the request body
+source, the `io.ReadAll` wrapper, the wrappers of `bufio.Reader`, `bytes.Reader` and `strings.Reader`, and the
+wrappers of `encoding/json` v1: no wrapper exists yet for `encoding/json` v2. Each scenario builds its SQL query
+with plain concatenation.
 
 Each handler decodes the body into a struct, and sends one string field to `database/sql`. Each cell is
 measured with 3 documents: a small one (less than 64 bytes), and 2 documents of about 6 KiB, with the field at
@@ -22,14 +23,14 @@ the test `TestJSONCoverageMatrix` fails.
 
 | Decoding pattern | `net/http` `ServeMux` with the dd-trace-go integration | chi router with only the chi middleware | `render.DecodeJSON` of `github.com/go-chi/render` |
 |---|---|---|---|
-| `json.NewDecoder(r.Body).Decode` | safe miss (1) | safe miss (1) | safe miss (2) |
-| `io.ReadAll` + `json.Unmarshal` | detected (3) | detected (3) | safe miss (4) |
-| `http.MaxBytesReader` | safe miss (5) | safe miss (5) | safe miss (5) |
-| `bufio.NewReader` | safe miss (6) | safe miss (6) | safe miss (6) |
-| `io.TeeReader` | safe miss (7) | safe miss (7) | safe miss (7) |
-| `io.MultiReader` | safe miss (8) | safe miss (8) | safe miss (8) |
+| `json.NewDecoder(r.Body).Decode` | detected (1) | detected (1) | detected (2) |
+| `io.ReadAll` + `json.Unmarshal` | detected (3) | detected (3) | detected (4) |
+| `http.MaxBytesReader` | detected (5) | detected (5) | detected (5) |
+| `bufio.NewReader` | detected (6) | detected (6) | detected (6) |
+| `io.TeeReader` | detected (7) | detected (7) | detected (7) |
+| `io.MultiReader` | detected (8) | detected (8) | detected (8) |
 | `gzip.NewReader` | safe miss (9) | safe miss (9) | safe miss (9) |
-| One decoder for several documents | safe miss (10) | safe miss (10) | safe miss (11) |
+| One decoder for several documents | detected (10) | detected (10) | safe miss (11) |
 
 ## Go 1.27 with `encoding/json` v2
 
@@ -48,29 +49,29 @@ the test `TestJSONCoverageMatrix` fails.
 
 | Decoding pattern | `net/http` `ServeMux` with the dd-trace-go integration | chi router with only the chi middleware | `render.DecodeJSON` of `github.com/go-chi/render` |
 |---|---|---|---|
-| `json.NewDecoder(r.Body).Decode` | safe miss (1) | safe miss (1) | safe miss (2) |
-| `io.ReadAll` + `json.Unmarshal` | detected (3) | detected (3) | safe miss (4) |
-| `http.MaxBytesReader` | safe miss (5) | safe miss (5) | safe miss (5) |
-| `bufio.NewReader` | safe miss (6) | safe miss (6) | safe miss (6) |
-| `io.TeeReader` | safe miss (7) | safe miss (7) | safe miss (7) |
-| `io.MultiReader` | safe miss (8) | safe miss (8) | safe miss (8) |
+| `json.NewDecoder(r.Body).Decode` | detected (1) | detected (1) | detected (2) |
+| `io.ReadAll` + `json.Unmarshal` | detected (3) | detected (3) | detected (4) |
+| `http.MaxBytesReader` | detected (5) | detected (5) | detected (5) |
+| `bufio.NewReader` | detected (6) | detected (6) | detected (6) |
+| `io.TeeReader` | detected (7) | detected (7) | detected (7) |
+| `io.MultiReader` | detected (8) | detected (8) | detected (8) |
 | `gzip.NewReader` | safe miss (9) | safe miss (9) | safe miss (9) |
-| One decoder for several documents | safe miss (10) | safe miss (10) | safe miss (11) |
+| One decoder for several documents | detected (10) | detected (10) | safe miss (11) |
 
 ## Reasons
 
 The number in a cell is the number of its reason.
 
-1. The decoder reads the body in steps: a document larger than the first buffer of the decoder (512 bytes) is moved to a larger buffer by a copy with no hook, and loses its labels.
-2. `render.DecodeJSON` uses `json.NewDecoder`: a document larger than the first buffer of the decoder (512 bytes) is moved to a larger buffer by a copy with no hook, and loses its labels.
+1. The decoder reads the body into its own buffer. The decoder wrapper keeps the labels of the bytes that the decoder moves in its buffer, and to a larger array.
+2. `render.DecodeJSON` uses `json.NewDecoder`: the decoder reads the body into its own buffer. The decoder wrapper keeps the labels of the bytes that the decoder moves in its buffer, and to a larger array.
 3. The `io.ReadAll` wrapper keeps the labels of each read, and `json.Unmarshal` makes each string directly from the bytes of the result.
-4. `render.DecodeJSON` needs a reader: the `bytes.Reader` wrapper keeps the labels of the result of `io.ReadAll` in the buffer of the decoder, so the limit is the one of the decoder: a document larger than the first buffer of the decoder (512 bytes) is moved to a larger buffer by a copy with no hook, and loses its labels.
-5. `http.MaxBytesReader` lets the body write into the buffer of the decoder, so the limit is the one of the decoder: a document larger than the first buffer of the decoder (512 bytes) is moved to a larger buffer by a copy with no hook, and loses its labels.
-6. The `bufio.Reader` wrapper keeps the labels of the bytes that the decoder reads from its buffer, so the limit is the one of the decoder: a document larger than the first buffer of the decoder (512 bytes) is moved to a larger buffer by a copy with no hook, and loses its labels.
-7. `io.TeeReader` lets the body write into the buffer of the decoder, so the limit is the one of the decoder: a document larger than the first buffer of the decoder (512 bytes) is moved to a larger buffer by a copy with no hook, and loses its labels.
-8. `io.MultiReader` lets the body write into the buffer of the decoder, so the limit is the one of the decoder: a document larger than the first buffer of the decoder (512 bytes, or 1.5 KiB after the first byte) is moved to a larger buffer by a copy with no hook, and loses its labels.
+4. `render.DecodeJSON` needs a reader: the `bytes.Reader` wrapper keeps the labels of the result of `io.ReadAll` in the buffer of the decoder. The decoder wrapper keeps the labels of the bytes that the decoder moves in its buffer, and to a larger array.
+5. `http.MaxBytesReader` lets the body write into the buffer of the decoder. The decoder wrapper keeps the labels of the bytes that the decoder moves in its buffer, and to a larger array.
+6. The `bufio.Reader` wrapper keeps the labels of the bytes that the decoder reads from its buffer. The decoder wrapper keeps the labels of the bytes that the decoder moves in its buffer, and to a larger array.
+7. `io.TeeReader` lets the body write into the buffer of the decoder. The decoder wrapper keeps the labels of the bytes that the decoder moves in its buffer, and to a larger array.
+8. `io.MultiReader` lets the body write into the buffer of the decoder. The decoder wrapper keeps the labels of the bytes that the decoder moves in its buffer, and to a larger array. A string with bytes of 2 requests has no taint.
 9. The labels are on the compressed bytes of the body: `gzip.Reader` writes the document into new memory, which has no label.
-10. The second document is in the buffer of the decoder, after the first one, so the limit is the one of the decoder: a document larger than the first buffer of the decoder (512 bytes) is moved to a larger buffer by a copy with no hook, and loses its labels.
+10. The second document is in the buffer of the decoder, after the first one. The decoder wrapper keeps the labels of the bytes that the decoder moves in its buffer, and to a larger array.
 11. `render.DecodeJSON` reads the body to its end when it decodes the first document: the second document does not reach the handler.
 12. The decoder reads the body in steps: a document larger than the first buffer of the decoder (64 bytes) is moved to a larger buffer by a copy with no hook, and loses its labels.
 13. `render.DecodeJSON` uses `json.NewDecoder`: a document larger than the first buffer of the decoder (64 bytes) is moved to a larger buffer by a copy with no hook, and loses its labels.

@@ -68,3 +68,28 @@ var (
 	// RestartBytes runs the start checks of the bytes wrappers again, with the failure of RestartFmt.
 	RestartBytes func(failure string)
 )
+
+var (
+	// JSONHookPoints is the number of functions of encoding/json that the rules hook in this build: 0 in a
+	// build that has the second implementation of encoding/json.
+	JSONHookPoints uint64
+	// JSONReady reports whether the encoding/json wrappers are on.
+	JSONReady func() bool
+	// RestartJSON runs the start checks of the encoding/json wrappers again, with the failure of RestartFmt.
+	RestartJSON func(failure string)
+	// FailJSONAnalysis makes the range work of the encoding/json wrappers panic at its n-th next call. 0 stops it.
+	FailJSONAnalysis func(n int64)
+	// PendingJSONFailure returns the number of calls that remain before the failure of FailJSONAnalysis.
+	PendingJSONFailure func() int64
+	// JSONVariant returns "v1" or "v2": the implementation of encoding/json in this build.
+	JSONVariant func() string
+	// MayRunCode reports whether the decode of a JSON document into destination can run code of the
+	// application, and whether the answer came from the table of answers.
+	MayRunCode func(destination any) (answer, cached bool)
+	// TypeAnswers returns the number of entries that the table of answers has for the type of destination.
+	TypeAnswers func(destination any) int
+	// FillTypeAnswers fills the free entries of the table of answers, and returns a function that frees them.
+	FillTypeAnswers func() (restore func())
+	// SetTypeWalkLimit sets the number of types that 1 check of a destination type visits. 0 sets the default.
+	SetTypeWalkLimit func(limit int)
+)

@@ -664,6 +664,28 @@ func ddiastTakeGoroutineToken(token uint8) bool {
 	return true
 }
 
+// Bit 46 of the owner word of a goroutine: the next read of a request body on this goroutine writes into an
+// array that a decoder allocated for itself.
+const ddiastPrivateReadBit = uint64(1) << 46
+
+//go:linkname ddiastSetGoroutinePrivateRead github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetGoroutinePrivateRead
+//go:nosplit
+func ddiastSetGoroutinePrivateRead() {
+	gp := getg()
+	gp.ddiastOwner |= ddiastPrivateReadBit
+}
+
+//go:linkname ddiastTakeGoroutinePrivateRead github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenTakeGoroutinePrivateRead
+//go:nosplit
+func ddiastTakeGoroutinePrivateRead() bool {
+	gp := getg()
+	if gp.ddiastOwner&ddiastPrivateReadBit == 0 {
+		return false
+	}
+	gp.ddiastOwner &^= ddiastPrivateReadBit
+	return true
+}
+
 //go:linkname ddiastHeapRangesNeedRuntime runtime.ddiastHeapRangesNeedTheWovenRuntime
 func ddiastHeapRangesNeedRuntime() {}
 
@@ -790,6 +812,24 @@ func ddiastSetReaderReady(ready bool) {
 		ddiastReaderReady.Store(1)
 	} else {
 		ddiastReaderReady.Store(0)
+	}
+}
+
+var ddiastJSONReady ddheapatomic.Uint32
+
+// ddiastJSONIsReady is the guard of the woven encoding/json hooks. The flag is in the runtime for the same
+// reason as the io.ReadAll flag.
+//
+//go:linkname ddiastJSONIsReady
+//go:nosplit
+func ddiastJSONIsReady() bool { return ddiastJSONReady.Load() != 0 }
+
+//go:linkname ddiastSetJSONReady github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetJSONReady
+func ddiastSetJSONReady(ready bool) {
+	if ready {
+		ddiastJSONReady.Store(1)
+	} else {
+		ddiastJSONReady.Store(0)
 	}
 }
 
@@ -2297,7 +2337,7 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 			return 0
 		}
 	}
-	if requestedKind > 2 {
+	if requestedKind > 3 {
 		return 0
 	}
 	knobs := ddiastTestKnobs.Load()
@@ -2345,6 +2385,9 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 				ddiastPoisonAndRetire(span, index, processor, knobs)
 				break
 			}
+		} else if requestedKind == 3 {
+			// An object with no record is memory that the application can write.
+			kind = 2
 		}
 		known := uint32(n)
 		snapshotForWrite := snapshot

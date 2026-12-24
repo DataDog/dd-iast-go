@@ -106,3 +106,13 @@ tip darwin/arm64 http2_body_read_internal
 1.27 darwin/amd64 bufio_reader_ranges
 1.26 darwin/arm64 bufio_reader_ranges
 1.27 darwin/arm64 bufio_reader_ranges
+# The hooks of the first implementation of encoding/json. Go 1.27 builds the second implementation unless the
+# build has GOEXPERIMENT=nojsonv2: there is no line for "1.27".
+1.26 linux/amd64 json_decode_ranges
+1.26 linux/amd64 json_refill_ranges
+1.26 linux/arm64 json_decode_ranges
+1.26 linux/arm64 json_refill_ranges
+1.26 darwin/amd64 json_decode_ranges
+1.26 darwin/amd64 json_refill_ranges
+1.26 darwin/arm64 json_decode_ranges
+1.26 darwin/arm64 json_refill_ranges

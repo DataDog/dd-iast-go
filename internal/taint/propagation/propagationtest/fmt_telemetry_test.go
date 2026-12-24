@@ -21,7 +21,7 @@ import (
 )
 
 var hookedFunctions = knobs.FmtHookPoints + knobs.StringsHookPoints + knobs.BytesHookPoints + knobs.StrconvHookPoints + knobs.URLHookPoints +
-	knobs.ReaderHookPoints
+	knobs.ReaderHookPoints + knobs.JSONHookPoints
 
 var errFormatted = errors.New("failed")
 
