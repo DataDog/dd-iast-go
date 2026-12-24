@@ -31,6 +31,41 @@ func ddiastHookReady(hook uint64) bool {
 	return ddiastSafeContext(gp)
 }
 
+// ddiastCountExecuted is 1 when the telemetry verbosity is debug.
+var ddiastCountExecuted ddheapatomic.Uint32
+
+// The padding keeps the counter away from each other variable, for cache lines of 128 bytes at most.
+var ddiastExecuted struct {
+	_     [120]byte
+	count ddheapatomic.Uint64
+	_     [120]byte
+}
+
+// ddiastCountExecution counts 1 invocation of a hook in a goroutine that has a request owner. The taint test
+// function of each guard calls it, and not ddiastHookReady: a guard must inline ddiastHookReady, and a call
+// makes it too large for the inliner. So an invocation in a context where the hook is not ready is not counted;
+// the hook does no work there.
+//
+//go:nosplit
+//go:noinline
+func ddiastCountExecution(gp *g) {
+	if gp.ddiastOwner&(1<<46-1) != 0 {
+		ddiastExecuted.count.Add(1)
+	}
+}
+
+//go:linkname ddiastSetCountExecuted github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenSetExecutedCount
+func ddiastSetCountExecuted(on bool) {
+	if on {
+		ddiastCountExecuted.Store(1)
+	} else {
+		ddiastCountExecuted.Store(0)
+	}
+}
+
+//go:linkname ddiastExecutedCount github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenExecutedLowerings
+func ddiastExecutedCount() uint64 { return ddiastExecuted.count.Load() }
+
 //go:nosplit
 func ddiastSafeContext(gp *g) bool {
 	mp := gp.m
@@ -246,6 +281,9 @@ func ddiastKnobCountHook(hook int) { ddiastHookCounts[hook-1].Add(1) }
 //go:noinline
 //go:nosplit
 func ddiastTaintedStrings(a []string) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
 	for i := 0; i < len(a); i++ {
 		p := ddheapunsafe.Pointer(ddheapunsafe.StringData(a[i]))
 		n := uintptr(len(a[i]))
@@ -259,12 +297,26 @@ func ddiastTaintedStrings(a []string) bool {
 //go:noinline
 //go:nosplit
 func ddiastTaintedBytes(p *byte, n int) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
 	return n >= 2 && ddiastMayHaveTaint(ddheapunsafe.Pointer(p), uintptr(n)) && ddiastAny(ddheapunsafe.Pointer(p), uintptr(n))
 }
 
 //go:noinline
 //go:nosplit
 func ddiastTaintedString(s string) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
+	return ddiastStringHasTaint(s)
+}
+
+// ddiastStringHasTaint is ddiastTaintedString for the callers that are not a guard: it does not count.
+//
+//go:noinline
+//go:nosplit
+func ddiastStringHasTaint(s string) bool {
 	p, n := ddheapunsafe.Pointer(ddheapunsafe.StringData(s)), uintptr(len(s))
 	return ddiastMayHaveTaint(p, n) && ddiastAny(p, n)
 }
@@ -272,6 +324,9 @@ func ddiastTaintedString(s string) bool {
 //go:noinline
 //go:nosplit
 func ddiastTaintedRunes(a []rune) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
 	if len(a) == 0 {
 		return false
 	}
@@ -282,6 +337,9 @@ func ddiastTaintedRunes(a []rune) bool {
 //go:noinline
 //go:nosplit
 func ddiastTaintedGrow(p ddheapunsafe.Pointer, newLen, num int, et *_type) bool {
+	if ddiastCountExecuted.Load() != 0 {
+		ddiastCountExecution(getg())
+	}
 	if et.Pointers() || et.Size_ == 0 || p == nil || newLen < 0 || newLen <= num {
 		return false
 	}
@@ -305,7 +363,7 @@ func ddiastHeapCopyStrings(dst ddheapunsafe.Pointer, a []string, kind uint8) {
 		n := uintptr(len(s))
 		src := ddheapunsafe.Pointer(ddheapunsafe.StringData(s))
 		part := ddheapunsafe.Add(dst, offset)
-		if part != src && ddiastTaintedString(s) {
+		if part != src && ddiastStringHasTaint(s) {
 			ddiastHeapCopy(part, src, n, kind)
 		}
 		offset += n

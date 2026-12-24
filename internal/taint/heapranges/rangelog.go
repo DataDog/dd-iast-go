@@ -43,6 +43,11 @@ var (
 	runtimeSetJSONV2Ready  func(bool)
 )
 
+var (
+	runtimeSetExecutedCount  func(bool)
+	runtimeExecutedLowerings func() uint64
+)
+
 // Reset empties the log.
 func (log *RangeLog) Reset() {
 	log.count, log.full = 0, 0
@@ -101,6 +106,23 @@ func DroppedWrites() uint64 {
 		return 0
 	}
 	return runtimeDroppedWrites()
+}
+
+// SetExecutedCount turns the count of the runtime hook invocations on or off. The count has a cost on each
+// string and slice operation of a request, so it is on only when the telemetry reports it.
+func SetExecutedCount(on bool) {
+	if runtimeSetExecutedCount != nil {
+		runtimeSetExecutedCount(on)
+	}
+}
+
+// ExecutedLowerings returns the number of runtime hook invocations in goroutines that have a request owner,
+// while the count is on. It never resets.
+func ExecutedLowerings() uint64 {
+	if runtimeExecutedLowerings == nil {
+		return 0
+	}
+	return runtimeExecutedLowerings()
 }
 
 // SetReadAllReady turns the woven io.ReadAll hook on or off. The hook reads this flag in the runtime, where it

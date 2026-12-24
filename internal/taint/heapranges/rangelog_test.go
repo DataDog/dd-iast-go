@@ -73,3 +73,15 @@ func TestRangeLogReadsNoBytes(t *testing.T) {
 		t.Fatal("byte read negative control passed")
 	}
 }
+
+// TestExecutedCountWithoutRuntimeHooks checks the count functions in the state of a build that has no runtime hooks.
+func TestExecutedCountWithoutRuntimeHooks(t *testing.T) {
+	set, executed := runtimeSetExecutedCount, runtimeExecutedLowerings
+	t.Cleanup(func() { runtimeSetExecutedCount, runtimeExecutedLowerings = set, executed })
+	runtimeSetExecutedCount, runtimeExecutedLowerings = nil, nil
+
+	SetExecutedCount(true)
+	if got := ExecutedLowerings(); got != 0 {
+		t.Errorf("%d hook invocations counted with no runtime hooks, want 0", got)
+	}
+}

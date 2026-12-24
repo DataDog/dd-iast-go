@@ -22,6 +22,15 @@ import (
 // reportedDroppedWrites is the runtime count of dropped labels at the last heartbeat. The runtime count never resets.
 var reportedDroppedWrites atomic.Uint64
 
+// reportedLowerings is the runtime count of hook invocations at the last heartbeat. The runtime count never resets.
+var reportedLowerings atomic.Uint64
+
+// executedLowerings is a variable so that a test can give its own count.
+var executedLowerings = heapranges.ExecutedLowerings
+
+// The runtime hooks are on the path of each string operation: they count only when the heartbeat reports the value.
+func init() { heapranges.SetExecutedCount(config.TelemetryVerbosity == config.LogLevelDebug) }
+
 // CountFunc submits value to the count metric name of the IAST telemetry
 // namespace, with tags.
 type CountFunc func(name string, tags []string, value float64)
@@ -133,7 +142,11 @@ func Report(metrics Metrics) {
 	if config.TelemetryVerbosity != config.LogLevelDebug {
 		return
 	}
-	if cnt := telemetry.ExecutedPropagation.Swap(0); cnt != 0 {
+	cnt := telemetry.ExecutedPropagation.Swap(0)
+	if n := executedLowerings(); n != 0 {
+		cnt += n - reportedLowerings.Swap(n)
+	}
+	if cnt != 0 {
 		count("executed.propagation", nil, float64(cnt))
 	}
 }

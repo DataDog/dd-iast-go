@@ -19,6 +19,7 @@ import (
 
 	"github.com/DataDog/dd-iast-go/internal/build"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/internal/knobs"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges/testcontrol"
 )
 
@@ -36,6 +37,18 @@ func TestProductionCodeDoesNotImportTestControl(t *testing.T) {
 	}
 	if slices.Contains(deps, pkg) {
 		t.Fatalf("production code depends on %s", pkg)
+	}
+}
+
+// TestLoweringHookPointsWithoutRuntimeHooks checks the hook point count in the state of a build that has no
+// runtime hooks.
+func TestLoweringHookPointsWithoutRuntimeHooks(t *testing.T) {
+	hookPoints := knobs.LoweringHookPoints
+	t.Cleanup(func() { knobs.LoweringHookPoints = hookPoints })
+	knobs.LoweringHookPoints = nil
+
+	if got := testcontrol.LoweringHookPoints(); got != 0 {
+		t.Errorf("%d hook points with no runtime hooks, want 0", got)
 	}
 }
 

@@ -386,6 +386,57 @@ func TestReadAllSelfTest(t *testing.T) {
 	}
 }
 
+// TestReadAllExecutedPropagation checks that the count of the executed propagations has 1 for each io.ReadAll
+// call in a request that is analyzed, with clean bytes and with tainted bytes, and 0 in other cases.
+func TestReadAllExecutedPropagation(t *testing.T) {
+	if !runChild(t) {
+		return
+	}
+	mock := mocktracer.Start()
+	defer mock.Stop()
+	_, label, finish := sampledRequest(t)
+	defer finish()
+	count := func(call func()) uint64 {
+		before := telemetry.ExecutedPropagation.Load()
+		call()
+		return telemetry.ExecutedPropagation.Load() - before
+	}
+	// The scripted reader has no hook, so it adds no call.
+	readTainted := func() {
+		if got := readAll(&scripted{data: payload(2000), label: label, repeat: read{size: -1}}); got.err != nil || len(got.result) != 2000 {
+			t.Errorf("read: %d bytes, error %v", len(got.result), got.err)
+		}
+	}
+	readClean := func() {
+		if got := readAll(&scripted{data: payload(2000), repeat: read{size: -1, clean: true}}); got.err != nil || len(got.result) != 2000 {
+			t.Errorf("clean read: %d bytes, error %v", len(got.result), got.err)
+		}
+	}
+	// outside runs call on a goroutine that has no request owner.
+	outside := func(call func()) func() {
+		return func() {
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				call()
+			}()
+			<-done
+		}
+	}
+	for i, call := range []func(){readTainted, readClean, readTainted} {
+		if got := count(call); got != 1 {
+			t.Errorf("call %d in a request: %d calls counted, want 1", i+1, got)
+		}
+	}
+	if got := count(outside(readTainted)); got != 0 {
+		t.Errorf("1 call on a goroutine with no request: %d calls counted", got)
+	}
+	// The self-test goes through the wrapper. It runs when the process starts, with no request.
+	if got := count(outside(knobs.FailSelfTest)); got != 0 || knobs.Ready() {
+		t.Errorf("self-test: %d calls counted, ready %t", got, knobs.Ready())
+	}
+}
+
 // The globals keep the test values on the heap: the heap range API hides its pointers from escape analysis.
 var labelled, joined string
 

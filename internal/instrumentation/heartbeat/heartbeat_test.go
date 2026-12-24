@@ -144,6 +144,52 @@ func TestReportDebug(t *testing.T) {
 	assert.Zero(t, telemetry.ExecutedPropagation.Load())
 }
 
+func TestReportExecutedLowerings(t *testing.T) {
+	executedPropagation := func(got []submission) []submission {
+		var sent []submission
+		for _, s := range got {
+			if s.name == "executed.propagation" {
+				sent = append(sent, s)
+			}
+		}
+		return sent
+	}
+	setCounters(t)
+	var lowerings uint64
+	heartbeat.SetExecutedLowerings(t, func() uint64 { return lowerings })
+
+	config.TelemetryVerbosity = config.LogLevelInformation
+	lowerings = 2
+	var got []submission
+	heartbeat.Report(record(&got))
+	assert.Empty(t, executedPropagation(got), "verbosity INFORMATION")
+
+	// The 7 executions of the other hooks, and the runtime count.
+	config.TelemetryVerbosity = config.LogLevelDebug
+	lowerings = 5
+	got = nil
+	heartbeat.Report(record(&got))
+	assert.Equal(t, []submission{{"executed.propagation", nil, 12}}, executedPropagation(got), "heartbeat 1")
+
+	// A heartbeat with a lower verbosity reports nothing, and loses nothing.
+	config.TelemetryVerbosity = config.LogLevelInformation
+	lowerings = 7
+	got = nil
+	heartbeat.Report(record(&got))
+	assert.Empty(t, executedPropagation(got), "heartbeat 2, verbosity INFORMATION")
+
+	// The runtime count never resets: the heartbeat reports its increase only.
+	config.TelemetryVerbosity = config.LogLevelDebug
+	lowerings = 9
+	got = nil
+	heartbeat.Report(record(&got))
+	assert.Equal(t, []submission{{"executed.propagation", nil, 4}}, executedPropagation(got), "heartbeat 3")
+
+	got = nil
+	heartbeat.Report(record(&got))
+	assert.Empty(t, executedPropagation(got), "heartbeat 4")
+}
+
 func TestCount(t *testing.T) {
 	// The handle of a metric is valid before the telemetry client starts. This
 	// only checks that the submission does not panic.
