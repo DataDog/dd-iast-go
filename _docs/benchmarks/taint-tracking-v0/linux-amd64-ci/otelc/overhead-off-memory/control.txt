@@ -1,0 +1,90 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     380	   1571130 ns/op	   1164288 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     385	   1554260 ns/op	   1164368 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1485	    390839 ns/op	   1164712 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1483	    399043 ns/op	   1164760 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     381	   1565096 ns/op	   1163328 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     386	   1548463 ns/op	   1163408 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1485	    385946 ns/op	   1163752 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1561	    380075 ns/op	   1163800 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     384	   1532094 ns/op	   1163168 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     387	   1539452 ns/op	   1163248 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1503	    382997 ns/op	   1163592 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1592	    374154 ns/op	   1163640 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     391	   1535961 ns/op	   1163648 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     386	   1557018 ns/op	   1163728 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1513	    383223 ns/op	   1164072 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1479	    396761 ns/op	   1164120 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     385	   1558003 ns/op	   1164016 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     391	   1543600 ns/op	   1164096 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1462	    398730 ns/op	   1164440 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1514	    392774 ns/op	   1164488 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     380	   1570305 ns/op	   1163968 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     382	   1559352 ns/op	   1164048 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1480	    384551 ns/op	   1164392 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1530	    391522 ns/op	   1164440 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     385	   1558840 ns/op	   1162576 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     380	   1563714 ns/op	   1162656 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1510	    392921 ns/op	   1163000 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1510	    394125 ns/op	   1163048 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     386	   1546909 ns/op	   1163824 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     384	   1555926 ns/op	   1163904 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1504	    387044 ns/op	   1164248 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1538	    383412 ns/op	   1164296 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     381	   1561450 ns/op	   1163024 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     382	   1561839 ns/op	   1163104 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1500	    394135 ns/op	   1163448 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1525	    387902 ns/op	   1163496 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 9V45 96-Core Processor                
+BenchmarkFullGC/tainted-0         	     390	   1526768 ns/op	   1163008 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     396	   1522064 ns/op	   1163088 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1502	    383591 ns/op	   1163432 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1528	    385088 ns/op	   1163480 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS

@@ -1,0 +1,12 @@
+Size of the goroutine structure of the runtime, with each tool.
+
+Platform: darwin/arm64, go1.27.5.
+Commands, from the repository root:
+
+  go tool orchestrion go test -run='^TestGoroutineStructureKeepsItsAllocationClass$' -v -count=1 ./internal/taint/heapranges/heaprangestest
+  scripts/otelc-test.sh -run='^TestGoroutineStructureKeepsItsAllocationClass$' -v -count=1
+
+Output of the test:
+
+  goroutine_size_test.go:109: orchestrion: goroutine structure of 480 bytes in the allocation class of 480 bytes; without the 8 bytes of this module: 480 bytes
+  goroutine_size_test.go:109: otelc: goroutine structure of 520 bytes in the allocation class of 576 bytes; without the 8 bytes of this module: 512 bytes

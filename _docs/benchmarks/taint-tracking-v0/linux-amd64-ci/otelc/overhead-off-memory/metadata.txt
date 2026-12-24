@@ -1,0 +1,15 @@
+tool=otelc
+taint=off
+group=memory
+suite=overhead
+revision=6c340a1e32954a2ed16d79f67aeff99a7c641e68
+go_version=go version go1.27.5 linux/amd64
+goos=linux
+goarch=amd64
+cpu_model=AMD EPYC 9V45 96-Core Processor
+os_version=Ubuntu 26.04.1 LTS
+cpu_count=4
+count=10
+benchtime=500ms
+cpu=1
+bench=^Benchmark(AllocationChurn|FullGC)$

@@ -1,0 +1,35 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+                           │ control.txt │               iast.txt               │
+                           │   sec/op    │    sec/op     vs base                │
+Health                       4.145µ ± 1%    4.754µ ± 1%  +14.69% (p=0.000 n=10)
+RequestProcessing            8.548µ ± 1%   10.466µ ± 1%  +22.43% (p=0.000 n=10)
+HTTPRoundTrip                160.6µ ± 2%    177.7µ ± 2%  +10.62% (p=0.000 n=10)
+HTTPRequestSources/clean     7.845µ ± 1%    9.675µ ± 2%  +23.32% (p=0.000 n=10)
+HTTPRequestSources/tainted   29.41µ ± 1%    33.46µ ± 1%  +13.76% (p=0.000 n=10)
+TracedRequest                28.05µ ± 2%    31.52µ ± 2%  +12.35% (p=0.000 n=10)
+geomean                      18.24µ         21.18µ       +16.09%
+
+                           │ control.txt  │               iast.txt                │
+                           │     B/op     │     B/op      vs base                 │
+Health                       5.971Ki ± 0%   5.971Ki ± 0%       ~ (p=1.000 n=10) ¹
+RequestProcessing            8.509Ki ± 0%   8.509Ki ± 0%       ~ (p=1.000 n=10) ¹
+HTTPRoundTrip                33.11Ki ± 0%   33.13Ki ± 0%  +0.06% (p=0.000 n=10)
+HTTPRequestSources/clean     4.492Ki ± 0%   4.492Ki ± 0%       ~ (p=1.000 n=10) ¹
+HTTPRequestSources/tainted   14.60Ki ± 0%   14.61Ki ± 0%  +0.10% (p=0.000 n=10)
+TracedRequest                13.82Ki ± 0%   13.84Ki ± 0%  +0.11% (p=0.000 n=10)
+geomean                      10.73Ki        10.73Ki       +0.05%
+¹ all samples are equal
+
+                           │ control.txt │              iast.txt               │
+                           │  allocs/op  │ allocs/op   vs base                 │
+Health                        19.00 ± 0%   19.00 ± 0%       ~ (p=1.000 n=10) ¹
+RequestProcessing             46.00 ± 0%   46.00 ± 0%       ~ (p=1.000 n=10) ¹
+HTTPRoundTrip                 413.0 ± 0%   414.0 ± 0%  +0.24% (p=0.000 n=10)
+HTTPRequestSources/clean      48.00 ± 0%   48.00 ± 0%       ~ (p=1.000 n=10) ¹
+HTTPRequestSources/tainted    169.0 ± 0%   170.0 ± 0%  +0.59% (p=0.000 n=10)
+TracedRequest                 160.0 ± 0%   161.0 ± 0%  +0.63% (p=0.000 n=10)
+geomean                       88.13        88.34       +0.24%
+¹ all samples are equal

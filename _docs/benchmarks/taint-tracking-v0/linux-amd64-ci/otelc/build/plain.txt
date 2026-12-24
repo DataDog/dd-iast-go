@@ -1,0 +1,6 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+BenchmarkBuild 1 31448246848 ns/op 115901900000 cpu-ns/op 419115008 peak-rss-bytes 22978920 binary-bytes
+BenchmarkBuild 1 31792051718 ns/op 121226604000 cpu-ns/op 419926016 peak-rss-bytes 22978920 binary-bytes
+BenchmarkBuild 1 33373722799 ns/op 127097993000 cpu-ns/op 423297024 peak-rss-bytes 22978920 binary-bytes

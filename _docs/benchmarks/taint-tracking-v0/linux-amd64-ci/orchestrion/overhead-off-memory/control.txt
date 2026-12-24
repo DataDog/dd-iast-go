@@ -1,0 +1,90 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     366	   1628540 ns/op	   1162368 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     367	   1560584 ns/op	   1162424 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1315	    458889 ns/op	   1162768 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1314	    456750 ns/op	   1162816 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     412	   1458064 ns/op	   1163712 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     415	   1434282 ns/op	   1163768 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1318	    455039 ns/op	   1164112 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1188	    461639 ns/op	   1164160 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     412	   1445388 ns/op	   1162528 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     416	   1435071 ns/op	   1162584 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1314	    455278 ns/op	   1162928 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1286	    458587 ns/op	   1162976 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     411	   1447026 ns/op	   1163072 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     412	   1444787 ns/op	   1163128 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1314	    459931 ns/op	   1163472 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1303	    509630 ns/op	   1163520 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     363	   1639612 ns/op	   1162016 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     373	   1484265 ns/op	   1162072 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1303	    458180 ns/op	   1162416 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1293	    459924 ns/op	   1162464 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     411	   1447547 ns/op	   1162480 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     415	   1437791 ns/op	   1162536 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1321	    449971 ns/op	   1162880 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1239	    455194 ns/op	   1162928 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     403	   1450293 ns/op	   1162016 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     417	   1464675 ns/op	   1162072 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1160	    514781 ns/op	   1162416 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1318	    453986 ns/op	   1162464 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     411	   1453352 ns/op	   1162016 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     362	   1627918 ns/op	   1162072 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1315	    454620 ns/op	   1162416 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1315	    455104 ns/op	   1162464 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     409	   1455590 ns/op	   1162960 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     412	   1445833 ns/op	   1163016 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1309	    455602 ns/op	   1163360 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1312	    456937 ns/op	   1163408 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: Intel(R) Xeon(R) 6973P-C
+BenchmarkFullGC/tainted-0         	     404	   1445281 ns/op	   1162000 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkFullGC/tainted-25        	     417	   1432663 ns/op	   1162056 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-0         	    1320	    451463 ns/op	   1162400 live-heap-bytes	       0 B/op	       0 allocs/op
+BenchmarkAllocationChurn/tainted-25        	    1317	    453633 ns/op	   1162448 live-heap-bytes	       0 B/op	       0 allocs/op
+PASS

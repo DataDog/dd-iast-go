@@ -11,9 +11,12 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 func TestParseFlags(t *testing.T) {
@@ -25,24 +28,25 @@ func TestParseFlags(t *testing.T) {
 	}{
 		{
 			name: "defaults",
-			want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "."},
+			want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: groups[groupSteady].benchmark},
 		},
 		{
 			name: "overrides",
 			arguments: []string{
 				"-tool=otelc",
+				"-taint=sampled-out",
 				"-outputdir=results",
 				"-count=3",
 				"-benchtime=2s",
 				"-cpu=4",
 				"-bench=Hash/.+",
 			},
-			want: options{tool: "otelc", outputDir: "results", count: 3, benchtime: "2s", cpu: 4, benchmark: "Hash/.+"},
+			want: options{tool: "otelc", taint: "sampled-out", group: "steady", suite: "overhead", builds: 3, outputDir: "results", count: 3, benchtime: "2s", cpu: 4, benchmark: "Hash/.+"},
 		},
 		{
 			name:      "iteration benchtime",
 			arguments: []string{"-benchtime=100x"},
-			want:      options{tool: "orchestrion", count: 10, benchtime: "100x", cpu: 1, benchmark: "."},
+			want:      options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "100x", cpu: 1, benchmark: groups[groupSteady].benchmark},
 		},
 		{name: "positional argument", arguments: []string{"extra"}, wantError: "unexpected positional arguments"},
 		{name: "zero count", arguments: []string{"-count=0"}, wantError: "-count must be a single positive integer"},
@@ -57,12 +61,26 @@ func TestParseFlags(t *testing.T) {
 		{name: "invalid benchmark", arguments: []string{"-bench=["}, wantError: "invalid -bench expression"},
 		{name: "invalid benchmark element", arguments: []string{"-bench=A/*"}, wantError: "invalid -bench expression"},
 		{name: "invalid benchmark alternative", arguments: []string{"-bench=[]|[a]"}, wantError: `invalid -bench expression "[]"`},
-		{name: "benchmark character class slash", arguments: []string{"-bench=[/]"}, want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[/]"}},
-		{name: "benchmark parenthesized slash", arguments: []string{"-bench=(A/B)"}, want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A/B)"}},
-		{name: "benchmark character class pipe", arguments: []string{"-bench=[|]"}, want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "[|]"}},
-		{name: "benchmark parenthesized pipe", arguments: []string{"-bench=(A|B)"}, want: options{tool: "orchestrion", count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A|B)"}},
+		{name: "benchmark character class slash", arguments: []string{"-bench=[/]"}, want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "[/]"}},
+		{name: "benchmark parenthesized slash", arguments: []string{"-bench=(A/B)"}, want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A/B)"}},
+		{name: "benchmark character class pipe", arguments: []string{"-bench=[|]"}, want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "[|]"}},
+		{name: "benchmark parenthesized pipe", arguments: []string{"-bench=(A|B)"}, want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "(A|B)"}},
 		{name: "invalid tool", arguments: []string{"-tool=gcc"}, wantError: `-tool must be "orchestrion" or "otelc"`},
 		{name: "empty tool", arguments: []string{"-tool="}, wantError: `-tool must be "orchestrion" or "otelc"`},
+		{name: "taint on", arguments: []string{"-taint=on"}, want: options{tool: "orchestrion", taint: "on", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "2000x", cpu: 1, benchmark: groups[groupSteady].benchmark}},
+		{name: "invalid taint", arguments: []string{"-taint=armed"}, wantError: `-taint must be "off", "on" or "sampled-out": "armed"`},
+		{name: "empty taint", arguments: []string{"-taint="}, wantError: `-taint must be "off", "on" or "sampled-out"`},
+		{name: "memory group", arguments: []string{"-taint=on", "-group=memory"}, want: options{tool: "orchestrion", taint: "on", group: "memory", suite: "overhead", builds: 3, count: 10, benchtime: "50x", cpu: 1, benchmark: "^Benchmark(AllocationChurn|FullGC)$"}},
+		{name: "burst group", arguments: []string{"-taint=on", "-group=burst"}, want: options{tool: "orchestrion", taint: "on", group: "burst", suite: "overhead", builds: 3, count: 10, benchtime: "10000x", cpu: 1, benchmark: "^Benchmark(TaintBurst)$"}},
+		{name: "explicit selection in a group", arguments: []string{"-taint=on", "-group=memory", "-bench=FullGC", "-benchtime=5x"}, want: options{tool: "orchestrion", taint: "on", group: "memory", suite: "overhead", builds: 3, count: 10, benchtime: "5x", cpu: 1, benchmark: "FullGC"}},
+		{name: "memory group with taint off", arguments: []string{"-group=memory"}, want: options{tool: "orchestrion", taint: "off", group: "memory", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "^Benchmark(AllocationChurn|FullGC)$"}},
+		{name: "burst group with taint off", arguments: []string{"-group=burst"}, wantError: "-group=burst needs -taint=on"},
+		{name: "burst group with requests not sampled", arguments: []string{"-taint=sampled-out", "-group=burst"}, want: options{tool: "orchestrion", taint: "sampled-out", group: "burst", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "^Benchmark(HTTPRequestSources|HTTPRoundTrip|Health|RequestProcessing|TracedRequest)$"}},
+		{name: "sampled out", arguments: []string{"-taint=sampled-out"}, want: options{tool: "orchestrion", taint: "sampled-out", group: "steady", suite: "overhead", builds: 3, count: 10, benchtime: "500ms", cpu: 1, benchmark: "^Benchmark(HTTPRequestSources|HTTPRoundTrip|Health|RequestProcessing|TracedRequest)$"}},
+		{name: "invalid group", arguments: []string{"-group=all"}, wantError: `-group must be "steady", "memory" or "burst": "all"`},
+		{name: "build suite", arguments: []string{"-suite=build", "-builds=1"}, want: options{tool: "orchestrion", taint: "off", group: "steady", suite: "build", builds: 1, count: 10, benchtime: "500ms", cpu: 1, benchmark: groups[groupSteady].benchmark}},
+		{name: "invalid suite", arguments: []string{"-suite=link"}, wantError: `-suite must be "overhead" or "build": "link"`},
+		{name: "zero builds", arguments: []string{"-builds=0"}, wantError: "-builds must be a single positive integer"},
 		{name: "unknown flag", arguments: []string{"-unknown"}, wantError: "flag provided but not defined"},
 	}
 
@@ -94,7 +112,7 @@ func TestHelp(t *testing.T) {
 	if strings.Contains(usage.String(), "`") {
 		t.Fatalf("usage contains a stray backtick:\n%s", usage.String())
 	}
-	for _, name := range []string{"-bench", "-benchtime", "-count", "-cpu", "-outputdir"} {
+	for _, name := range []string{"-bench", "-benchtime", "-count", "-cpu", "-builds", "-group", "-outputdir", "-suite", "-taint", "-tool"} {
 		if !strings.Contains(usage.String(), name) {
 			t.Errorf("usage does not contain %q:\n%s", name, usage.String())
 		}
@@ -247,6 +265,98 @@ func TestBuildEnvironment(t *testing.T) {
 	got = buildEnvironment(toolOtelc, []string{"GOCACHE=/cache"}, "/src")
 	if want := []string{"GOFLAGS=", "GOCACHE=/cache", "OTELC_WORK_DIR=/src"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("buildEnvironment(otelc) = %v, want %v", got, want)
+	}
+}
+
+func TestVariantEnvironment(t *testing.T) {
+	tests := []struct {
+		taint string
+		want  []string
+	}{
+		{taint: taintOff, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=false"}},
+		{taint: taintOn, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"}},
+		{taint: taintSampledOut, want: []string{"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=0", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"}},
+	}
+	for _, test := range tests {
+		for _, variant := range []string{variantControl, variantIAST} {
+			t.Run(test.taint+"/"+variant, func(t *testing.T) {
+				got := variantEnvironment(configuration{tool: toolOtelc, taint: test.taint}, variant)
+				want := append(test.want[:len(test.want):len(test.want)],
+					"DD_IAST_BENCH_TOOL=otelc", "DD_IAST_BENCH_EXPECT="+variant, "DD_IAST_BENCH_TAINT="+test.taint)
+				if !reflect.DeepEqual(got, want) {
+					t.Fatalf("variantEnvironment() = %v, want %v", got, want)
+				}
+			})
+		}
+	}
+	// A process gets the environment of the runner, and then the settings of the mode. The settings must
+	// win over a switch that the runner inherits: the last value of a variable is the one that a process
+	// reads.
+	t.Setenv("DD_IAST_TAINT_TRACKING_ENABLED", "true")
+	for mode, want := range map[string]string{taintOff: "false", taintOn: "true", taintSampledOut: "true"} {
+		environment := append(os.Environ(), variantEnvironment(configuration{tool: toolOrchestrion, taint: mode}, variantIAST)...)
+		got := ""
+		for _, variable := range environment {
+			if value, found := strings.CutPrefix(variable, "DD_IAST_TAINT_TRACKING_ENABLED="); found {
+				got = value
+			}
+		}
+		if got != want {
+			t.Errorf("mode %q with an inherited switch: DD_IAST_TAINT_TRACKING_ENABLED=%q, want %q", mode, got, want)
+		}
+	}
+}
+
+// TestGroupsHaveEachWorkload reads the benchmark functions of the module: each
+// one must be in exactly 1 group, or a run in mode "on" does not measure it.
+func TestGroupsHaveEachWorkload(t *testing.T) {
+	source, err := os.ReadFile(filepath.Join("..", "overhead_test.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var declared []string
+	for _, match := range regexp.MustCompile(`(?m)^func Benchmark(\w+)\(`).FindAllSubmatch(source, -1) {
+		declared = append(declared, string(match[1]))
+	}
+	grouped := slices.Concat(steadyWorkloads, memoryWorkloads, burstWorkloads)
+	slices.Sort(declared)
+	slices.Sort(grouped)
+	if !slices.Equal(declared, grouped) {
+		t.Fatalf("workloads of the groups = %v, benchmark functions = %v", grouped, declared)
+	}
+	for _, workload := range requestWorkloads {
+		if !slices.Contains(steadyWorkloads, workload) {
+			t.Errorf("request workload %s is not in the steady group", workload)
+		}
+	}
+}
+
+func TestBuildMeasure(t *testing.T) {
+	// The kernel gives the peak memory in kilobytes on linux, and in bytes on darwin.
+	if got := peakRSSBytes(2048, "linux"); got != 2048<<10 {
+		t.Errorf("peak memory on linux = %d bytes, want %d", got, 2048<<10)
+	}
+	if got := peakRSSBytes(2048, "darwin"); got != 2048 {
+		t.Errorf("peak memory on darwin = %d bytes, want 2048", got)
+	}
+	measure := buildMeasure{wall: 3 * time.Second, cpu: 5 * time.Second, peakRSS: 1 << 30, binaryBytes: 42}
+	const want = "BenchmarkBuild 1 3000000000 ns/op 5000000000 cpu-ns/op 1073741824 peak-rss-bytes 42 binary-bytes\n"
+	if got := measure.line(); got != want {
+		t.Errorf("line() = %q, want %q", got, want)
+	}
+}
+
+func TestFieldValue(t *testing.T) {
+	const cpuinfo = "processor\t: 0\nmodel name\t: Example CPU @ 2.50GHz\nmodel name\t: Other\n"
+	if got := fieldValue(cpuinfo, "model name", ":"); got != "Example CPU @ 2.50GHz" {
+		t.Errorf("CPU model = %q", got)
+	}
+	const release = "NAME=\"Ubuntu\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\n"
+	if got := fieldValue(release, "PRETTY_NAME", "="); got != "Ubuntu 24.04.1 LTS" {
+		t.Errorf("OS version = %q", got)
+	}
+	if got := fieldValue(release, "VERSION", "="); got != unknownHost {
+		t.Errorf("missing field = %q, want %q", got, unknownHost)
 	}
 }
 

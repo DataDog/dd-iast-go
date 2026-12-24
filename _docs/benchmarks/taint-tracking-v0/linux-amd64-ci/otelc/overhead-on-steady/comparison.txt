@@ -1,0 +1,251 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+                                       │ control.txt  │                   iast.txt                    │
+                                       │    sec/op    │      sec/op       vs base                     │
+RuntimeLowerings/concat                  62.38n ± 43%       87.58n ± 15%       +40.41% (p=0.007 n=10)
+RuntimeLowerings/concatbytes             62.40n ± 38%       81.29n ± 21%       +30.28% (p=0.003 n=10)
+RuntimeLowerings/bytestostring           29.81n ± 37%       48.03n ± 29%       +61.08% (p=0.023 n=10)
+RuntimeLowerings/stringtobytes           25.27n ± 61%       44.63n ± 18%       +76.60% (p=0.001 n=10)
+RuntimeLowerings/stringtorunes           140.1n ±  5%       166.2n ± 11%       +18.59% (p=0.000 n=10)
+RuntimeLowerings/runestostring           259.7n ± 12%       257.5n ± 11%             ~ (p=0.927 n=10)
+RuntimeLowerings/grow                    36.10n ± 90%       47.80n ± 24%             ~ (p=0.123 n=10)
+RuntimeLowerings/growbuf                 18.22n ± 27%       34.53n ± 10%       +89.54% (p=0.000 n=10)
+RuntimeLowerings/tainted/concat          61.87n ± 25%      620.75n ±  3%      +903.39% (p=0.000 n=10)
+RuntimeLowerings/tainted/concatbytes     47.77n ± 13%      683.85n ±  5%     +1331.40% (p=0.000 n=10)
+RuntimeLowerings/tainted/bytestostring   35.77n ± 34%      297.35n ±  5%      +731.28% (p=0.000 n=10)
+RuntimeLowerings/tainted/stringtobytes   37.63n ± 30%      344.45n ±  4%      +815.36% (p=0.000 n=10)
+RuntimeLowerings/tainted/stringtorunes   134.2n ± 11%       922.8n ±  2%      +587.89% (p=0.000 n=10)
+RuntimeLowerings/tainted/runestostring   265.9n ±  8%      1029.0n ±  9%      +287.06% (p=0.000 n=10)
+RuntimeLowerings/tainted/grow            61.23n ± 32%      371.15n ±  4%      +506.11% (p=0.000 n=10)
+RuntimeLowerings/tainted/growbuf         35.53n ± 22%      394.30n ±  4%     +1009.92% (p=0.000 n=10)
+RuntimeLoweringsCounted/concat           64.45n ± 21%       99.87n ± 16%       +54.95% (p=0.000 n=10)
+RuntimeLoweringsCounted/concatbytes      67.29n ± 19%       84.68n ± 19%       +25.84% (p=0.001 n=10)
+RuntimeLoweringsCounted/bytestostring    20.25n ± 47%       37.50n ±  9%       +85.19% (p=0.001 n=10)
+RuntimeLoweringsCounted/stringtobytes    26.11n ± 40%       38.61n ± 23%       +47.86% (p=0.000 n=10)
+RuntimeLoweringsCounted/stringtorunes    139.7n ± 10%       183.9n ±  8%       +31.68% (p=0.000 n=10)
+RuntimeLoweringsCounted/runestostring    267.0n ±  9%       254.9n ± 14%             ~ (p=0.128 n=10)
+RuntimeLoweringsCounted/grow             42.51n ± 66%       49.97n ± 37%             ~ (p=0.089 n=10)
+RuntimeLoweringsCounted/growbuf          19.77n ± 27%       34.18n ± 21%       +72.93% (p=0.000 n=10)
+SmallStringBytes/clean                   6.153n ± 31%      21.680n ± 25%      +252.35% (p=0.000 n=10)
+SmallStringBytes/tainted                 9.921n ± 21%     360.950n ±  4%     +3538.24% (p=0.000 n=10)
+Health                                   3.540µ ± 13%       3.905µ ±  2%       +10.31% (p=0.015 n=10)
+RequestProcessing                        6.530µ ±  4%       7.734µ ±  8%       +18.45% (p=0.000 n=10)
+RequestProcessingParallel                6.773µ ±  4%       8.025µ ±  2%       +18.49% (p=0.000 n=10)
+HTTPRoundTrip                            36.14µ ±  2%       40.13µ ±  5%       +11.04% (p=0.000 n=10)
+WeakHashNoActiveSpan                     103.5n ± 14%       337.4n ±  6%      +226.10% (p=0.000 n=10)
+WeakHashActiveSpan                       6.772µ ±  2%      22.946µ ±  4%      +238.86% (p=0.000 n=10)
+WeakCipherNoActiveSpan                   839.7n ± 10%      1043.0n ±  8%       +24.21% (p=0.000 n=10)
+WeakCipherActiveSpan                     7.115µ ±  4%      23.334µ ±  4%      +227.92% (p=0.000 n=10)
+HTTPRequestSources/clean                 6.294µ ±  7%       7.696µ ±  1%       +22.27% (p=0.000 n=10)
+HTTPRequestSources/tainted               20.37µ ±  8%       73.89µ ±  3%      +262.73% (p=0.000 n=10)
+ReadAll/clean                            3.918µ ±  6%       4.431µ ±  6%       +13.08% (p=0.000 n=10)
+ReadAll/tainted                          1.259µ ± 22%       6.523µ ±  3%      +418.07% (p=0.000 n=10)
+Fmt/string-and-number                    284.9n ± 10%      1790.0n ±  3%      +528.29% (p=0.000 n=10)
+Fmt/padding                              335.9n ± 17%      2000.0n ±  4%      +495.42% (p=0.000 n=10)
+Fmt/quoted                               466.8n ±  7%     14132.5n ±  2%     +2927.85% (p=0.000 n=10)
+Fmt/hexadecimal                          272.7n ± 14%      6367.5n ±  2%     +2235.41% (p=0.000 n=10)
+StringsAndBytes/builder                  139.9n ± 11%      1981.0n ±  4%     +1316.01% (p=0.000 n=10)
+StringsAndBytes/join                     162.0n ± 14%      2180.5n ±  2%     +1245.99% (p=0.000 n=10)
+StringsAndBytes/buffer                   65.40n ±  8%     1799.00n ±  4%     +2650.97% (p=0.000 n=10)
+StringsAndBytes/replace                  269.4n ± 12%      6712.5n ±  3%     +2392.11% (p=0.000 n=10)
+StringsAndBytes/upper                    262.3n ±  8%      5704.0n ±  3%     +2074.61% (p=0.000 n=10)
+TracedRequest                            19.73µ ±  6%      118.55µ ±  1%      +500.79% (p=0.000 n=10)
+SQLSink/clean                            18.89µ ±  4%       58.72µ ±  1%      +210.83% (p=0.000 n=10)
+SQLSink/parts-1                          20.87µ ±  7%      104.40µ ±  2%      +400.22% (p=0.000 n=10)
+SQLSink/parts-10                         30.44µ ±  5%      190.94µ ±  1%      +527.29% (p=0.000 n=10)
+SQLSink/parts-64                         73.23µ ±  6%      703.98µ ±  0%      +861.39% (p=0.000 n=10)
+SnapshotCheck/4KiB                       2.671n ±  1%    3351.000n ±  3%   +125382.12% (p=0.000 n=10)
+SnapshotCheck/64KiB                      2.670n ±  8%   39529.500n ±  4%  +1480405.62% (p=0.000 n=10)
+geomean                                  270.7n             1.307µ            +382.73%
+
+                                       │  control.txt   │                 iast.txt                  │
+                                       │      B/op      │     B/op       vs base                    │
+RuntimeLowerings/concat                    128.0 ± 0%        128.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/concatbytes               128.0 ± 0%        128.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/bytestostring             64.00 ± 0%        64.00 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/stringtobytes             64.00 ± 0%        64.00 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/stringtorunes             256.0 ± 0%        256.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/runestostring             80.00 ± 0%        80.00 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/grow                      128.0 ± 0%        128.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/growbuf                   8.000 ± 0%        8.000 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/concat            128.0 ± 0%        128.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/concatbytes       128.0 ± 0%        128.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/bytestostring     64.00 ± 0%        64.00 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/stringtobytes     64.00 ± 0%        64.00 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/stringtorunes     256.0 ± 0%        256.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/runestostring     80.00 ± 0%        80.00 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/grow              128.0 ± 0%        128.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/growbuf           8.000 ± 0%        8.000 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/concat             128.0 ± 0%        128.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/concatbytes        128.0 ± 0%        128.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/bytestostring      64.00 ± 0%        64.00 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/stringtobytes      64.00 ± 0%        64.00 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/stringtorunes      256.0 ± 0%        256.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/runestostring      80.00 ± 0%        80.00 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/grow               128.0 ± 0%        128.0 ± 0%          ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/growbuf            8.000 ± 0%        8.000 ± 0%          ~ (p=1.000 n=10) ¹
+SmallStringBytes/clean                     0.000 ± 0%        0.000 ± 0%          ~ (p=1.000 n=10) ¹
+SmallStringBytes/tainted                   0.000 ± 0%        8.000 ± 0%          ? (p=0.000 n=10)
+Health                                   5.971Ki ± 0%      5.971Ki ± 0%          ~ (p=1.000 n=10) ¹
+RequestProcessing                        8.510Ki ± 0%      8.510Ki ± 0%          ~ (p=1.000 n=10)
+RequestProcessingParallel                8.509Ki ± 0%      8.509Ki ± 0%          ~ (p=1.000 n=10) ¹
+HTTPRoundTrip                            9.465Ki ± 0%      9.463Ki ± 0%          ~ (p=0.220 n=10)
+WeakHashNoActiveSpan                         0.0 ± 0%        272.0 ± 0%          ? (p=0.000 n=10)
+WeakHashActiveSpan                       5.278Ki ± 0%     15.960Ki ± 0%   +202.37% (p=0.000 n=10)
+WeakCipherNoActiveSpan                     128.0 ± 0%        400.0 ± 0%   +212.50% (p=0.000 n=10)
+WeakCipherActiveSpan                     5.398Ki ± 0%     16.065Ki ± 0%   +197.59% (p=0.000 n=10)
+HTTPRequestSources/clean                 4.492Ki ± 0%      4.492Ki ± 0%          ~ (p=1.000 n=10) ¹
+HTTPRequestSources/tainted               14.63Ki ± 0%      29.32Ki ± 0%   +100.44% (p=0.000 n=10)
+ReadAll/clean                            7.500Ki ± 0%      7.500Ki ± 0%          ~ (p=1.000 n=10) ¹
+ReadAll/tainted                          7.500Ki ± 0%      7.500Ki ± 0%          ~ (p=1.000 n=10) ¹
+Fmt/string-and-number                      116.0 ± 0%        116.0 ± 0%          ~ (p=1.000 n=10) ¹
+Fmt/padding                                100.0 ± 0%        100.0 ± 0%          ~ (p=1.000 n=10) ¹
+Fmt/quoted                                 84.00 ± 0%        84.00 ± 0%          ~ (p=1.000 n=10) ¹
+Fmt/hexadecimal                            116.0 ± 0%        116.0 ± 0%          ~ (p=1.000 n=10) ¹
+StringsAndBytes/builder                    160.0 ± 0%        160.0 ± 0%          ~ (p=1.000 n=10) ¹
+StringsAndBytes/join                       144.0 ± 0%        144.0 ± 0%          ~ (p=1.000 n=10) ¹
+StringsAndBytes/buffer                     0.000 ± 0%        0.000 ± 0%          ~ (p=1.000 n=10) ¹
+StringsAndBytes/replace                    48.00 ± 0%        48.00 ± 0%          ~ (p=1.000 n=10) ¹
+StringsAndBytes/upper                      48.00 ± 0%        48.00 ± 0%          ~ (p=1.000 n=10) ¹
+TracedRequest                            13.85Ki ± 0%      51.70Ki ± 0%   +273.14% (p=0.000 n=10)
+SQLSink/clean                            12.32Ki ± 0%      12.92Ki ± 0%     +4.90% (p=0.000 n=10)
+SQLSink/parts-1                          12.04Ki ± 0%      35.70Ki ± 0%   +196.54% (p=0.000 n=10)
+SQLSink/parts-10                         12.37Ki ± 0%      77.32Ki ± 0%   +524.98% (p=0.000 n=10)
+SQLSink/parts-64                         21.48Ki ± 0%     241.53Ki ± 0%  +1024.60% (p=0.000 n=10)
+SnapshotCheck/4KiB                       0.000Ki ± 0%      1.754Ki ± 0%          ? (p=0.000 n=10)
+SnapshotCheck/64KiB                      0.000Ki ± 0%      1.754Ki ± 0%          ? (p=0.000 n=10)
+geomean                                               ²                  ?                        ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                                       │ control.txt  │                iast.txt                │
+                                       │  allocs/op   │  allocs/op   vs base                   │
+RuntimeLowerings/concat                  1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/concatbytes             1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/bytestostring           1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/stringtobytes           1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/stringtorunes           1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/runestostring           1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/grow                    1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/growbuf                 1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/concat          1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/concatbytes     1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/bytestostring   1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/stringtobytes   1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/stringtorunes   1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/runestostring   1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/grow            1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLowerings/tainted/growbuf         1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/concat           1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/concatbytes      1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/bytestostring    1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/stringtobytes    1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/stringtorunes    1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/runestostring    1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/grow             1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+RuntimeLoweringsCounted/growbuf          1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+SmallStringBytes/clean                   0.000 ± 0%      0.000 ± 0%         ~ (p=1.000 n=10) ¹
+SmallStringBytes/tainted                 0.000 ± 0%      1.000 ± 0%         ? (p=0.000 n=10)
+Health                                   19.00 ± 0%      19.00 ± 0%         ~ (p=1.000 n=10) ¹
+RequestProcessing                        46.00 ± 0%      46.00 ± 0%         ~ (p=1.000 n=10) ¹
+RequestProcessingParallel                46.00 ± 0%      46.00 ± 0%         ~ (p=1.000 n=10) ¹
+HTTPRoundTrip                            113.0 ± 0%      113.0 ± 0%         ~ (p=1.000 n=10) ¹
+WeakHashNoActiveSpan                     0.000 ± 0%      6.000 ± 0%         ? (p=0.000 n=10)
+WeakHashActiveSpan                       55.00 ± 0%     100.00 ± 0%   +81.82% (p=0.000 n=10)
+WeakCipherNoActiveSpan                   1.000 ± 0%      7.000 ± 0%  +600.00% (p=0.000 n=10)
+WeakCipherActiveSpan                     56.00 ± 0%     101.00 ± 0%   +80.36% (p=0.000 n=10)
+HTTPRequestSources/clean                 48.00 ± 0%      48.00 ± 0%         ~ (p=1.000 n=10) ¹
+HTTPRequestSources/tainted               169.0 ± 0%      185.0 ± 0%    +9.47% (p=0.000 n=10)
+ReadAll/clean                            8.000 ± 0%      8.000 ± 0%         ~ (p=1.000 n=10) ¹
+ReadAll/tainted                          8.000 ± 0%      8.000 ± 0%         ~ (p=1.000 n=10) ¹
+Fmt/string-and-number                    2.000 ± 0%      2.000 ± 0%         ~ (p=1.000 n=10) ¹
+Fmt/padding                              2.000 ± 0%      2.000 ± 0%         ~ (p=1.000 n=10) ¹
+Fmt/quoted                               2.000 ± 0%      2.000 ± 0%         ~ (p=1.000 n=10) ¹
+Fmt/hexadecimal                          2.000 ± 0%      2.000 ± 0%         ~ (p=1.000 n=10) ¹
+StringsAndBytes/builder                  1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+StringsAndBytes/join                     1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+StringsAndBytes/buffer                   0.000 ± 0%      0.000 ± 0%         ~ (p=1.000 n=10) ¹
+StringsAndBytes/replace                  1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+StringsAndBytes/upper                    1.000 ± 0%      1.000 ± 0%         ~ (p=1.000 n=10) ¹
+TracedRequest                            160.0 ± 0%      366.0 ± 0%  +128.75% (p=0.000 n=10)
+SQLSink/clean                            159.0 ± 0%      166.0 ± 0%    +4.40% (p=0.000 n=10)
+SQLSink/parts-1                          157.0 ± 0%      296.0 ± 0%   +88.54% (p=0.000 n=10)
+SQLSink/parts-10                         160.0 ± 0%      479.0 ± 0%  +199.38% (p=0.000 n=10)
+SQLSink/parts-64                         274.0 ± 0%      736.0 ± 0%  +168.61% (p=0.000 n=10)
+SnapshotCheck/4KiB                       0.000 ± 0%      2.000 ± 0%         ? (p=0.000 n=10)
+SnapshotCheck/64KiB                      0.000 ± 0%      2.000 ± 0%         ? (p=0.000 n=10)
+geomean                                             ²                ?                       ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                                       │    iast.txt    │
+                                       │ taint-drops/op │
+RuntimeLowerings/tainted/concat            0.000 ± 0%
+RuntimeLowerings/tainted/concatbytes       0.000 ± 0%
+RuntimeLowerings/tainted/bytestostring     0.000 ± 0%
+RuntimeLowerings/tainted/stringtobytes     0.000 ± 0%
+RuntimeLowerings/tainted/stringtorunes     0.000 ± 0%
+RuntimeLowerings/tainted/runestostring     0.000 ± 0%
+RuntimeLowerings/tainted/grow              0.000 ± 0%
+RuntimeLowerings/tainted/growbuf           0.000 ± 0%
+SmallStringBytes/tainted                   0.000 ± 0%
+HTTPRoundTrip                              0.000 ± 0%
+HTTPRequestSources/tainted                 0.000 ± 0%
+ReadAll/tainted                            0.000 ± 0%
+Fmt/string-and-number                      0.000 ± 0%
+Fmt/padding                                0.000 ± 0%
+Fmt/quoted                                 0.000 ± 0%
+Fmt/hexadecimal                            0.000 ± 0%
+StringsAndBytes/builder                    0.000 ± 0%
+StringsAndBytes/join                       0.000 ± 0%
+StringsAndBytes/buffer                     0.000 ± 0%
+StringsAndBytes/replace                    0.000 ± 0%
+StringsAndBytes/upper                      0.000 ± 0%
+TracedRequest                              0.000 ± 0%
+SQLSink/clean                              0.000 ± 0%
+SQLSink/parts-1                            0.000 ± 0%
+SQLSink/parts-10                           0.000 ± 0%
+SQLSink/parts-64                           0.000 ± 0%
+SnapshotCheck/4KiB                         0.000 ± 0%
+SnapshotCheck/64KiB                        0.000 ± 0%
+geomean                                               ¹
+¹ summaries must be >0 to compute geomean
+
+                                       │      iast.txt       │
+                                       │ taint-lost-bytes/op │
+RuntimeLowerings/tainted/concat                 0.000 ± 0%
+RuntimeLowerings/tainted/concatbytes            0.000 ± 0%
+RuntimeLowerings/tainted/bytestostring          0.000 ± 0%
+RuntimeLowerings/tainted/stringtobytes          0.000 ± 0%
+RuntimeLowerings/tainted/stringtorunes          0.000 ± 0%
+RuntimeLowerings/tainted/runestostring          0.000 ± 0%
+RuntimeLowerings/tainted/grow                   0.000 ± 0%
+RuntimeLowerings/tainted/growbuf                0.000 ± 0%
+SmallStringBytes/tainted                        0.000 ± 0%
+HTTPRoundTrip                                   0.000 ± 0%
+HTTPRequestSources/tainted                      0.000 ± 0%
+ReadAll/tainted                                 0.000 ± 0%
+Fmt/string-and-number                           0.000 ± 0%
+Fmt/padding                                     0.000 ± 0%
+Fmt/quoted                                      0.000 ± 0%
+Fmt/hexadecimal                                 0.000 ± 0%
+StringsAndBytes/builder                         0.000 ± 0%
+StringsAndBytes/join                            0.000 ± 0%
+StringsAndBytes/buffer                          0.000 ± 0%
+StringsAndBytes/replace                         0.000 ± 0%
+StringsAndBytes/upper                           0.000 ± 0%
+TracedRequest                                   0.000 ± 0%
+SQLSink/clean                                   0.000 ± 0%
+SQLSink/parts-1                                 0.000 ± 0%
+SQLSink/parts-10                                0.000 ± 0%
+SQLSink/parts-64                                0.000 ± 0%
+SnapshotCheck/4KiB                              0.000 ± 0%
+SnapshotCheck/64KiB                             0.000 ± 0%
+geomean                                                    ¹
+¹ summaries must be >0 to compute geomean
+
+              │    iast.txt     │
+              │ taint-labels/op │
+TracedRequest        19.00 ± 0%

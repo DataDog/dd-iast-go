@@ -35,6 +35,20 @@ const (
 
 	toolOrchestrion = "orchestrion"
 	toolOtelc       = "otelc"
+
+	taintOff        = "off"
+	taintOn         = "on"
+	taintSampledOut = "sampled-out"
+
+	groupSteady = "steady"
+	groupMemory = "memory"
+	groupBurst  = "burst"
+
+	suiteOverhead = "overhead"
+	suiteBuild    = "build"
+
+	variantControl = "control"
+	variantIAST    = "iast"
 )
 
 // toolFiles are the files that select the integrations of each tool. The
@@ -46,6 +60,10 @@ var toolFiles = map[string]string{
 
 type options struct {
 	tool      string
+	taint     string
+	group     string
+	suite     string
+	builds    int
 	outputDir string
 	count     int
 	benchtime string
@@ -55,6 +73,10 @@ type options struct {
 
 type flagValues struct {
 	tool      string
+	taint     string
+	group     string
+	suite     string
+	builds    string
 	outputDir string
 	count     string
 	benchtime string
@@ -64,6 +86,10 @@ type flagValues struct {
 
 type configuration struct {
 	tool       string
+	taint      string
+	group      string
+	suite      string
+	builds     int
 	repository string
 	module     string
 	output     *os.Root
@@ -96,7 +122,11 @@ func run(arguments []string) (err error) {
 	defer func() {
 		err = errors.Join(err, cfg.output.Close())
 	}()
-	if err := initializeArtifacts(cfg.output, controlResultsFile, iastResultsFile, comparisonFile, metadataFile); err != nil {
+	artifacts := []string{controlResultsFile, iastResultsFile, comparisonFile, metadataFile}
+	if cfg.suite == suiteBuild {
+		artifacts = append(artifacts, plainResultsFile)
+	}
+	if err := initializeArtifacts(cfg.output, artifacts...); err != nil {
 		return err
 	}
 
@@ -133,6 +163,9 @@ func run(arguments []string) (err error) {
 	if err != nil {
 		return err
 	}
+	if cfg.suite == suiteBuild {
+		return runBuildSuite(cfg, buildRoot, controlSource, iastSource, buildEnvironment)
+	}
 	if err := buildVariant(cfg.tool, buildEnvironment, "control", controlSource, controlBinary); err != nil {
 		return err
 	}
@@ -149,16 +182,10 @@ func run(arguments []string) (err error) {
 	}
 
 	fmt.Println("Validating benchmark variants...")
-	validationEnvironment := []string{
-		"DD_IAST_ENABLED=true",
-		"DD_IAST_REQUEST_SAMPLING=100",
-		"DD_IAST_DEDUPLICATION_ENABLED=false",
-		"DD_IAST_BENCH_TOOL=" + cfg.tool,
-	}
-	if err := execute(controlSource, append(validationEnvironment, "DD_IAST_BENCH_EXPECT=control"), controlBinary, "-test.run=^TestControlVariant$"); err != nil {
+	if err := execute(controlSource, variantEnvironment(cfg, variantControl), controlBinary, "-test.run=^TestControlVariant$"); err != nil {
 		return fmt.Errorf("validate control variant: %w", err)
 	}
-	if err := execute(iastSource, append(validationEnvironment, "DD_IAST_BENCH_EXPECT=iast"), iastBinary, "-test.run=^TestWovenVariant$"); err != nil {
+	if err := execute(iastSource, variantEnvironment(cfg, variantIAST), iastBinary, "-test.run=^(TestWovenVariant|TestTaintedWorkloads)$"); err != nil {
 		return fmt.Errorf("validate IAST variant: %w", err)
 	}
 
@@ -168,12 +195,15 @@ func run(arguments []string) (err error) {
 
 	for sample := 1; sample <= cfg.count; sample++ {
 		fmt.Printf("Running sample %d/%d...\n", sample, cfg.count)
-		variants := [][3]string{{controlSource, controlBinary, controlResultsFile}, {iastSource, iastBinary, iastResultsFile}}
+		variants := [][4]string{
+			{controlSource, controlBinary, controlResultsFile, variantControl},
+			{iastSource, iastBinary, iastResultsFile, variantIAST},
+		}
 		if sample%2 == 0 {
 			variants[0], variants[1] = variants[1], variants[0]
 		}
 		for _, variant := range variants {
-			if err := runSample(cfg, variant[0], variant[1], variant[2]); err != nil {
+			if err := runSample(cfg, variant[0], variant[1], variant[2], variant[3]); err != nil {
 				return err
 			}
 		}
@@ -182,20 +212,8 @@ func run(arguments []string) (err error) {
 	if err := compareResultSets(cfg.output.FS(), controlResultsFile, iastResultsFile); err != nil {
 		return err
 	}
-	if err := execute(cfg.module, nil, "go", "mod", "download", "golang.org/x/perf"); err != nil {
-		return fmt.Errorf("download benchstat: %w", err)
-	}
-	comparison, err := cfg.output.OpenFile(comparisonFile, os.O_WRONLY|os.O_TRUNC, 0o644)
-	if err != nil {
-		return fmt.Errorf("open comparison: %w", err)
-	}
-	comparisonErr := executeWithWriters(cfg.module, nil, io.MultiWriter(os.Stdout, comparison), os.Stderr,
-		"go", "tool", "benchstat",
-		filepath.Join(cfg.output.Name(), controlResultsFile),
-		filepath.Join(cfg.output.Name(), iastResultsFile))
-	closeErr := comparison.Close()
-	if err := errors.Join(comparisonErr, closeErr); err != nil {
-		return fmt.Errorf("compare results: %w", err)
+	if err := compare(cfg, comparisonFile, controlResultsFile, iastResultsFile); err != nil {
+		return err
 	}
 	fmt.Println("Benchmark artifacts:", cfg.output.Name())
 	return nil
@@ -210,9 +228,34 @@ func parseFlags(arguments []string) (options, error) {
 	if flags.NArg() != 0 {
 		return options{}, fmt.Errorf("unexpected positional arguments: %s", strings.Join(flags.Args(), " "))
 	}
+	set := map[string]bool{}
+	flags.Visit(func(f *flag.Flag) { set[f.Name] = true })
 
 	if _, ok := toolFiles[values.tool]; !ok {
 		return options{}, fmt.Errorf("-tool must be %q or %q: %q", toolOrchestrion, toolOtelc, values.tool)
+	}
+	if _, ok := taintEnvironments[values.taint]; !ok {
+		return options{}, fmt.Errorf("-taint must be %q, %q or %q: %q", taintOff, taintOn, taintSampledOut, values.taint)
+	}
+	if _, ok := groups[values.group]; !ok {
+		return options{}, fmt.Errorf("-group must be %q, %q or %q: %q", groupSteady, groupMemory, groupBurst, values.group)
+	}
+	if values.suite != suiteOverhead && values.suite != suiteBuild {
+		return options{}, fmt.Errorf("-suite must be %q or %q: %q", suiteOverhead, suiteBuild, values.suite)
+	}
+	builds, err := positiveInteger("-builds", values.builds)
+	if err != nil {
+		return options{}, err
+	}
+	selected, err := selectWorkloads(values.taint, values.group)
+	if err != nil {
+		return options{}, err
+	}
+	if !set["bench"] {
+		values.benchmark = selected.benchmark
+	}
+	if !set["benchtime"] {
+		values.benchtime = selected.benchtime
 	}
 	count, err := positiveInteger("-count", values.count)
 	if err != nil {
@@ -236,6 +279,10 @@ func parseFlags(arguments []string) (options, error) {
 
 	return options{
 		tool:      values.tool,
+		taint:     values.taint,
+		group:     values.group,
+		suite:     values.suite,
+		builds:    builds,
 		outputDir: values.outputDir,
 		count:     count,
 		benchtime: values.benchtime,
@@ -246,21 +293,27 @@ func parseFlags(arguments []string) (options, error) {
 
 func defaultFlagValues() flagValues {
 	return flagValues{
-		tool:      toolOrchestrion,
-		count:     "10",
-		benchtime: "500ms",
-		cpu:       "1",
-		benchmark: ".",
+		tool:   toolOrchestrion,
+		taint:  taintOff,
+		group:  groupSteady,
+		suite:  suiteOverhead,
+		builds: "3",
+		count:  "10",
+		cpu:    "1",
 	}
 }
 
 func newFlagSet(values *flagValues) *flag.FlagSet {
 	flags := flag.NewFlagSet("runner", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&values.benchmark, "bench", values.benchmark, "run only benchmarks matching `regexp`")
-	flags.StringVar(&values.benchtime, "benchtime", values.benchtime, "run each benchmark for duration `d` or N iterations with Nx")
+	flags.StringVar(&values.benchmark, "bench", values.benchmark, "run only benchmarks matching `regexp` (default: the workloads of the mode and the group)")
+	flags.StringVar(&values.benchtime, "benchtime", values.benchtime, "run each benchmark for duration `d` or N iterations with Nx (default: 500ms, or the length of the group in mode on)")
 	flags.StringVar(&values.count, "count", values.count, "run `n` independent process samples per variant")
 	flags.StringVar(&values.cpu, "cpu", values.cpu, "use one positive GOMAXPROCS `value`")
+	flags.StringVar(&values.builds, "builds", values.builds, "in the build suite, build each variant `n` times")
+	flags.StringVar(&values.suite, "suite", values.suite, "measure the run-time overhead or the build with `suite` (overhead or build)")
+	flags.StringVar(&values.group, "group", values.group, "in the modes off and on, run the workloads of `group` (steady, memory, or burst in mode on)")
+	flags.StringVar(&values.taint, "taint", values.taint, "run the variants with taint tracking in `mode` (off, on or sampled-out)")
 	flags.StringVar(&values.tool, "tool", values.tool, "build the variants with `tool` (orchestrion or otelc)")
 	flags.StringVar(&values.outputDir, "outputdir", values.outputDir, "write artifacts to `directory` (default: temporary directory)")
 	return flags
@@ -361,6 +414,10 @@ func newConfiguration(opts options) (configuration, error) {
 
 	return configuration{
 		tool:       opts.tool,
+		taint:      opts.taint,
+		group:      opts.group,
+		suite:      opts.suite,
+		builds:     opts.builds,
 		repository: repository,
 		module:     module,
 		output:     output,
@@ -612,17 +669,92 @@ func checkOtelcMatched(contents []byte, iast bool) error {
 	return nil
 }
 
-func runSample(cfg configuration, directory, binary, destination string) error {
+// taintEnvironments gives the IAST settings of each taint tracking mode. The
+// library reads them one time at start-up, so one process measures one mode.
+var taintEnvironments = map[string][]string{
+	// The runner adds these settings after its own environment, so "off" must
+	// set the switch: a switch that the runner inherits would turn taint
+	// tracking on.
+	taintOff:        {"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=false"},
+	taintOn:         {"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=100", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"},
+	taintSampledOut: {"DD_IAST_ENABLED=true", "DD_IAST_REQUEST_SAMPLING=0", "DD_IAST_DEDUPLICATION_ENABLED=false", "DD_IAST_TAINT_TRACKING_ENABLED=true"},
+}
+
+// selection is the default workloads of a run, and the default length of one
+// sample of each workload.
+type selection struct {
+	benchmark, benchtime string
+}
+
+// In mode "on", a workload that makes labels waits for the runtime between
+// its batches of iterations, so the length of a sample is a number of
+// iterations: a duration of timed work would give a run time that depends on
+// the speed of the operation.
+var (
+	// memoryWorkloads make and free many labels in one iteration.
+	memoryWorkloads = []string{"AllocationChurn", "FullGC"}
+	// burstWorkloads use up the taint memory of their process.
+	burstWorkloads = []string{"TaintBurst"}
+	// steadyWorkloads are all the other workloads.
+	steadyWorkloads = []string{
+		"Fmt", "HTTPRequestSources", "HTTPRoundTrip", "Health", "ReadAll", "RequestProcessing",
+		"RequestProcessingParallel", "RuntimeLowerings", "RuntimeLoweringsCounted", "SQLSink", "SmallStringBytes",
+		"SnapshotCheck", "StringsAndBytes", "TracedRequest", "WeakCipherActiveSpan", "WeakCipherNoActiveSpan",
+		"WeakHashActiveSpan", "WeakHashNoActiveSpan",
+	}
+	// requestWorkloads serve HTTP requests. In mode "sampled-out", no request
+	// makes a label, so the other workloads measure nothing there.
+	requestWorkloads = []string{"HTTPRequestSources", "HTTPRoundTrip", "Health", "RequestProcessing", "TracedRequest"}
+
+	groups = map[string]selection{
+		groupSteady: {benchmark: benchmarkExpression(steadyWorkloads), benchtime: "2000x"},
+		groupMemory: {benchmark: benchmarkExpression(memoryWorkloads), benchtime: "50x"},
+		groupBurst:  {benchmark: benchmarkExpression(burstWorkloads), benchtime: "10000x"},
+	}
+)
+
+func benchmarkExpression(workloads []string) string {
+	return "^Benchmark(" + strings.Join(workloads, "|") + ")$"
+}
+
+// selectWorkloads returns the defaults of -bench and -benchtime. Mode "off"
+// has the groups "steady" and "memory", with samples of 500 ms: a workload
+// that measures a garbage collection must not run after the other workloads,
+// because the time of a collection follows the live heap that they leave.
+// Mode "sampled-out" has no group.
+func selectWorkloads(taint, group string) (selection, error) {
+	switch taint {
+	case taintOn:
+		return groups[group], nil
+	case taintSampledOut:
+		return selection{benchmark: benchmarkExpression(requestWorkloads), benchtime: "500ms"}, nil
+	default:
+		if group == groupBurst {
+			return selection{}, fmt.Errorf("-group=%s needs -taint=%s: the workload measures dropped labels", groupBurst, taintOn)
+		}
+		return selection{benchmark: groups[group].benchmark, benchtime: "500ms"}, nil
+	}
+}
+
+// variantEnvironment returns the extra environment of each process of a
+// variant ("control" or "iast"): the validation and the samples must run with
+// the same settings. The DD_IAST_BENCH_* variables tell the benchmark module
+// what the runner expects from the process.
+func variantEnvironment(cfg configuration, variant string) []string {
+	environment := append([]string(nil), taintEnvironments[cfg.taint]...)
+	return append(environment,
+		"DD_IAST_BENCH_TOOL="+cfg.tool,
+		"DD_IAST_BENCH_EXPECT="+variant,
+		"DD_IAST_BENCH_TAINT="+cfg.taint,
+	)
+}
+
+func runSample(cfg configuration, directory, binary, destination, variant string) error {
 	file, err := cfg.output.OpenFile(destination, os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
 	}
-	environment := []string{
-		"GOMAXPROCS=" + strconv.Itoa(cfg.cpu),
-		"DD_IAST_ENABLED=true",
-		"DD_IAST_REQUEST_SAMPLING=100",
-		"DD_IAST_DEDUPLICATION_ENABLED=false",
-	}
+	environment := append(variantEnvironment(cfg, variant), "GOMAXPROCS="+strconv.Itoa(cfg.cpu))
 	runErr := executeWithWriters(directory, environment, file, os.Stderr, binary,
 		"-test.run=^$",
 		"-test.bench="+cfg.benchmark,
@@ -642,12 +774,72 @@ func writeMetadata(cfg configuration, name string) error {
 	if err != nil {
 		return err
 	}
-	metadata := fmt.Sprintf("tool=%s\nrevision=%s\ngo_version=%s\ngoos=%s\ngoarch=%s\ncpu_count=%d\ncount=%d\nbenchtime=%s\ncpu=%d\nbench=%s\n",
-		cfg.tool, revision, goVersion, runtime.GOOS, runtime.GOARCH, runtime.NumCPU(), cfg.count, cfg.benchtime, cfg.cpu, cfg.benchmark)
+	metadata := fmt.Sprintf("tool=%s\ntaint=%s\ngroup=%s\nsuite=%s\nrevision=%s\ngo_version=%s\ngoos=%s\ngoarch=%s\ncpu_model=%s\nos_version=%s\ncpu_count=%d\n",
+		cfg.tool, cfg.taint, metadataGroup(cfg), cfg.suite, revision, goVersion, runtime.GOOS, runtime.GOARCH, cpuModel(), osVersion(), runtime.NumCPU())
+	if cfg.suite == suiteBuild {
+		metadata += fmt.Sprintf("builds=%d\n", cfg.builds)
+	} else {
+		metadata += fmt.Sprintf("count=%d\nbenchtime=%s\ncpu=%d\nbench=%s\n", cfg.count, cfg.benchtime, cfg.cpu, cfg.benchmark)
+	}
 	if err := cfg.output.WriteFile(name, []byte(metadata), 0o644); err != nil {
 		return fmt.Errorf("write metadata: %w", err)
 	}
 	return nil
+}
+
+// metadataGroup returns the group of the run, or "none" when the mode has no
+// group.
+func metadataGroup(cfg configuration) string {
+	if cfg.taint == taintSampledOut || cfg.suite == suiteBuild {
+		return "none"
+	}
+	return cfg.group
+}
+
+const unknownHost = "unknown"
+
+// cpuModel returns the name of the processor, for the reader of a result.
+func cpuModel() string {
+	switch runtime.GOOS {
+	case "linux":
+		if contents, err := os.ReadFile("/proc/cpuinfo"); err == nil {
+			return fieldValue(string(contents), "model name", ":")
+		}
+	case "darwin":
+		if model, err := commandOutput("", "sysctl", "-n", "machdep.cpu.brand_string"); err == nil && model != "" {
+			return model
+		}
+	}
+	return unknownHost
+}
+
+// osVersion returns the name and the version of the operating system.
+func osVersion() string {
+	switch runtime.GOOS {
+	case "linux":
+		if contents, err := os.ReadFile("/etc/os-release"); err == nil {
+			return fieldValue(string(contents), "PRETTY_NAME", "=")
+		}
+	case "darwin":
+		if version, err := commandOutput("", "sw_vers", "-productVersion"); err == nil && version != "" {
+			return "macOS " + version
+		}
+	}
+	return unknownHost
+}
+
+// fieldValue returns the value of the first "key<separator>value" line of
+// contents, without the spaces and the quotes around it.
+func fieldValue(contents, key, separator string) string {
+	for line := range strings.SplitSeq(contents, "\n") {
+		name, value, found := strings.Cut(line, separator)
+		if found && strings.TrimSpace(name) == key {
+			if value = strings.Trim(strings.TrimSpace(value), `"`); value != "" {
+				return value
+			}
+		}
+	}
+	return unknownHost
 }
 
 func commandOutput(directory, command string, arguments ...string) (string, error) {
@@ -674,6 +866,31 @@ func compareResultSets(fsys fs.FS, control, iast string) error {
 	}
 	if strings.Join(controlNames, "\n") != strings.Join(iastNames, "\n") {
 		return fmt.Errorf("control and IAST benchmark result sets differ:\ncontrol: %v\nIAST: %v", controlNames, iastNames)
+	}
+	return nil
+}
+
+// compare writes the benchstat comparison of the result files to the file
+// name, and to the standard output. benchstat prints the paths of its inputs:
+// it runs in the output directory with relative names, so that the comparison
+// does not contain the path of the output directory.
+func compare(cfg configuration, name string, results ...string) error {
+	if err := execute(cfg.module, nil, "go", "mod", "download", "golang.org/x/perf"); err != nil {
+		return fmt.Errorf("download benchstat: %w", err)
+	}
+	// "go tool" finds benchstat only from the module directory: build it there.
+	benchstat, err := commandOutput(cfg.module, "go", "tool", "-n", "benchstat")
+	if err != nil {
+		return fmt.Errorf("build benchstat: %w", err)
+	}
+	comparison, err := cfg.output.OpenFile(name, os.O_WRONLY|os.O_TRUNC, 0o644)
+	if err != nil {
+		return fmt.Errorf("open comparison: %w", err)
+	}
+	comparisonErr := executeWithWriters(cfg.output.Name(), nil, io.MultiWriter(os.Stdout, comparison), os.Stderr, benchstat, results...)
+	closeErr := comparison.Close()
+	if err := errors.Join(comparisonErr, closeErr); err != nil {
+		return fmt.Errorf("compare results: %w", err)
 	}
 	return nil
 }

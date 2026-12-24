@@ -1,0 +1,60 @@
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    117354 ns/op	         0.001700 findings/op	         7.381 taint-drops/op	      6198 taint-lost-bytes/op	   32796 B/op	     198 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    116045 ns/op	         0.001700 findings/op	         7.355 taint-drops/op	      6069 taint-lost-bytes/op	   32754 B/op	     198 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    120959 ns/op	         0.001700 findings/op	         7.298 taint-drops/op	      6197 taint-lost-bytes/op	   32856 B/op	     198 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    119386 ns/op	         0.001700 findings/op	         7.074 taint-drops/op	      6181 taint-lost-bytes/op	   32852 B/op	     198 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    114969 ns/op	         0.001700 findings/op	         7.355 taint-drops/op	      6135 taint-lost-bytes/op	   32808 B/op	     198 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    116493 ns/op	         0.001700 findings/op	         7.328 taint-drops/op	      6088 taint-lost-bytes/op	   32847 B/op	     198 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    116239 ns/op	         0.001700 findings/op	         7.275 taint-drops/op	      6049 taint-lost-bytes/op	   32938 B/op	     198 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    116715 ns/op	         0.001700 findings/op	         7.452 taint-drops/op	      6168 taint-lost-bytes/op	   32744 B/op	     198 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    119713 ns/op	         0.001700 findings/op	         7.072 taint-drops/op	      6117 taint-lost-bytes/op	   32920 B/op	     198 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/benchmarks/overhead
+cpu: AMD EPYC 7763 64-Core Processor                
+BenchmarkTaintBurst 	   10000	    119725 ns/op	         0.001700 findings/op	         7.164 taint-drops/op	      6217 taint-lost-bytes/op	   32847 B/op	     198 allocs/op
+PASS

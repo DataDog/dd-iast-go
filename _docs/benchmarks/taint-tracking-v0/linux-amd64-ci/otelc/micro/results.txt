@@ -1,0 +1,560 @@
+otelc-test: github.com/DataDog/dd-iast-go/iast/crypto/cipher
+2026/12/22 13:18:06 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/iast/crypto/cipher	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/iast/crypto/hash
+2026/12/22 13:18:43 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/iast/crypto/hash	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/iast/injection/command
+2026/12/22 13:19:19 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/iast/injection/command	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/iast/injection/sql
+2026/12/22 13:19:57 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/iast/injection/sql	0.009s
+otelc-test: github.com/DataDog/dd-iast-go/internal/build
+2026/12/22 13:20:35 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/build	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/spans/regression
+2026/12/22 13:21:12 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/spans/regression	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/spans/regression/orphanburst
+2026/12/22 13:21:15 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/spans/regression/orphanburst	0.009s
+otelc-test: github.com/DataDog/dd-iast-go/internal/spans/regression/saturation
+2026/12/22 13:21:17 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/spans/regression/saturation	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest
+2026/12/22 13:21:20 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkRuntimeLowerings/off/concat-4  	 3839382	        60.06 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concat-4  	 3992554	        59.56 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concat-4  	 4125093	        59.72 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concat-4  	 3999909	        59.61 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concat-4  	 4016756	        67.13 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concat-4  	 3036507	        78.73 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concat-4  	 3135528	        67.35 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concat-4  	 3880555	        61.11 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concat-4  	 3913098	        60.59 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concat-4  	 4004612	        59.55 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 4089586	        59.96 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 4060214	        58.67 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 4045899	        60.09 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 4123460	        58.64 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 4090220	        62.19 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 3897201	        60.64 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 3805032	        62.89 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 3915998	        61.42 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 4092753	        59.39 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/concatbytes-4         	 3907606	        60.60 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 6957375	        34.04 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 6986956	        32.98 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 7099837	        33.32 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 7211788	        34.00 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 7125202	        34.25 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 6683791	        34.43 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 7366290	        33.21 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 7119342	        34.70 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 7004683	        33.62 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/bytestostring-4       	 7160826	        34.21 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6540558	        35.18 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6759478	        35.83 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6815862	        36.02 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6355869	        36.20 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6632731	        35.56 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6672854	        36.07 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6745648	        36.54 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6633836	        36.68 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6638551	        35.89 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtobytes-4       	 6525154	        36.66 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1464090	       163.3 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1492921	       160.6 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1522705	       158.0 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1524397	       160.8 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1483159	       161.9 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1512849	       161.5 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1523536	       158.9 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1553073	       156.5 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1522658	       158.0 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/stringtorunes-4       	 1503222	       160.9 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  741741	       334.6 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  760478	       326.9 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  765726	       327.4 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  772210	       323.5 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  761928	       327.8 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  671058	       327.2 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  733813	       334.8 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  763472	       329.0 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  751138	       336.7 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/runestostring-4       	  672457	       327.5 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4345366	        56.40 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4423046	        54.80 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4292583	        57.29 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4232044	        56.20 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4456455	        56.35 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4199236	        55.21 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4359621	        55.12 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4551045	        54.45 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4429999	        54.34 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/grow-4                	 4314003	        54.98 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	10510952	        21.83 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	10952647	        21.64 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	10425188	        21.89 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	10903465	        21.95 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	11213499	        21.77 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	10968612	        21.48 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	11197394	        21.58 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	11144343	        21.46 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	11342965	        21.54 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/off/growbuf-4             	10746555	        21.85 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 4051039	        59.27 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 4016858	        60.09 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 3877960	        60.52 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 3965680	        59.75 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 4163301	        58.74 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 4070984	        61.00 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 3768507	        59.97 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 4102000	        59.26 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 4038861	        59.54 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concat-4            	 4171114	        59.45 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 4006311	        60.60 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 4118228	        59.28 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 4135327	        59.40 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 4116042	        59.88 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 3891487	        60.46 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 3978098	        61.09 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 3983089	        59.01 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 4070299	        59.63 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 4042963	        60.31 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/concatbytes-4       	 3955875	        61.34 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 7266068	        33.54 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 7053554	        33.70 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 7399701	        33.19 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 7409468	        32.67 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 6860563	        33.40 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 7326902	        33.37 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 6711558	        33.68 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 7733700	        32.78 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 7141388	        33.25 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/bytestostring-4     	 7150831	        33.00 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 6983323	        35.25 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 6716619	        34.31 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 6647700	        36.00 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 7017753	        34.75 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 6907124	        34.74 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 6778821	        35.16 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 6989695	        34.95 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 6987795	        34.33 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 6816394	        35.04 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtobytes-4     	 6983238	        34.91 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1546681	       156.7 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1544389	       157.9 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1552320	       155.0 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1509680	       160.3 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1521483	       160.5 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1521057	       157.9 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1520632	       160.7 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1530572	       157.1 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1544494	       156.0 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/stringtorunes-4     	 1536394	       156.4 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  750654	       328.2 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  781018	       323.3 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  779398	       321.7 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  775875	       322.3 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  760663	       319.5 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  785252	       320.8 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  773566	       322.9 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  778082	       324.7 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  777764	       321.3 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/runestostring-4     	  780210	       319.5 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4390003	        54.92 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4466587	        55.10 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4351786	        54.31 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4282268	        54.53 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4380720	        53.73 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4524169	        53.51 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4531062	        53.51 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4340712	        54.42 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4537561	        52.75 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/grow-4              	 4283704	        55.43 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	10592230	        21.38 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	11215465	        21.99 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	10158026	        21.98 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	11012140	        21.35 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	11158672	        21.35 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	10884027	        21.35 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	11254636	        21.40 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	11227177	        21.49 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	11118064	        21.31 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/armed/growbuf-4           	11366691	        21.37 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 3115683	        80.58 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 3086209	        78.32 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 3093676	        77.36 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 3014250	        79.66 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 2988255	        79.86 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 2953573	        79.88 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 3029242	        79.34 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 3142581	        78.73 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 3110145	        78.76 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concat-4       	 3119239	        78.29 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 2941522	        80.46 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 3023198	        79.45 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 3100881	        77.04 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 3072968	        78.54 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 3088111	        78.07 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 3063430	        77.05 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 3016324	        77.71 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 3075916	        78.66 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 3051014	        79.23 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/concatbytes-4  	 3067045	        78.65 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5723120	        42.63 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5627538	        42.75 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5788171	        42.12 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5185809	        43.32 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5213656	        43.41 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5690094	        42.85 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5354065	        43.47 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5702049	        43.08 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5554525	        43.05 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/bytestostring-4         	 5749864	        43.57 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5480838	        44.28 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5338995	        44.48 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5566380	        44.21 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5238172	        45.05 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5470137	        44.36 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5196710	        46.07 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5186630	        45.78 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5376186	        45.10 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5371107	        44.95 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtobytes-4         	 5445950	        44.92 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1442613	       165.3 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1488607	       160.2 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1477365	       161.7 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1452087	       165.0 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1440026	       164.3 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1430361	       167.7 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1452529	       165.6 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1407068	       168.8 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1460143	       164.8 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/stringtorunes-4         	 1454647	       164.6 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  718666	       327.3 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  755929	       327.5 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  691233	       333.3 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  736176	       331.1 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  757836	       328.9 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  719692	       335.2 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  697090	       329.4 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  736060	       327.0 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  734178	       330.8 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/runestostring-4         	  755552	       329.1 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 3590481	        66.27 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 3644476	        64.20 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 3669192	        65.49 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 3720680	        65.00 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 3713131	        63.61 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 3781914	        64.19 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 3484161	        77.53 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 2930152	        70.46 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 3672615	        64.08 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/grow-4                  	 3650574	        64.61 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7260100	        32.37 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7253580	        32.32 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7433571	        32.42 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7316944	        32.29 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7415802	        32.36 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7552584	        31.81 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7523589	        31.78 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7564117	        31.77 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7461127	        31.79 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_clean/growbuf-4               	 7580670	        31.29 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  376576	       642.2 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  370982	       653.6 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  377157	       640.7 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  371460	       665.8 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  374377	       656.5 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  379184	       656.7 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  373996	       644.6 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  379674	       667.6 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  373341	       639.3 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concat-4              	  376243	       644.5 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  324207	       736.2 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  339820	       728.7 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  306860	       712.2 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  347976	       734.9 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  321382	       756.9 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  302342	       769.6 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  328280	       752.9 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  322860	       760.4 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  333417	       737.3 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/concatbytes-4         	  329361	       737.9 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  712573	       309.8 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  751999	       310.4 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  771172	       303.6 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  780552	       305.2 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  834699	       305.5 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  771480	       303.6 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  760831	       300.4 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  796677	       307.0 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  823197	       309.6 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/bytestostring-4       	  748651	       298.2 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  687969	       350.7 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  715087	       345.9 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  704248	       346.2 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  700081	       341.8 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  690780	       350.2 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  673104	       347.7 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  658921	       352.3 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  711280	       351.6 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  733982	       349.5 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtobytes-4       	  671566	       352.2 ns/op	      64 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  249823	       973.5 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  255892	       954.9 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  236076	       962.0 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  243496	       966.8 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  239376	       965.1 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  251757	       948.1 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  257576	       971.7 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  238887	       969.5 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  234182	       958.7 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/stringtorunes-4       	  266006	       955.0 ns/op	     256 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  198516	      1154 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  203205	      1175 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  203655	      1154 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  206725	      1161 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  197665	      1173 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  207668	      1183 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  204742	      1179 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  198735	      1178 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  206802	      1181 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/runestostring-4       	  205395	      1173 ns/op	      80 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  659523	       369.8 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  632362	       363.9 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  624686	       372.3 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  645718	       366.0 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  639513	       373.3 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  649894	       365.4 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  651958	       372.6 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  630912	       373.3 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  688124	       374.0 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/grow-4                	  645471	       365.1 ns/op	     128 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  588318	       383.8 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  604280	       392.1 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  622884	       390.0 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  633973	       393.4 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  569212	       382.3 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  594279	       383.5 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  635893	       390.5 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  600556	       385.2 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  599960	       384.2 ns/op	       8 B/op	       1 allocs/op
+BenchmarkRuntimeLowerings/live_tainted/growbuf-4             	  631063	       387.9 ns/op	       8 B/op	       1 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	22588797	        10.44 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	23403128	        10.47 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	23722718	        10.44 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	22735219	        10.69 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	22756164	        10.31 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	23906137	        10.35 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	21380091	        10.32 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	23808025	        10.34 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	23053000	        10.30 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_object-4                   	23585403	        10.63 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 8903464	        27.72 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 8842353	        27.10 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 9028562	        26.73 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 9163128	        26.67 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 9202513	        26.51 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 9219824	        26.38 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 9118575	        26.40 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 8995228	        26.36 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 9251860	        26.57 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/clean_slice-4                    	 9321669	        26.48 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3314326	        71.96 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3346897	        73.49 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3270102	        71.69 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3338132	        72.01 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3294092	        72.81 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3374050	        72.24 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3338772	        72.56 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3298971	        73.18 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3154692	        73.52 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_16/tainted_slice-4                  	 3219181	        74.27 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	25825554	         9.610 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	26710004	         9.234 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	26047106	         9.152 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	26894504	         9.375 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	27632406	         9.271 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	27276223	         9.561 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	27618714	         9.049 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	26296568	         9.098 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	27194230	         9.108 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_object-4                 	26691828	         9.198 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 9122511	        26.17 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 9211060	        26.02 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 9088394	        26.31 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 9198547	        26.22 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 9137410	        26.18 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 9250743	        26.58 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 9311088	        26.48 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 9059836	        26.54 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 8975170	        28.31 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/clean_slice-4                  	 8968183	        26.68 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3328382	        72.74 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3262546	        73.99 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3286166	        74.25 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3237530	        73.20 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3328311	        73.32 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3211099	        74.14 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3298066	        73.70 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3288307	        74.05 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3239421	        74.32 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_4096/tainted_slice-4                	 3246657	        75.95 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	23766159	        10.25 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	23470734	        10.74 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	24064426	        10.25 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	24095954	        10.33 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	23822886	        10.45 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	23540985	        10.38 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	22235956	        10.34 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	23450592	        10.47 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	23703420	        10.35 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_object-4              	23187766	        10.28 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 9073376	        26.78 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 9116395	        27.20 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 8933178	        26.97 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 9010368	        26.35 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 9221319	        26.57 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 8385116	        26.76 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 8967993	        26.29 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 9026472	        27.87 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 9081991	        26.98 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/clean_slice-4               	 8844236	        27.06 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3273502	        72.29 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3283255	        72.77 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3243100	        73.86 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3267951	        74.14 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3196641	        75.28 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3229671	        74.41 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3181010	        75.35 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3215762	        74.74 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3199000	        74.48 ns/op	       0 B/op	       0 allocs/op
+BenchmarkQuickCheck/size_1048576/tainted_slice-4             	 3253580	        73.66 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest	246.778s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/heapranges/testcontrol
+2026/12/22 13:25:29 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/heapranges/testcontrol	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/owner/ownertest
+2026/12/22 13:25:32 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/owner/ownertest	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/propagation/propagationtest
+2026/12/22 13:25:35 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/propagation/propagationtest	0.009s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/sources/sourcestest
+2026/12/22 13:25:38 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/sources/sourcestest	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/vulnerability/taintedtest
+2026/12/22 13:25:40 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/vulnerability/taintedtest	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/iast/crypto/cipher
+2026/12/22 13:25:43 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/iast/crypto/cipher	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/iast/crypto/hash
+2026/12/22 13:25:46 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/iast/crypto/hash	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/iast/injection/command
+2026/12/22 13:25:48 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/iast/injection/command	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/iast/injection/sql
+2026/12/22 13:25:50 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/iast/injection/sql	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/build
+2026/12/22 13:25:53 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/build	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/spans/regression
+2026/12/22 13:25:55 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/spans/regression	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/spans/regression/orphanburst
+2026/12/22 13:25:58 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/spans/regression/orphanburst	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/spans/regression/saturation
+2026/12/22 13:26:00 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/spans/regression/saturation	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest
+2026/12/22 13:26:03 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+goos: linux
+goarch: amd64
+pkg: github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest
+cpu: AMD EPYC 9V74 80-Core Processor                
+BenchmarkSet-4                 	   20000	       241.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSet-4                 	   20000	       237.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSet-4                 	   20000	       254.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSet-4                 	   20000	       236.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSet-4                 	   20000	       260.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSet-4                 	   20000	       291.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSet-4                 	   20000	       214.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSet-4                 	   20000	       288.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSet-4                 	   20000	       313.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSet-4                 	   20000	       235.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       455.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       391.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       403.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       452.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       445.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       423.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       398.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       428.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       404.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkCopy-4                	   20000	       410.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     14249 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     13930 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     13905 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     13875 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     14043 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     14046 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     14222 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     14011 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     13922 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+BenchmarkSweepHookDeadSpan-4   	   20000	     14299 ns/op	      1024 objects/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest	26.096s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/heapranges/testcontrol
+2026/12/22 13:26:31 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/heapranges/testcontrol	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/owner/ownertest
+2026/12/22 13:26:34 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/owner/ownertest	0.009s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/propagation/propagationtest
+2026/12/22 13:26:36 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/propagation/propagationtest	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/taint/sources/sourcestest
+2026/12/22 13:26:39 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/taint/sources/sourcestest	0.008s
+otelc-test: github.com/DataDog/dd-iast-go/internal/vulnerability/taintedtest
+2026/12/22 13:26:41 Datadog Tracer v2.12.0 INFO: heap taint tracking: on
+PASS
+ok  	github.com/DataDog/dd-iast-go/internal/vulnerability/taintedtest	0.008s
