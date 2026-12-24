@@ -72,6 +72,18 @@ func (t *table) addSource(owner heapranges.Owner, p unsafe.Pointer, n uintptr, k
 	return t.addSourceLocked(s, owner, p, n, kind, origin, name, value)
 }
 
+// sensitiveOrigin is the bit of an origin that keeps the bytes of a sensitive source redacted, also after a
+// transform gives them the origin of another source.
+const sensitiveOrigin heapranges.Origin = 1 << 54
+
+// sensitiveSource reports whether a redaction pattern matches the name or the value of a source. It reads the
+// copies in the arena of the owner: a pattern match on the strings of the caller would make them escape, and
+// the hooks give them with a promise that they do not.
+func sensitiveSource(name, value []byte) bool {
+	return (config.RedactionNamePattern != nil && config.RedactionNamePattern.Match(name)) ||
+		(config.RedactionValuePattern != nil && config.RedactionValuePattern.Match(value))
+}
+
 // addSourceLocked makes a record and labels the memory, for a caller that pinned the owner and holds the slot lock.
 func (t *table) addSourceLocked(s *slot, owner heapranges.Owner, p unsafe.Pointer, n uintptr, kind heapranges.Kind, origin constants.Origin, name string, value string) bool {
 	name = namePrefix(name)
@@ -88,6 +100,9 @@ func (t *table) addSourceLocked(s *slot, owner heapranges.Owner, p unsafe.Pointe
 	copy(s.arena[nameEnd:valueEnd], value)
 	index := s.recordCount
 	label := heapranges.Origin(uint64(owner) | uint64(index)<<46)
+	if sensitiveSource(s.arena[start:nameEnd], s.arena[nameEnd:valueEnd]) {
+		label |= sensitiveOrigin
+	}
 	result := t.backend.set(p, n, label, kind)
 	if result == heapranges.SetNothing {
 		clear(s.arena[start:valueEnd])
