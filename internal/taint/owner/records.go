@@ -100,7 +100,6 @@ func (t *table) addSourceLocked(s *slot, owner heapranges.Owner, p unsafe.Pointe
 	s.records[index] = sourceRecord{origin: origin, nameStart: start, nameEnd: nameEnd, valueStart: nameEnd, valueEnd: valueEnd, truncated: truncated}
 	s.recordCount++
 	s.arenaUsed = valueEnd
-	telemetry.ExecutedSource.Add(origin)
 	return result == heapranges.SetComplete
 }
 

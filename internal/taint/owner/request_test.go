@@ -91,7 +91,7 @@ func TestRequestLabelsWithFakeBackend(t *testing.T) {
 	}
 	after := executedSources()
 	for origin, count := range map[constants.Origin]uint64{
-		constants.OriginHttpRequestUri: 1, constants.OriginHttpRequestPath: 2, constants.OriginHttpRequestQuery: 1, constants.OriginHttpRequestHeader: 2,
+		constants.OriginHttpRequestUri: 1, constants.OriginHttpRequestPath: 1, constants.OriginHttpRequestQuery: 1, constants.OriginHttpRequestHeader: 1,
 	} {
 		if after[origin]-before[origin] != count {
 			t.Errorf("executed sources of %v = %d, want %d", origin, after[origin]-before[origin], count)
@@ -106,11 +106,43 @@ func TestRequestLabelsWithFakeBackend(t *testing.T) {
 		fmt.Fprintf(&raw, "X-Header-%d: value-%d\r\n", i, i)
 	}
 	raw.WriteString("\r\n")
+	before = executedSources()
 	table.labelRequest(owner, readRequest(t, raw.String()))
 	if table.slots[0].recordCount != maxHeaderValues {
 		t.Fatalf("%d records for 100 header values, want %d", table.slots[0].recordCount, maxHeaderValues)
 	}
+	// The count is 1 for each origin that has a value: it does not follow the number of labels.
+	after = executedSources()
+	for origin, count := range after {
+		want := map[constants.Origin]uint64{constants.OriginHttpRequestUri: 1, constants.OriginHttpRequestPath: 1, constants.OriginHttpRequestHeader: 1}[origin]
+		if count-before[origin] != want {
+			t.Errorf("100 header values and no query string: executed sources of %v = %d, want %d", origin, count-before[origin], want)
+		}
+	}
 	table.finish(2)
+
+	// Values that are too short or too long for a label are counted, and an origin with no value is not.
+	owner = table.start(3)
+	before = executedSources()
+	table.labelRequest(owner, &http.Request{
+		RequestURI: strings.Repeat("u", maxSourceValue+1),
+		URL:        &url.URL{RawPath: "/", RawQuery: "q"},
+		Header:     http.Header{"Empty": {""}, "Short": {"s"}},
+		Body:       http.NoBody,
+	})
+	table.labelRequest(owner, &http.Request{URL: &url.URL{}, Header: http.Header{"Empty": {"", ""}}, Body: http.NoBody})
+	table.labelRequest(owner, &http.Request{Body: http.NoBody})
+	after = executedSources()
+	for origin, count := range after {
+		want := map[constants.Origin]uint64{constants.OriginHttpRequestUri: 1, constants.OriginHttpRequestPath: 1, constants.OriginHttpRequestQuery: 1, constants.OriginHttpRequestHeader: 1}[origin]
+		if count-before[origin] != want {
+			t.Errorf("values with no label: executed sources of %v = %d, want %d", origin, count-before[origin], want)
+		}
+	}
+	if table.slots[0].recordCount != 0 {
+		t.Fatalf("%d records for values that get no label", table.slots[0].recordCount)
+	}
+	table.finish(3)
 }
 
 func TestRequestLabelBounds(t *testing.T) {

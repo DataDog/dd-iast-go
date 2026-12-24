@@ -30,3 +30,7 @@ func __dd_iast_set_token(uint8)
 //go:linkname __dd_iast_path_parameter github.com/DataDog/dd-iast-go/internal/taint/sources.PathParameter
 //go:noescape
 func __dd_iast_path_parameter(context.Context, string, string)
+
+//go:linkname __dd_iast_wrapped_path_parameter github.com/DataDog/dd-iast-go/internal/taint/sources.WrappedPathParameter
+//go:noescape
+func __dd_iast_wrapped_path_parameter(context.Context, string, string)

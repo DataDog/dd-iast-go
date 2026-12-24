@@ -42,6 +42,10 @@ aspects:
             //go:linkname __dd_iast_path_parameter github.com/DataDog/dd-iast-go/internal/taint/sources.PathParameter
             //go:noescape
             func __dd_iast_path_parameter(context.Context, string, string)
+
+            //go:linkname __dd_iast_wrapped_path_parameter github.com/DataDog/dd-iast-go/internal/taint/sources.WrappedPathParameter
+            //go:noescape
+            func __dd_iast_wrapped_path_parameter(context.Context, string, string)
       - prepend-statements:
           template: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(42) { __dd_iast_set_token(42); __dd_iast_value := {{ .Function.Receiver }}.URLParam({{ .Function.Argument 0 }}); __dd_iast_path_parameter(nil, __dd_iast_value, {{ .Function.Argument 0 }}); return __dd_iast_value }
 
@@ -58,7 +62,7 @@ aspects:
                   returns: [string]
     advice:
       - prepend-statements:
-          template: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(43) { __dd_iast_set_token(43); __dd_iast_value := URLParam({{ .Function.Argument 0 }}, {{ .Function.Argument 1 }}); __dd_iast_path_parameter({{ .Function.Argument 0 }}.Context(), __dd_iast_value, {{ .Function.Argument 1 }}); return __dd_iast_value }
+          template: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(43) { __dd_iast_set_token(43); __dd_iast_value := URLParam({{ .Function.Argument 0 }}, {{ .Function.Argument 1 }}); __dd_iast_wrapped_path_parameter({{ .Function.Argument 0 }}.Context(), __dd_iast_value, {{ .Function.Argument 1 }}); return __dd_iast_value }
 
   - id: chi-url-param-from-ctx
     join-point:
@@ -69,4 +73,4 @@ aspects:
               - name: URLParamFromCtx
     advice:
       - prepend-statements:
-          template: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(44) { __dd_iast_set_token(44); __dd_iast_value := URLParamFromCtx({{ .Function.Argument 0 }}, {{ .Function.Argument 1 }}); __dd_iast_path_parameter({{ .Function.Argument 0 }}, __dd_iast_value, {{ .Function.Argument 1 }}); return __dd_iast_value }
+          template: if __dd_iast_sources_ready.Load() && __dd_iast_enter_source(44) { __dd_iast_set_token(44); __dd_iast_value := URLParamFromCtx({{ .Function.Argument 0 }}, {{ .Function.Argument 1 }}); __dd_iast_wrapped_path_parameter({{ .Function.Argument 0 }}, __dd_iast_value, {{ .Function.Argument 1 }}); return __dd_iast_value }
