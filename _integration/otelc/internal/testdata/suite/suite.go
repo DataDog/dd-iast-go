@@ -73,6 +73,10 @@ var (
 		{"crypto/md5", "otelc_decl_md5.go", "md5_declarations", []string{"md5_new", "md5_sum"}},
 		{"crypto/sha1", "otelc_decl_sha1.go", "sha1_declarations", []string{"sha1_new", "sha1_sum"}},
 	}
+	injectionPackages = []sinkPackage{
+		{"database/sql", "otelc_decl_sql.go", "sql_declarations", []string{"sql_db_querycontext", "sql_db_execcontext", "sql_db_preparecontext", "sql_tx_querycontext", "sql_tx_execcontext", "sql_tx_preparecontext", "sql_conn_querycontext", "sql_conn_execcontext", "sql_conn_preparecontext"}},
+		{"os/exec", "otelc_decl_exec.go", "exec_declarations", []string{"exec_start"}},
+	}
 	cipherPackages = []sinkPackage{
 		{"crypto/des", "otelc_decl_des.go", "des_declarations", []string{"des_new_cipher", "des_new_triple_des_cipher"}},
 		{"crypto/rc4", "otelc_decl_rc4.go", "rc4_declarations", []string{"rc4_new_cipher"}},
@@ -113,6 +117,9 @@ func Run(t *testing.T, cfg Config) {
 	t.Run("PKCS12", func(t *testing.T) { checkPKCS12(t, cfg) })
 	t.Run("WeakCipherNotSinks", checkWeakCipherNotSinks)
 
+	t.Run("SQLInjection", func(t *testing.T) { checkSQLInjection(t, cfg) })
+	t.Run("CommandInjection", func(t *testing.T) { checkCommandInjection(t, cfg) })
+
 	t.Run("OrphanBurst", checkOrphanBurst)
 	t.Run("SpanFinish", checkSpanFinish)
 }
@@ -146,6 +153,10 @@ func checkInstrumentedSinks(t *testing.T, cfg Config) {
 	expected := map[constants.VulnerabilityType]uint64{
 		constants.VulnerabilityTypeWeakHash:   sinkCount(hash),   // md4: 1, md5: 2, sha1: 2
 		constants.VulnerabilityTypeWeakCipher: sinkCount(cipher), // des: 2, rc4: 1, blowfish: 2, rc2: 1, pkcs12: 2
+	}
+	if cfg.Cipher {
+		expected[constants.VulnerabilityTypeSqlInjection] = 9
+		expected[constants.VulnerabilityTypeCommandInjection] = 1
 	}
 	require.EqualValues(t, 5, expected[constants.VulnerabilityTypeWeakHash])
 
@@ -238,8 +249,11 @@ func checkMatchedRules(t *testing.T, cfg Config) {
 		"add_file:github.com/DataDog/dd-trace-go/v2/ddtrace/tracer:span_finish_declarations=otelc_decl_finish.go",
 	}
 	hash, cipher := cfg.packages()
-	for _, pkg := range append(append([]sinkPackage(nil), hash...), cipher...) {
-		// iast/crypto/hash/otelc.yml and iast/crypto/cipher/otelc.yml
+	packages := append(append([]sinkPackage(nil), hash...), cipher...)
+	if cfg.Cipher {
+		packages = append(packages, injectionPackages...)
+	}
+	for _, pkg := range packages {
 		expected = append(expected, "add_file:"+pkg.module+":"+pkg.declarations+"="+pkg.file)
 		for _, rule := range pkg.rules {
 			expected = append(expected, "inject_code:"+pkg.module+":"+rule)
@@ -282,7 +296,7 @@ func checkMatchedRules(t *testing.T, cfg Config) {
 		"github.com/DataDog/dd-iast-go/internal/build":     true,
 		"github.com/DataDog/dd-trace-go/v2/ddtrace/tracer": true,
 	}
-	for _, pkg := range append(append([]sinkPackage(nil), hashPackages...), cipherPackages...) {
+	for _, pkg := range append(append(append([]sinkPackage(nil), hashPackages...), cipherPackages...), injectionPackages...) {
 		ours[pkg.module] = true
 	}
 	for _, other := range remaining {
