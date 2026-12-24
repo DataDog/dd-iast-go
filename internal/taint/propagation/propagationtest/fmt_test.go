@@ -82,12 +82,14 @@ type fixture struct {
 	// value is first, a newline and a zero byte that are clean, then last. Its mask is AAAA..BBBBB.
 	value string
 	a, b  heapranges.Origin
+	// body is the label that a read of the body of the request sets.
+	body heapranges.Origin
 }
 
 func newFixture(t *testing.T) (fixture, func()) {
 	t.Helper()
-	ctx, _, finish := sampledRequest(t)
-	f := fixture{ctx: ctx}
+	ctx, body, finish := sampledRequest(t)
+	f := fixture{ctx: ctx, body: body}
 	f.first, f.a = sourceValue(ctx, t, "a", "a\"é")
 	f.last, f.b = sourceValue(ctx, t, "b", "😀z")
 	f.value = f.first + "\n\x00" + f.last

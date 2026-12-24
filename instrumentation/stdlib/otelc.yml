@@ -569,3 +569,19 @@ jsonv2_unmarshal_object_any:
   do:
     - inject_code:
         raw: if __dd_iast_json_ready() && __dd_iast_json_enter_object(137) { object, err := unmarshalObjectAny(dec, uo); __dd_iast_json_object_keys(object); return object, err }
+
+multipart_declarations:
+  target: mime/multipart
+  do:
+    - add_file:
+        file: otelc_decl_multipart.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+multipart_reader_read_form:
+  target: mime/multipart
+  where:
+    func: readForm
+    recv: "*Reader"
+  do:
+    - inject_code:
+        raw: if __dd_iast_multipart_ready.Load() && __dd_iast_multipart_enter(140) { return __dd_iast_multipart_read_form(r, maxMemory) }

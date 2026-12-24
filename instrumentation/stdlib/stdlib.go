@@ -4,7 +4,7 @@
 // Copyright 2026-present Datadog, Inc.
 
 // Package stdlib holds the rules that keep taint ranges through standard library functions that copy bytes with
-// no runtime hook.
+// no runtime hook, and the rule that gives their origin to the values of a multipart form.
 //
 // # Bypass tokens
 //
@@ -25,6 +25,10 @@
 //	110 to 119  io readers  110 to 113 (the readers of bytes and of strings)
 //	130 to 139  encoding/json  130 to 133 (the first implementation), 134 to 137 (the second one); 120 to 129
 //	                           belong to the SQL sanitizers
+//	140 to 149  mime/multipart  140
 package stdlib
 
-import _ "github.com/DataDog/dd-iast-go/internal/taint/propagation" // The hooks call into this package.
+import (
+	_ "github.com/DataDog/dd-iast-go/internal/taint/propagation" // The hooks call into this package.
+	_ "github.com/DataDog/dd-iast-go/internal/taint/sources"     // The hook of mime/multipart calls into this package.
+)

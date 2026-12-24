@@ -214,6 +214,12 @@ var taintMemoryWaitsFailed atomic.Int64
 var noFreeTaintMemory atomic.Bool
 
 func (tr transport) send(r request) (string, error) {
+	body, _, err := tr.exchange(r)
+	return body, err
+}
+
+// exchange is send for a test that also needs the headers of the response.
+func (tr transport) exchange(r request) (string, http.Header, error) {
 	waitForTaintMemory()
 	method := r.method
 	if method == "" {
@@ -221,7 +227,7 @@ func (tr transport) send(r request) (string, error) {
 	}
 	sent, err := http.NewRequest(method, tr.server.URL+r.target, r.body)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if r.contentType != "" {
 		sent.Header.Set("Content-Type", r.contentType)
@@ -231,20 +237,20 @@ func (tr transport) send(r request) (string, error) {
 	}
 	response, err := tr.client.Do(sent)
 	if err != nil {
-		return "", fmt.Errorf("%s %s: %w", tr.name, r.target, err)
+		return "", nil, fmt.Errorf("%s %s: %w", tr.name, r.target, err)
 	}
 	body, err := io.ReadAll(response.Body)
 	_ = response.Body.Close()
 	if err != nil {
-		return "", fmt.Errorf("%s %s: %w", tr.name, r.target, err)
+		return "", nil, fmt.Errorf("%s %s: %w", tr.name, r.target, err)
 	}
 	if want := map[bool]string{false: "HTTP/1.1", true: "HTTP/2.0"}[tr.http2]; response.Proto != want {
-		return "", fmt.Errorf("%s %s: the response used %s, want %s", tr.name, r.target, response.Proto, want)
+		return "", nil, fmt.Errorf("%s %s: the response used %s, want %s", tr.name, r.target, response.Proto, want)
 	}
 	if response.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("%s %s: status %d: %s", tr.name, r.target, response.StatusCode, body)
+		return "", nil, fmt.Errorf("%s %s: status %d: %s", tr.name, r.target, response.StatusCode, body)
 	}
-	return string(body), nil
+	return string(body), response.Header, nil
 }
 
 func (tr transport) do(t *testing.T, r request) string {
