@@ -29,6 +29,42 @@ type fakeBackend struct {
 	sets         atomic.Int64
 	lastOrigin   atomic.Uint64
 	rangeData    []heapranges.Range
+	mu           sync.Mutex
+	// +checklocks:mu
+	calls []fakeCall
+	// +checklocks:mu
+	labels map[unsafe.Pointer]heapranges.Origin
+	// +checklocks:mu
+	onSet func(unsafe.Pointer, heapranges.Origin)
+}
+
+type fakeCall struct {
+	clear  bool
+	p      unsafe.Pointer
+	n      uintptr
+	origin heapranges.Origin
+	kind   heapranges.Kind
+}
+
+// track makes the backend keep the last label of each address, and report it as the range of that address.
+func (f *fakeBackend) track(onSet func(unsafe.Pointer, heapranges.Origin)) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.labels = make(map[unsafe.Pointer]heapranges.Origin)
+	f.onSet = onSet
+}
+
+func (f *fakeBackend) label(p unsafe.Pointer) (heapranges.Origin, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	origin, ok := f.labels[p]
+	return origin, ok
+}
+
+func (f *fakeBackend) recorded() []fakeCall {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]fakeCall(nil), f.calls...)
 }
 
 func fake() *fakeBackend {
@@ -46,15 +82,41 @@ func (f *fakeBackend) backend() rangeBackend {
 		start:   func(_ uint32, _ uint64) bool { f.starts.Add(1); return f.enabled.Load() && f.acceptStart.Load() },
 		end:     func(_ uint32, _ uint64) bool { f.ends.Add(1); return true },
 		attach:  func(_ uint32, _ uint64) bool { f.attaches.Add(1); return f.enabled.Load() && f.acceptAttach.Load() },
-		set: func(_ unsafe.Pointer, _ uintptr, origin heapranges.Origin, _ heapranges.Kind) heapranges.SetResult {
+		set: func(p unsafe.Pointer, n uintptr, origin heapranges.Origin, kind heapranges.Kind) heapranges.SetResult {
 			f.sets.Add(1)
 			f.lastOrigin.Store(uint64(origin))
-			if f.enabled.Load() && f.acceptSet.Load() {
-				return heapranges.SetComplete
+			if !f.enabled.Load() || !f.acceptSet.Load() {
+				return heapranges.SetNothing
 			}
-			return heapranges.SetNothing
+			f.mu.Lock()
+			f.calls = append(f.calls, fakeCall{p: p, n: n, origin: origin, kind: kind})
+			if f.labels != nil {
+				f.labels[p] = origin
+			}
+			onSet := f.onSet
+			f.mu.Unlock()
+			if onSet != nil {
+				onSet(p, origin)
+			}
+			return heapranges.SetComplete
 		},
-		ranges: func(_ unsafe.Pointer, _ uintptr, buf []heapranges.Range) []heapranges.Range {
+		clear: func(p unsafe.Pointer, n uintptr) {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			f.calls = append(f.calls, fakeCall{clear: true, p: p, n: n})
+		},
+		mayHaveTaint: func(p unsafe.Pointer, _ uintptr) bool {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			_, labelled := f.labels[p]
+			return labelled || len(f.rangeData) != 0
+		},
+		ranges: func(p unsafe.Pointer, n uintptr, buf []heapranges.Range) []heapranges.Range {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if origin, labelled := f.labels[p]; labelled && f.rangeData == nil {
+				return append(buf, heapranges.Range{Len: uint32(n), Origin: origin}) //nolint:gosec // Test lengths are small.
+			}
 			return append(buf, f.rangeData...)
 		},
 	}

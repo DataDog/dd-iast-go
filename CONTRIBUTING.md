@@ -87,8 +87,8 @@ otelc supports them. Use a separate `GOCACHE` for each tool (see
 [`_integration/otelc/doc.go`](_integration/otelc/doc.go)):
 
 ```console
-go -C _integration/otelc tool orchestrion go test -shuffle=on .
-go -C _integration/otelc tool otelc go test -shuffle=on .
+go -C _integration/otelc tool orchestrion go test -shuffle=on . ./internal/... ./internal/testdata/sentinel
+go -C _integration/otelc tool otelc go test -shuffle=on . ./internal/... ./internal/testdata/sentinel
 go -C _integration/otelc/setups/hashonly tool otelc go test -shuffle=on ./...
 go -C _integration/otelc/setups/rootandhash tool otelc go test -shuffle=on ./...
 ```
@@ -169,11 +169,13 @@ for module in . benchmarks/overhead \
     _integration/otelc/setups/hashonly _integration/otelc/setups/rootandhash; do
   (cd "${module}" && golangci-lint run ./...)
 done
-(cd _integration/otelc && golangci-lint run ./... ./internal/testdata/suite)
+(cd _integration/otelc && golangci-lint run ./... ./internal/testdata/suite \
+    ./internal/testdata/initsinks ./internal/testdata/sentinel \
+    ./internal/testdata/cmd/sentinel)
 ```
 
 The `./...` pattern does not select the packages below a `testdata` directory,
-so the last command names such a package explicitly.
+so the last command names each such package explicitly.
 
 CI also checks formatting, licenses, test coverage, end-to-end tests with both
 tools, runtime overhead benchmarks, and system tests.

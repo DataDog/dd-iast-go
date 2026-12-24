@@ -10,11 +10,17 @@
 package heartbeat
 
 import (
+	"sync/atomic"
+
 	"github.com/DataDog/dd-iast-go/internal/config"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/model/constants"
+	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
 )
+
+// reportedDroppedWrites is the runtime count of dropped labels at the last heartbeat. The runtime count never resets.
+var reportedDroppedWrites atomic.Uint64
 
 // CountFunc submits value to the count metric name of the IAST telemetry
 // namespace, with tags.
@@ -99,6 +105,9 @@ func Report(metrics Metrics) {
 	}
 	if cnt := telemetry.HeapTaintProbeFailures.Swap(0); cnt != 0 {
 		count("taint.self_test.failure", nil, float64(cnt))
+	}
+	if dropped := heapranges.DroppedWrites(); dropped != 0 {
+		telemetry.TaintDropped[telemetry.TaintBudget].Add(dropped - reportedDroppedWrites.Swap(dropped))
 	}
 	for i := range telemetry.TaintDropped {
 		if cnt := telemetry.TaintDropped[i].Swap(0); cnt != 0 {

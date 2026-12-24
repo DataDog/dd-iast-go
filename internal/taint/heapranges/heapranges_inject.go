@@ -186,6 +186,20 @@ func wovenCopy(ddheapunsafe.Pointer, ddheapunsafe.Pointer, uintptr, Kind, Owner,
 //go:noescape
 func wovenMap(ddheapunsafe.Pointer, uintptr, []Input, []Segment, Kind, Owner, ddheapunsafe.Pointer) bool
 
+//go:linkname wovenRecordRanges
+//go:noescape
+func wovenRecordRanges(ddheapunsafe.Pointer, ddheapunsafe.Pointer, uintptr, uint64, ddheapunsafe.Pointer)
+
+//go:linkname wovenApplyRanges
+//go:noescape
+func wovenApplyRanges(ddheapunsafe.Pointer, ddheapunsafe.Pointer, uintptr, Kind, Owner, ddheapunsafe.Pointer) bool
+
+//go:linkname wovenDroppedWrites
+func wovenDroppedWrites() uint64
+
+//go:linkname wovenSetReadAllReady
+func wovenSetReadAllReady(bool)
+
 //go:linkname testRecord
 func testRecord(uint32, uint32, uint32) uint32
 
@@ -491,6 +505,11 @@ var _ = func() bool {
 		_, ok := allocator.allocate()
 		return ok, allocator.mapped.Load()
 	}
+	ddheapknobs.PauseRefiller = func(paused bool) {
+		if worker := activeWorker.Load(); worker != nil {
+			worker.paused.Store(paused)
+		}
+	}
 	ddheapknobs.InitSlabWorker = func(limit uint64) (uint32, uint64, bool) {
 		worker, ok := newSlabWorker(limit)
 		if !ok {
@@ -510,6 +529,10 @@ var _ = func() bool {
 	runtimeSet = wovenSet
 	runtimeCopy = wovenCopy
 	runtimeMap = wovenMap
+	runtimeRecordRanges = wovenRecordRanges
+	runtimeApplyRanges = wovenApplyRanges
+	runtimeDroppedWrites = wovenDroppedWrites
+	runtimeSetReadAllReady = wovenSetReadAllReady
 	runtimeGoroutineOwner = wovenGoroutineOwner
 	runtimeSetGoroutineOwner = wovenSetGoroutineOwner
 	runtimeSetGoroutineToken = wovenSetGoroutineToken
