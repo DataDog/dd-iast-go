@@ -1,0 +1,157 @@
+body arena.go freeUserArenaChunk bdc9d7d7b6dbc086e5af9ef1f0e78a81aa528b76275a6c9b186b5fd1436142f4
+body malloc.go freegc fcaab0e36d29d7f62c7e08057e06e5a778c1f7f929ad7a8537d58c019edf2bab
+body mbitmap.go (*mspan).countAlloc d695b3240552822623b6f1cb537ae7257128ecafbb3c6016505b8bb27ba69c49
+body mbitmap.go (*mspan).isFree 582e066ddf5aa1124cdb8c8ff39eae4a7bf1a1f77d31da7f668d86cffbdde5b8
+body mbitmap.go (*mspan).objIndex ac6888593ee805cdb84981d6735ba7663e481e4f92800dbf5d781c0730860acf
+body mcache.go (*mcache).addReusableNoscan 3f1a749862c3f8f7c9fc097083975fb962eaf39f1182c43202881ca3bbd88ab0
+body mem.go sysAlloc 18916bcc200af31b5a9e87ac166be37a8474f5fdabc26896e071215ae384b61c
+body mfinal.go KeepAlive 1628ff9cbf097c8e561421ca8a0be8a4c96ad0627817bf20aebe5876ccb25632
+body mgcmark_greenteagc.go (*mspan).markBitsForIndex 8ce945f782e0028513e335eb85e2b618b4dd83257843e8ad507a6ce55e6dc0e0
+body mgcmark_greenteagc.go (*mspan).moveInlineMarks a187658513ce584ec098ec9b30835e8af07ed7021d7b8469821967df06945afb
+body mgcmark_nogreenteagc.go (*mspan).markBitsForIndex 721154a2a4a50ac2c22493889b010eddb4fc0ade79d97c8708a6485ebe321329
+body mgcmark_nogreenteagc.go (*mspan).moveInlineMarks 16ef639060d143f4c76b49dc509d9cb6e88937537d33a54cc15dd69d486c19eb
+body mgcsweep.go (*sweepLocked).sweep 80d42502140fbe4c3d7f563ff46c9b44d9a9f8cd2ed190bd356cabe2abae318b
+body mheap.go (*gcBits).bitp 1b07fa435b174bc829163924653dde6d9b4411d71f910235ef672494145fb051
+body mheap.go (*gcBits).bytep 20d8a8cd5e5e13a2104db03174898d9e003ffa4ecac9b5238d8764cba21483de
+body mheap.go (*mSpanStateBox).get f70b77d1e63b9036df136bc3c47ba7f758eae84f953ddd2a4213fb24240e962c
+body mheap.go (*mheap).freeManual 8427f26f0d311e634d5b304e95ac4649eba75d0f59dbc39caea38d2d45b393bc
+body mheap.go (*mheap).freeSpan 190456dc1c2fcfb4d96e625f4aeb4500a6f9181c0cdf98311de1ec7a61017ca3
+body mheap.go (*mspan).base e3859bbc38b511af660b787b1c6af96d80781794893e8b1b28081beb2fc1654a
+body mheap.go (*mspan).init 25177569dbc28998145de3458dd51b7687c8bb2da821498303b5bff56bbe3ac0
+body mheap.go spanOfHeap 8d1ee051af8e7edba1f7ec055e51e762d482b29b1c16a1a39038def52a258397
+body mstats.go (*sysMemStat).add 0f41a39f8a0e91578fc609a8bd330f02b8e0d53acf07bb539e698cd331646c83
+body runtime1.go acquirem b50cf2cd6c3464265352bc21bb08a4c02c31e3f12e5a7c5259861c14816e98ed
+body runtime1.go releasem ab3d532d43c6027d9997a0aa7e9e098388c4d2cc5caaea529fa21ae687afebcc
+body runtime2.go (puintptr).ptr 91ce2cb33024e928c96a70904ae9c8e90d8319e53dcceab4bd4feaf061ea2aac
+body stubs.go noescape f50f07b152d0c3477e7b0dc1722cbc2ff63a5d85054bbf7b25b865f192aa3cc8
+call arena.go (*mheap).allocUserArenaChunk s.init(uintptr(v)+i, userArenaChunkPages)
+call arena.go (*userArena).free freeUserArenaChunk(s, a.refs[i])
+call arena.go (*userArena).free freeUserArenaChunk(s, a.refs[len(a.refs)-1])
+call malloc.go freegc c.addReusableNoscan(spc, uintptr(v))
+call mgcsweep.go (*sweepLocked).sweep mheap_.freeSpan(s)
+call mgcsweep.go (*sweepLocked).sweep mheap_.freeSpan(s)
+call mgcsweep.go (*sweepLocked).sweep s.countAlloc()
+call mgcwork.go freeSomeWbufs mheap_.freeManual(span, spanAllocWorkBuf)
+call mheap.go (*mheap).initSpan s.init(base, npages)
+call slice.go growsliceBufNoAlias freegc(oldPtr, uintptr(oldCap)*et.Size_, noscan)
+call slice.go growsliceNoAlias freegc(oldPtr, uintptr(oldCap)*et.Size_, noscan)
+call stack.go freeStackSpans mheap_.freeManual(s, spanAllocStack)
+call stack.go freeStackSpans mheap_.freeManual(s, spanAllocStack)
+call stack.go stackfree mheap_.freeManual(s, spanAllocStack)
+call stack.go stackpoolfree mheap_.freeManual(s, spanAllocStack)
+declaration stubs.go func getg() *g
+reference arena.go (*mheap).allocUserArenaChunk s.init
+reference arena.go (*userArena).free freeUserArenaChunk
+reference arena.go (*userArena).free freeUserArenaChunk
+reference malloc.go freegc c.addReusableNoscan
+reference mgcsweep.go (*sweepLocked).sweep mheap_.freeSpan
+reference mgcsweep.go (*sweepLocked).sweep mheap_.freeSpan
+reference mgcsweep.go (*sweepLocked).sweep s.countAlloc
+reference mgcwork.go freeSomeWbufs mheap_.freeManual
+reference mheap.go (*mheap).initSpan s.init
+reference slice.go growsliceBufNoAlias freegc
+reference slice.go growsliceNoAlias freegc
+reference stack.go freeStackSpans mheap_.freeManual
+reference stack.go freeStackSpans mheap_.freeManual
+reference stack.go stackfree mheap_.freeManual
+reference stack.go stackpoolfree mheap_.freeManual
+special mheap.go _KindSpecialBubble = 9
+special mheap.go _KindSpecialCheckFinalizer = 8
+special mheap.go _KindSpecialCleanup = 7
+special mheap.go _KindSpecialFinalizer = 2
+special mheap.go _KindSpecialPinCounter = 6
+special mheap.go _KindSpecialProfile = 4
+special mheap.go _KindSpecialReachable = 5
+special mheap.go _KindSpecialSecret = 10
+special mheap.go _KindSpecialTinyBlock = 1
+special mheap.go _KindSpecialWeakHandle = 3
+sweep order 001 s.specials
+sweep order 002 newSpecialsIter(s)
+sweep order 003 mbits.setMarkedNonAtomic()
+sweep order 004 freeSpecial(special, unsafe.Pointer(p), size)
+sweep order 005 freeSpecial(special, unsafe.Pointer(p), size)
+sweep order 006 freeSpecial(special, unsafe.Pointer(p), size)
+sweep order 007 s.specials
+sweep order 008 spanHasNoSpecials(s)
+sweep order 009 s.moveInlineMarks(s.gcmarkBits)
+sweep order 010 s.countAlloc()
+type mbitmap.go markBits struct {
+	bytep *uint8
+	mask  uint8
+	index uintptr
+}
+type mheap.go gcBits struct {
+	_ sys.NotInHeap
+	x uint8
+}
+type mheap.go mspan struct {
+	_    sys.NotInHeap
+	next *mspan
+	prev *mspan
+	list *mSpanList
+
+	startAddr uintptr
+	npages    uintptr
+
+	manualFreeList gclinkptr
+
+	freeindex uint16
+
+	nelems uint16
+
+	freeIndexForScan uint16
+
+	allocCache uint64
+
+	allocBits  *gcBits
+	gcmarkBits *gcBits
+	pinnerBits *gcBits
+
+	sweepgen              uint32
+	divMul                uint32
+	allocCount            uint16
+	spanclass             spanClass
+	state                 mSpanStateBox
+	needzero              uint8
+	isUserArenaChunk      bool
+	allocCountBeforeCache uint16
+	elemsize              uintptr
+	limit                 uintptr
+	speciallock           mutex
+	specials              *special
+	userArenaChunkFree    addrRange
+	largeType             *_type
+}
+write arena.go (*mheap).allocUserArenaChunk s.freeindex = 1
+write malloc.go mallocgcLarge span.freeindex = 1
+write malloc.go nextFreeFast s.freeindex = freeidx
+write malloc_generated.go mallocgcSmallNoScanSC2 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallNoScanSC3 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallNoScanSC4 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallNoScanSC5 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallNoScanSC6 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallNoScanSC7 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallNoScanSlowPath span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallScanNoHeaderSC1 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallScanNoHeaderSC2 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallScanNoHeaderSC3 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallScanNoHeaderSC4 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallScanNoHeaderSC5 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallScanNoHeaderSC6 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallScanNoHeaderSC7 span.freeindex = freeidx
+write malloc_generated.go mallocgcSmallScanSlowPath span.freeindex = freeidx
+write malloc_generated.go mallocgcTinySC2 span.freeindex = freeidx
+write malloc_generated.go mallocgcTinySlowPath span.freeindex = freeidx
+write malloc_stubs.go nextFreeFastStub span.freeindex = freeidx
+write malloc_stubs.go nextFreeFastTiny span.freeindex = freeidx
+write mbitmap.go (*mspan).nextFreeIndex s.freeindex = sfreeindex
+write mbitmap.go (*mspan).nextFreeIndex s.freeindex = snelems
+write mbitmap.go (*mspan).nextFreeIndex s.freeindex = snelems
+write mcentral.go (*mcentral).cacheSpan s.freeindex = freeIndex
+write mgcsweep.go (*sweepLocked).sweep s.allocBits = s.gcmarkBits
+write mgcsweep.go (*sweepLocked).sweep s.freeindex = 0
+write mheap.go (*mheap).init h.spanalloc.zero = false
+write mheap.go (*mheap).initSpan s.allocBits = newAllocBits(uintptr(s.nelems))
+write mheap.go (*mheap).initSpan s.freeindex = 0
+write mheap.go (*mspan).init span.allocBits = nil
+write mheap.go (*mspan).init span.freeindex = 0
