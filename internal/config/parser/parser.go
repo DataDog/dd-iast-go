@@ -53,6 +53,10 @@ func ParseRegexp(value string) (*regexp.Regexp, error) {
 	return regexp.Compile(value)
 }
 
+func ParseRegexpCaseInsensitive(value string) (*regexp.Regexp, error) {
+	return regexp.Compile("(?i)" + value)
+}
+
 // BoolFromEnv resolves a boolean environment variable. An unset or invalid
 // value returns defaultValue with OriginDefault. raw is empty when envVar is
 // unset and contains the rejected input on a parse error.
