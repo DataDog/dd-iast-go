@@ -1,4 +1,15 @@
-version: v1.2.1-0
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+
+# otelc (go.opentelemetry.io/otelc) rules of the heap taint ranges. The
+# Orchestrion counterpart is orchestrion.yml.
+#
+# The minimum version is the first one that loads a rule file only one time
+# (otelc #1483). See internal/build/otelc.yml.
+version: v1.3.0
+
 span_field:
   target: runtime
   where:
@@ -82,12 +93,15 @@ lowering_growsliceBuf:
   do:
     - inject_code:
         raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(8) && ddiastTaintedGrow(oldPtr, newLen, num, et) { return ddiastHeapGrowslice(oldPtr, newLen, oldCap, num, et) }
+# otelc makes the application import "path". An application cannot import an
+# internal package of this module, so "path" is the root package, and "file"
+# is the path of the file from the root directory.
 runtime_code:
   target: runtime
   do:
     - add_file:
-        file: runtime_inject.go
-        path: github.com/DataDog/dd-iast-go/internal/taint/heapranges
+        file: internal/taint/heapranges/runtime_inject.go
+        path: github.com/DataDog/dd-iast-go
 sweep_clear:
   target: runtime
   where:
@@ -104,9 +118,10 @@ reusable_clear:
   do:
     - inject_code:
         raw: ddiastReusableTaint(ptr)
+# "path" is the root package for the same reason as in runtime_code.
 package_code:
   target: github.com/DataDog/dd-iast-go/internal/taint/heapranges
   do:
     - add_file:
-        file: heapranges_inject.go
-        path: github.com/DataDog/dd-iast-go/internal/taint/heapranges
+        file: internal/taint/heapranges/heapranges_inject.go
+        path: github.com/DataDog/dd-iast-go

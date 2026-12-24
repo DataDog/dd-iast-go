@@ -105,7 +105,7 @@ func TestHooksInstalledSelfTest(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			for _, name := range []string{"go.mod", "go.sum", "orchestrion.tool.go", "otel.instrumentation.go"} {
+			for _, name := range []string{"go.mod", "go.sum", "doc.go", "orchestrion.tool.go", "otel.instrumentation.go"} {
 				data, err := os.ReadFile(filepath.Join(root, name)) //nolint:gosec // The names are fixed test inputs.
 				if err != nil {
 					t.Fatal(err)

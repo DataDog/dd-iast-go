@@ -1,4 +1,5 @@
 "component","origin","license","copyright"
+"example.com/outside","https://example.com/outside","[]","[]"
 "github.com/DataDog/datadog-agent/comp/core/tagger/origindetection","https://github.com/DataDog/datadog-agent","['Apache-2.0']","['Datadog, Inc.']"
 "github.com/DataDog/datadog-agent/pkg/obfuscate","https://github.com/DataDog/datadog-agent","['Apache-2.0']","['Datadog, Inc.']"
 "github.com/DataDog/datadog-agent/pkg/opentelemetry-mapping-go/otlp/attributes","https://github.com/DataDog/datadog-agent","['Apache-2.0']","['Datadog, Inc.']"

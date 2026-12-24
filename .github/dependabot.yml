@@ -18,6 +18,7 @@ updates:
       - /_integration/otelc
       - /_integration/otelc/setups/hashonly
       - /_integration/otelc/setups/rootandhash
+      - /_integration/testdata/outside
       - /benchmarks/overhead
     schedule:
       interval: weekly
