@@ -100,6 +100,17 @@ func Report(metrics Metrics) {
 	if cnt := telemetry.HeapTaintProbeFailures.Swap(0); cnt != 0 {
 		count("taint.self_test.failure", nil, float64(cnt))
 	}
+	for i := range telemetry.TaintDropped {
+		if cnt := telemetry.TaintDropped[i].Swap(0); cnt != 0 {
+			count("taint.dropped", []string{"reason:" + telemetry.TaintDropReasons[i]}, float64(cnt))
+		}
+	}
+	if cnt := telemetry.TaintedRequests.Swap(0); cnt != 0 {
+		count("request.owner.bound", nil, float64(cnt))
+	}
+	if cnt := telemetry.ServerWrapperMissing.Swap(0); cnt != 0 {
+		count("taint.wrapper.missing", nil, float64(cnt))
+	}
 	if provider := telemetry.HeapTaintMemory(); provider != nil {
 		provider(func(name, tag string, value uint64) {
 			var tags []string

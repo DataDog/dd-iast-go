@@ -32,9 +32,13 @@ func (origin Origin) Owner() Owner {
 }
 
 var (
-	runtimeStartOwner func(uint32, uint64) bool
-	runtimeEndOwner   func(uint32, uint64) bool
-	runtimeOwnerLive  func(uint32, uint64) bool
+	runtimeStartOwner         func(uint32, uint64) bool
+	runtimeEndOwner           func(uint32, uint64) bool
+	runtimeOwnerLive          func(uint32, uint64) bool
+	runtimeGoroutineOwner     func() Owner
+	runtimeSetGoroutineOwner  func(Owner)
+	runtimeSetGoroutineToken  func(uint8)
+	runtimeTakeGoroutineToken func(uint8) bool
 )
 
 // StartOwner marks an unused slot and generation as live.
@@ -50,4 +54,31 @@ func EndOwner(slot uint32, generation uint64) bool {
 // OwnerLive reports whether the slot has the given live generation.
 func OwnerLive(slot uint32, generation uint64) bool {
 	return runtimeOwnerLive != nil && runtimeOwnerLive(slot, generation)
+}
+
+// GoroutineOwner returns the current goroutine's owner.
+func GoroutineOwner() Owner {
+	if runtimeGoroutineOwner == nil {
+		return NoOwner
+	}
+	return runtimeGoroutineOwner()
+}
+
+// SetGoroutineOwner sets the current goroutine's owner.
+func SetGoroutineOwner(owner Owner) {
+	if runtimeSetGoroutineOwner != nil {
+		runtimeSetGoroutineOwner(owner)
+	}
+}
+
+// SetGoroutineToken sets the current goroutine's bypass token.
+func SetGoroutineToken(token uint8) {
+	if runtimeSetGoroutineToken != nil {
+		runtimeSetGoroutineToken(token)
+	}
+}
+
+// TakeGoroutineToken consumes a matching bypass token.
+func TakeGoroutineToken(token uint8) bool {
+	return runtimeTakeGoroutineToken != nil && runtimeTakeGoroutineToken(token)
 }
