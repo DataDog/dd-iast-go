@@ -593,6 +593,8 @@ const (
 	ddiastKnobRuneLength
 	ddiastKnobHookCounts
 	ddiastKnobRuneGate
+	ddiastKnobMarkFailures
+	ddiastKnobMarkNoEntry
 )
 
 var (
@@ -607,6 +609,8 @@ var (
 	ddiastSetFailures    ddheapatomic.Uint32
 	ddiastCopyFailures   ddheapatomic.Uint32
 	ddiastMapFailures    ddheapatomic.Uint32
+	ddiastMarkFailures   ddheapatomic.Uint32
+	ddiastMarkNoEntry    ddheapatomic.Uint32
 	ddiastClearHooksOff  ddheapatomic.Uint32
 	ddiastWatchM         ddheapatomic.Uint64
 	ddiastWatchCount     uint32
@@ -1696,6 +1700,20 @@ func ddiastKnobFailCopy(attempt uint32) bool { return attempt < ddiastCopyFailur
 //go:nosplit
 func ddiastKnobFailMap(attempt uint32) bool { return attempt < ddiastMapFailures.Load() }
 
+//go:noinline
+//go:nosplit
+func ddiastKnobFailMark(attempt uint32) bool { return attempt < ddiastMarkFailures.Load() }
+
+//go:linkname ddiastTestMarkFailures github.com/DataDog/dd-iast-go/internal/taint/heapranges.testMarkFailures
+func ddiastTestMarkFailures(count uint32) {
+	ddiastSetTestKnob(&ddiastMarkFailures, ddiastKnobMarkFailures, count)
+}
+
+//go:linkname ddiastTestMarkNoEntry github.com/DataDog/dd-iast-go/internal/taint/heapranges.testMarkNoEntry
+func ddiastTestMarkNoEntry(value uint32) {
+	ddiastSetTestKnob(&ddiastMarkNoEntry, ddiastKnobMarkNoEntry, value)
+}
+
 //go:linkname ddiastTestClearFailures github.com/DataDog/dd-iast-go/internal/taint/heapranges.testClearFailures
 func ddiastTestClearFailures(count uint32) {
 	ddiastSetTestKnob(&ddiastClearFailures, ddiastKnobClearFailures, count)
@@ -1917,6 +1935,168 @@ func ddiastClear(p ddheapunsafe.Pointer, n uintptr, scratch ddheapunsafe.Pointer
 	}
 	ddiastLeave(mp, processor)
 	KeepAlive(p)
+}
+
+// ddiastPrepareMark reports the new chain length, the record kind, whether the
+// chain changed, whether the interval holds a marked range, and whether the
+// chain is valid.
+//
+//go:nosplit
+func ddiastPrepareMark(entry uint32, start, end, extent uint32, marks uint8, work *[64]ddiastRange) (uint32, uint8, bool, bool, bool) {
+	var count uint32
+	var kind uint8
+	var changed, marked bool
+	var lastEnd uint64
+	for records := 0; records < 16 && entry != 0; records++ {
+		if !ddiastRecordEntry(entry) || (entry-1)&(ddiastSlabUnits-1) > ddiastSlabUnits-2 {
+			return 0, 0, false, false, false
+		}
+		address := ddiastSlabAddress(entry)
+		if address == 0 {
+			return 0, 0, false, false, false
+		}
+		record := (*ddiastRecord)(ddheapunsafe.Pointer(address))
+		if record.count == 0 || record.count > 4 || record.kind > 2 || (records != 0 && record.kind != kind) {
+			return 0, 0, false, false, false
+		}
+		kind = record.kind
+		for i := uint8(0); i < record.count; i++ {
+			item := record.ranges[i]
+			itemEnd := uint64(item.offset) + uint64(item.length)
+			if item.length == 0 || uint64(item.offset) < lastEnd || itemEnd > uint64(extent) {
+				return 0, 0, false, false, false
+			}
+			lastEnd = itemEnd
+			inside := itemEnd > uint64(start) && item.offset < end
+			known := item.flags&ddiastFlagConflict == 0 && item.origin&ddiastOriginGenerationMask != 0
+			if !inside || !known || item.marks&marks == marks {
+				marked = marked || (inside && known)
+				var ok bool
+				count, ok = ddiastAppendWriteRange(work, count, item, kind, extent)
+				if !ok {
+					return 0, 0, false, false, false
+				}
+				continue
+			}
+			lo, hi := item.offset, uint32(itemEnd)
+			if lo < start {
+				lo = start
+				var ok bool
+				count, ok = ddiastAppendWriteRange(work, count, ddiastSetPiece(item, item.offset, start), kind, extent)
+				if !ok {
+					return 0, 0, false, false, false
+				}
+			}
+			if hi > end {
+				hi = end
+			}
+			piece := ddiastSetPiece(item, lo, hi)
+			if piece.origin&ddiastOriginGenerationMask != 0 {
+				piece.marks |= marks
+				marked = true
+			}
+			changed = true
+			var ok bool
+			count, ok = ddiastAppendWriteRange(work, count, piece, kind, extent)
+			if !ok {
+				return 0, 0, false, false, false
+			}
+			if itemEnd > uint64(end) {
+				count, ok = ddiastAppendWriteRange(work, count, ddiastSetPiece(item, end, uint32(itemEnd)), kind, extent)
+				if !ok {
+					return 0, 0, false, false, false
+				}
+			}
+		}
+		entry = record.next.Load()
+	}
+	if entry != 0 {
+		return 0, 0, false, false, false
+	}
+	return count, kind, changed, marked, true
+}
+
+// ddiastMark adds the mark bits to each range of known origin in the
+// interval. A failure poisons the object, because a partial mark is not
+// permitted.
+//
+//go:linkname ddiastMark github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenMark
+//go:nosplit
+func ddiastMark(p ddheapunsafe.Pointer, n uintptr, marks uint8, scratch ddheapunsafe.Pointer) bool {
+	gate := ddiastHeapGate.Load()
+	if gate != 1 {
+		start, end := ddiastProbeStart.Load(), ddiastProbeEnd.Load()
+		address := uintptr(p)
+		if gate != 0 || start == 0 || address < start || address >= end || n > end-address {
+			return false
+		}
+	}
+	if marks == 0 {
+		return false
+	}
+	knobs := ddiastTestKnobs.Load()
+	span, offset, index := ddiastClassify(p, n)
+	if span == nil {
+		return false
+	}
+	mp, processor := ddiastEnter()
+	if mp != nil && knobs&ddiastKnobMarkNoEntry != 0 {
+		ddiastLeave(mp, processor)
+		mp = nil
+	}
+	if mp == nil {
+		if ddiastRecordEntry(ddiastReadEntry(span, index)) {
+			if old, ok := ddiastPoisonEntry(span, index); ok && ddiastRecordEntry(old) {
+				ddiastNoPDrop.Add(1)
+				ddiastRetireWriter(ddiastSlabCount, old, ddiastRetireRecord, knobs)
+			}
+		}
+		KeepAlive(p)
+		return false
+	}
+	work := (*[64]ddiastRange)(scratch)
+	result := false
+	for attempt := 0; attempt < 4; attempt++ {
+		old := ddiastReadEntry(span, index)
+		if old == 0 || old == ddiastEntryPrivate || old == ddiastEntryPoison {
+			break
+		}
+		count, kind, changed, marked, ok := ddiastPrepareMark(old, uint32(offset), uint32(offset+n), uint32(span.elemsize), marks, work)
+		if !ok {
+			ddiastPoisonAndRetire(span, index, processor, knobs)
+			break
+		}
+		if !changed {
+			result = marked
+			break
+		}
+		next, ok := ddiastBuildWriteChain(work, count, kind, processor, knobs)
+		if !ok {
+			if processor < ddiastSlabCount {
+				state := &ddiastRetireState[processor]
+				state.dropped.Store(state.dropped.Load() + 1)
+			}
+			ddiastPoisonAndRetire(span, index, processor, knobs)
+			break
+		}
+		fail := false
+		if knobs&ddiastKnobMarkFailures != 0 {
+			fail = ddiastKnobFailMark(uint32(attempt))
+		}
+		if !fail && ddiastPublishEntry(span, index, old, next, processor, knobs) {
+			result = marked
+			break
+		}
+		if ddiastRecordEntry(next) {
+			ddiastRetireWriter(processor, next, ddiastRetireRecord, knobs)
+		}
+		if attempt == 3 {
+			ddiastPoisonAndRetire(span, index, processor, knobs)
+		}
+	}
+	ddiastLeave(mp, processor)
+	KeepAlive(p)
+	return result
 }
 
 type ddiastSetWork struct {

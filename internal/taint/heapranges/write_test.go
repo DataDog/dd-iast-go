@@ -106,3 +106,16 @@ func TestClearUnwoven(t *testing.T) {
 		t.Fatal("Clear changed the bytes")
 	}
 }
+
+func TestMarkUnwoven(t *testing.T) {
+	if runtimeMark != nil {
+		t.Skip("requires an unwoven build")
+	}
+	value := [4]byte{1, 2, 3, 4}
+	if Mark(nil, 0, SQLInjectionMark) || Mark(addr(&value[0]), uintptr(len(value)), SQLInjectionMark) {
+		t.Fatal("Mark reported a mark")
+	}
+	if value != [4]byte{1, 2, 3, 4} {
+		t.Fatal("Mark changed the bytes")
+	}
+}

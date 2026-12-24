@@ -1,0 +1,37 @@
+# Unless explicitly stated otherwise all files in this repository are licensed
+# under the Apache License Version 2.0.
+# This product includes software developed at Datadog (https://www.datadoghq.com/).
+# Copyright 2026-present Datadog, Inc.
+version: v1.3.0
+
+pq_declarations:
+  target: github.com/lib/pq
+  do:
+    - add_file:
+        file: otelc_decl_pq.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/pq
+
+pq_quote_identifier:
+  target: github.com/lib/pq
+  where:
+    func: QuoteIdentifier
+  do:
+    - inject_code:
+        raw: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(120) { __dd_iast_value := QuoteIdentifier({{ .FuncArgument 0 }}); __dd_iast_sql_string({{ .FuncArgument 0 }}, __dd_iast_value); return __dd_iast_value }
+
+pq_quote_literal:
+  target: github.com/lib/pq
+  where:
+    func: QuoteLiteral
+  do:
+    - inject_code:
+        raw: if __dd_iast_sanitizers_ready.Load() && __dd_iast_enter_sanitizer(121) { __dd_iast_value := QuoteLiteral({{ .FuncArgument 0 }}); __dd_iast_sql_string({{ .FuncArgument 0 }}, __dd_iast_value); return __dd_iast_value }
+
+# A nil buffer goes to the original function, which panics as it does with no hook.
+pq_buffer_quote_identifier:
+  target: github.com/lib/pq
+  where:
+    func: BufferQuoteIdentifier
+  do:
+    - inject_code:
+        raw: if __dd_iast_sanitizers_ready.Load() && {{ .FuncArgument 1 }} != nil && __dd_iast_enter_sanitizer(122) { __dd_iast_before := {{ .FuncArgument 1 }}.Len(); BufferQuoteIdentifier({{ .FuncArgument 0 }}, {{ .FuncArgument 1 }}); __dd_iast_sql_buffer({{ .FuncArgument 0 }}, {{ .FuncArgument 1 }}.Bytes()[__dd_iast_before:]); return }
