@@ -10,6 +10,10 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -202,7 +206,7 @@ func checkAssembly(functions map[string]assemblyFunction, freegc bool, arch stri
 }
 
 func knobPayloadReference(line string) bool {
-	for _, name := range []string{"ddiastRangeLimit", "ddiastSnapshotsOff", "ddiastClearFailures", "ddiastSetFailures", "ddiastCopyFailures", "ddiastMapFailures", "ddiastMarkFailures", "ddiastMarkNoEntry", "ddiastClearHooksOff", "ddiastWatchM", "ddiastWatchCount", "ddiastWatchPointers", "ddiastPauseReader", "ddiastReaderPaused", "ddiastSkipAnnounce", "ddiastPausePublish", "ddiastPublishPaused", "ddiastPauseBatch", "ddiastBatchPaused", "ddiastHoldStarted", "ddiastHoldRelease", "ddiastPausePop", "ddiastPopPaused", "ddiastPauseTimeout", "ddiastPauseRetire", "ddiastRetirePaused", "ddiastRetireRelease", "ddiastPauseSlab", "ddiastSlabPaused", "ddiastSlabRelease"} {
+	for _, name := range []string{"ddiastRangeLimit", "ddiastSnapshotsOff", "ddiastClearFailures", "ddiastSetFailures", "ddiastCopyFailures", "ddiastMapFailures", "ddiastMarkFailures", "ddiastWriteNoEntry", "ddiastClearHooksOff", "ddiastWatchM", "ddiastWatchCount", "ddiastWatchPointers", "ddiastPauseReader", "ddiastReaderPaused", "ddiastSkipAnnounce", "ddiastPausePublish", "ddiastPublishPaused", "ddiastPauseBatch", "ddiastBatchPaused", "ddiastHoldStarted", "ddiastHoldRelease", "ddiastPausePop", "ddiastPopPaused", "ddiastPauseTimeout", "ddiastPauseRetire", "ddiastRetirePaused", "ddiastRetireRelease", "ddiastPauseSlab", "ddiastSlabPaused", "ddiastSlabRelease"} {
 		if strings.Contains(line, "runtime."+name+"(SB)") {
 			return true
 		}
@@ -315,5 +319,89 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+// dropCounterWriters gives, for each function of the runtime source, the number of places that can write 1 of
+// the 2 counters of dropped labels: a use of a counter that is not a call of Load, or the address of a counter.
+func dropCounterWriters(source string) (map[string]int, error) {
+	file, err := parser.ParseFile(token.NewFileSet(), "runtime_inject.go", source, 0)
+	if err != nil {
+		return nil, err
+	}
+	counter := func(expr ast.Expr) bool {
+		switch value := expr.(type) {
+		case *ast.Ident:
+			return value.Name == "ddiastNoPDrop"
+		case *ast.SelectorExpr:
+			return value.Sel.Name == "dropped"
+		}
+		return false
+	}
+	writers := make(map[string]int)
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Body == nil {
+			continue
+		}
+		ast.Inspect(fn.Body, func(node ast.Node) bool {
+			switch value := node.(type) {
+			case *ast.SelectorExpr:
+				if counter(value.X) && value.Sel.Name != "Load" {
+					writers[fn.Name.Name]++
+				}
+			case *ast.UnaryExpr:
+				if value.Op == token.AND && counter(value.X) {
+					writers[fn.Name.Name]++
+				}
+			}
+			return true
+		})
+	}
+	return writers, nil
+}
+
+func TestDropCountersHaveOneWriter(t *testing.T) {
+	source, err := os.ReadFile("../runtime_inject.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writers, err := dropCounterWriters(string(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int{"ddiastCountDrop": 2, "ddiastPoisonNoProcessor": 1}
+	if !maps.Equal(writers, want) {
+		t.Fatalf("writers of the drop counters: got %v, want %v", writers, want)
+	}
+	inline := `package runtime
+
+func ddiastCopy() {
+	ddiastNoPDrop.Add(1)
+	state := &ddiastRetireState[0]
+	state.dropped.Store(state.dropped.Load() + 1)
+}
+
+func ddiastMap() {
+	state := &ddiastRetireState[0]
+	counter := &state.dropped
+	counter.Add(1)
+}
+
+func ddiastClear() {
+	counter := &ddiastNoPDrop
+	counter.Add(1)
+}
+
+func ddiastDroppedWrites() uint64 {
+	return ddiastNoPDrop.Load() + ddiastRetireState[0].dropped.Load()
+}
+`
+	writers, err = dropCounterWriters(inline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := map[string]int{"ddiastCopy": 2, "ddiastMap": 1, "ddiastClear": 1}; !maps.Equal(writers, want) {
+		t.Fatalf("writers of the drop counters in the sample: got %v, want %v", writers, want)
 	}
 }
