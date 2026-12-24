@@ -38,6 +38,7 @@ var (
 	runtimeSetBytesReady   func(bool)
 	runtimeSetStrconvReady func(bool)
 	runtimeSetURLReady     func(bool)
+	runtimeSetReaderReady  func(bool)
 )
 
 // Reset empties the log.
@@ -125,5 +126,12 @@ func SetStrconvReady(ready bool) {
 func SetURLReady(ready bool) {
 	if runtimeSetURLReady != nil {
 		runtimeSetURLReady(ready)
+	}
+}
+
+// SetReaderReady turns the woven hooks of the bufio, bytes and strings readers on or off.
+func SetReaderReady(ready bool) {
+	if runtimeSetReaderReady != nil {
+		runtimeSetReaderReady(ready)
 	}
 }

@@ -24,8 +24,8 @@ import (
 
 const escapeProgram = "github.com/DataDog/dd-iast-go/internal/taint/propagation/propagationtest/internal/fmtprog"
 
-// hookedPackages are the standard library packages that the text hooks change.
-var hookedPackages = []string{"fmt", "strings", "bytes", "strconv", "net/url"}
+// hookedPackages are the standard library packages that the text hooks and the reader hooks change.
+var hookedPackages = []string{"fmt", "strings", "bytes", "strconv", "net/url", "bufio"}
 
 // resultName is the name of a result in a message of the compiler. A tool can give a name to a result that has
 // none in the source.
@@ -238,7 +238,7 @@ func TestTextWrapperEscapes(t *testing.T) {
 		}
 	}
 	plainOutput, wovenOutput := buildEscapeProgram(t, ""), buildEscapeProgram(t, build.Tool())
-	for _, hook := range []string{"__dd_iast_fmt_free", "__dd_iast_strings_write_string", "__dd_iast_bytes_write_string", "__dd_iast_strconv_appended", "__dd_iast_url_escaped"} {
+	for _, hook := range []string{"__dd_iast_fmt_free", "__dd_iast_strings_write_string", "__dd_iast_bytes_write_string", "__dd_iast_strconv_appended", "__dd_iast_url_escaped", "__dd_iast_bufio_fill", "__dd_iast_reader_read_at"} {
 		if !strings.Contains(wovenOutput, hook) {
 			t.Fatalf("the instrumented build has no hook %s", hook)
 		}

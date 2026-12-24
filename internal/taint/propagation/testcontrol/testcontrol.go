@@ -35,3 +35,12 @@ func ProbeFmt() string {
 	}
 	return knobs.ProbeFmt()
 }
+
+// ReadersReady reports whether the reader wrappers of bufio, of bytes and of strings are all on.
+func ReadersReady() bool {
+	if knobs.ReadersReady == nil {
+		return false
+	}
+	bufio, bytes, strings := knobs.ReadersReady()
+	return bufio && bytes && strings
+}

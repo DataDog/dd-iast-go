@@ -39,10 +39,13 @@ var bypassTokens = map[int]string{
 	50: "buffer.write", 51: "buffer.writeString", 52: "fmt.writePadding", 53: "fmt.fmtSbx", 54: "fmt.fmtQ",
 	120: "QuoteIdentifier", 121: "QuoteLiteral", 122: "BufferQuoteIdentifier",
 	123: "Identifier.Sanitize", 124: "PgConn.EscapeString",
+	// The readers of bufio, then of bytes, then of strings.
+	100: "Reader.fill", 101: "Reader.Read", 102: "Reader.ReadBytes",
+	110: "Reader.Read", 111: "Reader.ReadAt", 112: "Reader.Read", 113: "Reader.ReadAt",
 }
 
 var (
-	ruleToken     = regexp.MustCompile(`\b(?:ddiastHookReady|ddiastSetGoroutineToken|ddiastTakeGoroutineToken|__dd_iast_enter_\w+|__dd_iast_set_token|__dd_iast_fmt_\w+)\((\d+)[,)]`)
+	ruleToken     = regexp.MustCompile(`\b(?:ddiastHookReady|ddiastSetGoroutineToken|ddiastTakeGoroutineToken|__dd_iast_enter_\w+|__dd_iast_set_token|__dd_iast_fmt_\w+|__dd_iast_bufio_\w+|__dd_iast_reader_\w+)\((\d+)[,)]`)
 	aspectStart   = regexp.MustCompile(`(?m)^  - id: `)
 	ruleStart     = regexp.MustCompile(`(?m)^[A-Za-z0-9_]+:\n`)
 	aspectTarget  = regexp.MustCompile(`(?m)^ +- name: (\w+)$`)
@@ -263,6 +266,10 @@ func TestHookTargetsDoNotKeepPointers(t *testing.T) {
 		"internal/taint/owner":   {"LabelBody": true, "Relabel": true, "RelabelWrapper": true},
 		"internal/taint/propagation": {
 			"EnterFmtFormatter": true, "FmtWrote": true, "FmtPadded": true, "FmtHex": true, "FmtQuoted": true, "FmtFreed": true,
+			"EnterBufioFill": true, "BufioFillBefore": true, "BufioFillAfter": true, "EnterBufioRead": true, "BufioReadAfter": true,
+			"BufioDirectBefore": true, "BufioDirectAfter": true, "BufioReadBytesAfter": true,
+			"EnterBytesReader": true, "BytesReaderOffset": true, "BytesReaderCopied": true,
+			"EnterStringsReader": true, "StringsReaderOffset": true, "StringsReaderCopied": true,
 		},
 		"internal/taint/sanitizers": {"SQLString": true, "SQLStrings": true, "SQLEscaped": true, "SQLBuffer": true},
 	}

@@ -1,0 +1,591 @@
+bufio 16, script 0, inner all	read:4	4 "firs" <nil>	inner: all(16)=16,<nil>
+bufio 16, script 0, inner all	read:4	4 "t li" <nil>	inner:
+bufio 16, script 0, inner all	peek:9	"ne\nsecond" <nil>	inner: all(8)=8,<nil>
+bufio 16, script 0, inner all	read:20	16 "ne\nsecond\r\n\nfour" <nil>	inner:
+bufio 16, script 0, inner all	read:64	64 "th line, which is longer than a buffer of sixteen bytes\nlast é " <nil>	inner: all(64)=64,<nil>
+bufio 16, script 0, inner all	byte	'l' <nil>	inner: all(16)=16,<nil>
+bufio 16, script 0, inner all	unbyte	<nil>	inner:
+bufio 16, script 0, inner all	rune	'l' 1 <nil>	inner:
+bufio 16, script 0, inner all	unrune	<nil>	inner:
+bufio 16, script 0, inner all	line	"line with no end" true <nil>	inner:
+bufio 16, script 0, inner all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner all	read:8	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 3	read:4	3 "fir" <nil>	inner: 3(16)=3,<nil>
+bufio 16, script 0, inner 3	read:4	3 "st " <nil>	inner: 3(16)=3,<nil>
+bufio 16, script 0, inner 3	peek:9	"line\nseco" <nil>	inner: 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=3,<nil>
+bufio 16, script 0, inner 3	read:20	9 "line\nseco" <nil>	inner:
+bufio 16, script 0, inner 3	read:64	3 "nd\r" <nil>	inner: 3(64)=3,<nil>
+bufio 16, script 0, inner 3	byte	'\n' <nil>	inner: 3(16)=3,<nil>
+bufio 16, script 0, inner 3	unbyte	<nil>	inner:
+bufio 16, script 0, inner 3	rune	'\n' 1 <nil>	inner:
+bufio 16, script 0, inner 3	unrune	<nil>	inner:
+bufio 16, script 0, inner 3	line	"" false <nil>	inner:
+bufio 16, script 0, inner 3	line	"" false <nil>	inner:
+bufio 16, script 0, inner 3	line	"fourth line, whi" true <nil>	inner: 3(15)=3,<nil> 3(12)=3,<nil> 3(9)=3,<nil> 3(6)=3,<nil> 3(3)=3,<nil>
+bufio 16, script 0, inner 3	line	"ch is longer tha" true <nil>	inner: 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=3,<nil> 3(7)=3,<nil> 3(4)=3,<nil> 3(1)=1,<nil>
+bufio 16, script 0, inner 3	line	"n a buffer of si" true <nil>	inner: 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=3,<nil> 3(7)=3,<nil> 3(4)=3,<nil> 3(1)=1,<nil>
+bufio 16, script 0, inner 3	line	"xteen bytes" false <nil>	inner: 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=3,<nil> 3(7)=3,<nil>
+bufio 16, script 0, inner 3	read:8	3 "las" <nil>	inner: 3(16)=3,<nil>
+bufio 16, script 0, inner 7 0 0 5	read:4	4 "firs" <nil>	inner: 7(16)=7,<nil>
+bufio 16, script 0, inner 7 0 0 5	read:4	3 "t l" <nil>	inner:
+bufio 16, script 0, inner 7 0 0 5	peek:9	"ine\nsecon" <nil>	inner: 0(16)=0,<nil> 0(16)=0,<nil> 5(16)=5,<nil> 5(11)=5,<nil>
+bufio 16, script 0, inner 7 0 0 5	read:20	10 "ine\nsecond" <nil>	inner:
+bufio 16, script 0, inner 7 0 0 5	read:64	5 "\r\n\nfo" <nil>	inner: 5(64)=5,<nil>
+bufio 16, script 0, inner 7 0 0 5	byte	'u' <nil>	inner: 5(16)=5,<nil>
+bufio 16, script 0, inner 7 0 0 5	unbyte	<nil>	inner:
+bufio 16, script 0, inner 7 0 0 5	rune	'u' 1 <nil>	inner:
+bufio 16, script 0, inner 7 0 0 5	unrune	<nil>	inner:
+bufio 16, script 0, inner 7 0 0 5	line	"urth line, which" true <nil>	inner: 5(11)=5,<nil> 5(6)=5,<nil> 5(1)=1,<nil>
+bufio 16, script 0, inner 7 0 0 5	line	" is longer than " true <nil>	inner: 5(16)=5,<nil> 5(11)=5,<nil> 5(6)=5,<nil> 5(1)=1,<nil>
+bufio 16, script 0, inner 7 0 0 5	line	"a buffer of sixt" true <nil>	inner: 5(16)=5,<nil> 5(11)=5,<nil> 5(6)=5,<nil> 5(1)=1,<nil>
+bufio 16, script 0, inner 7 0 0 5	line	"een bytes" false <nil>	inner: 5(16)=5,<nil> 5(11)=5,<nil>
+bufio 16, script 0, inner 7 0 0 5	line	"last é line wit" true <nil>	inner: 5(16)=5,<nil> 5(11)=5,<nil> 5(6)=5,<nil> 5(1)=1,<nil>
+bufio 16, script 0, inner 7 0 0 5	line	"h no end" false <nil>	inner: 5(16)=5,<nil> 5(11)=3,<nil> 5(8)=0,EOF
+bufio 16, script 0, inner 7 0 0 5	read:8	0 "" EOF	inner: 5(16)=0,EOF
+bufio 16, script 0, inner 20 fail all	read:4	4 "firs" <nil>	inner: 20(16)=16,<nil>
+bufio 16, script 0, inner 20 fail all	read:4	4 "t li" <nil>	inner:
+bufio 16, script 0, inner 20 fail all	peek:9	"ne\nsecond" <nil>	inner: fail(8)=2,the inner reader failed
+bufio 16, script 0, inner 20 fail all	read:20	10 "ne\nsecond\r" <nil>	inner:
+bufio 16, script 0, inner 20 fail all	read:64	0 "" the inner reader failed	inner:
+bufio 16, script 0, inner 20 fail all	byte	'\n' <nil>	inner: all(16)=16,<nil>
+bufio 16, script 0, inner 20 fail all	unbyte	<nil>	inner:
+bufio 16, script 0, inner 20 fail all	rune	'\n' 1 <nil>	inner:
+bufio 16, script 0, inner 20 fail all	unrune	<nil>	inner:
+bufio 16, script 0, inner 20 fail all	line	"" false <nil>	inner:
+bufio 16, script 0, inner 20 fail all	line	"" false <nil>	inner:
+bufio 16, script 0, inner 20 fail all	line	"fourth line, whi" true <nil>	inner: all(2)=2,<nil>
+bufio 16, script 0, inner 20 fail all	line	"ch is longer tha" true <nil>	inner: all(16)=16,<nil>
+bufio 16, script 0, inner 20 fail all	line	"n a buffer of si" true <nil>	inner: all(16)=16,<nil>
+bufio 16, script 0, inner 20 fail all	line	"xteen bytes" false <nil>	inner: all(16)=16,<nil>
+bufio 16, script 0, inner 20 fail all	read:8	4 "last" <nil>	inner:
+bufio 16, script 0, inner 6 panic all	read:4	4 "firs" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 0, inner 6 panic all	read:4	2 "t " <nil>	inner:
+bufio 16, script 0, inner 6 panic all	peek:9	panic: the inner reader panics
+bufio 16, script 0, inner 6 panic all	read:20	20 "line\nsecond\r\n\nfourth" <nil>	inner: all(20)=20,<nil>
+bufio 16, script 0, inner 6 panic all	read:64	64 " line, which is longer than a buffer of sixteen bytes\nlast é li" <nil>	inner: all(64)=64,<nil>
+bufio 16, script 0, inner 6 panic all	byte	'n' <nil>	inner: all(16)=14,<nil>
+bufio 16, script 0, inner 6 panic all	unbyte	<nil>	inner:
+bufio 16, script 0, inner 6 panic all	rune	'n' 1 <nil>	inner:
+bufio 16, script 0, inner 6 panic all	unrune	<nil>	inner:
+bufio 16, script 0, inner 6 panic all	line	"ne with no end" false <nil>	inner: all(2)=0,EOF
+bufio 16, script 0, inner 6 panic all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 panic all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 panic all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 panic all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 panic all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 panic all	read:8	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 negative all	read:4	4 "firs" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 0, inner 6 negative all	read:4	2 "t " <nil>	inner:
+bufio 16, script 0, inner 6 negative all	peek:9	panic: bufio: reader returned negative count from Read
+bufio 16, script 0, inner 6 negative all	read:20	20 "line\nsecond\r\n\nfourth" <nil>	inner: all(20)=20,<nil>
+bufio 16, script 0, inner 6 negative all	read:64	64 " line, which is longer than a buffer of sixteen bytes\nlast é li" <nil>	inner: all(64)=64,<nil>
+bufio 16, script 0, inner 6 negative all	byte	'n' <nil>	inner: all(16)=14,<nil>
+bufio 16, script 0, inner 6 negative all	unbyte	<nil>	inner:
+bufio 16, script 0, inner 6 negative all	rune	'n' 1 <nil>	inner:
+bufio 16, script 0, inner 6 negative all	unrune	<nil>	inner:
+bufio 16, script 0, inner 6 negative all	line	"ne with no end" false <nil>	inner: all(2)=0,EOF
+bufio 16, script 0, inner 6 negative all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 negative all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 negative all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 negative all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 negative all	line	"" false EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 negative all	read:8	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 0, inner 6 over all	read:4	4 "firs" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 0, inner 6 over all	read:4	2 "t " <nil>	inner:
+bufio 16, script 0, inner 6 over all	peek:9	"first \x00\x00\x00" <nil>	inner: over(16)=17,<nil>
+bufio 16, script 0, inner 6 over all	read:20	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 0, inner 6 over all	read:64	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 0, inner 6 over all	byte	'f' <nil>	inner:
+bufio 16, script 0, inner 6 over all	unbyte	<nil>	inner:
+bufio 16, script 0, inner 6 over all	rune	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 0, inner 6 over all	unrune	bufio: invalid use of UnreadRune	inner:
+bufio 16, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 0, inner 6 over all	read:8	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 1, inner all	peek:3	"fir" <nil>	inner: all(16)=16,<nil>
+bufio 16, script 1, inner all	slice	"first line\n" <nil>	inner:
+bufio 16, script 1, inner all	bytes	"second\r\n" <nil>	inner: all(11)=11,<nil>
+bufio 16, script 1, inner all	read:1	1 "\n" <nil>	inner:
+bufio 16, script 1, inner all	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(9)=9,<nil> all(16)=16,<nil> all(16)=16,<nil> all(16)=16,<nil>
+bufio 16, script 1, inner all	bytes	"last é line with no end" EOF	inner: all(12)=12,<nil> all(16)=8,<nil> all(8)=0,EOF
+bufio 16, script 1, inner all	bytes	"" EOF	inner: all(16)=0,EOF
+bufio 16, script 1, inner all	bytes	"" EOF	inner: all(16)=0,EOF
+bufio 16, script 1, inner all	read:5	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 1, inner 3	peek:3	"fir" <nil>	inner: 3(16)=3,<nil>
+bufio 16, script 1, inner 3	slice	"first line\n" <nil>	inner: 3(13)=3,<nil> 3(10)=3,<nil> 3(7)=3,<nil>
+bufio 16, script 1, inner 3	bytes	"second\r\n" <nil>	inner: 3(15)=3,<nil> 3(12)=3,<nil> 3(9)=3,<nil>
+bufio 16, script 1, inner 3	read:1	1 "\n" <nil>	inner:
+bufio 16, script 1, inner 3	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: 3(15)=3,<nil> 3(12)=3,<nil> 3(9)=3,<nil> 3(6)=3,<nil> 3(3)=3,<nil> 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=3,<nil> 3(7)=3,<nil> 3(4)=3,<nil> 3(1)=1,<nil> 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=3,<nil> 3(7)=3,<nil> 3(4)=3,<nil> 3(1)=1,<nil> 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=3,<nil> 3(7)=3,<nil>
+bufio 16, script 1, inner 3	bytes	"last é line with no end" EOF	inner: 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=3,<nil> 3(7)=3,<nil> 3(4)=3,<nil> 3(1)=1,<nil> 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=2,<nil> 3(8)=0,EOF
+bufio 16, script 1, inner 3	bytes	"" EOF	inner: 3(16)=0,EOF
+bufio 16, script 1, inner 3	bytes	"" EOF	inner: 3(16)=0,EOF
+bufio 16, script 1, inner 3	read:5	0 "" EOF	inner: 3(16)=0,EOF
+bufio 16, script 1, inner 7 0 0 5	peek:3	"fir" <nil>	inner: 7(16)=7,<nil>
+bufio 16, script 1, inner 7 0 0 5	slice	"first line\n" <nil>	inner: 0(9)=0,<nil> 0(9)=0,<nil> 5(9)=5,<nil>
+bufio 16, script 1, inner 7 0 0 5	bytes	"second\r\n" <nil>	inner: 5(15)=5,<nil> 5(10)=5,<nil>
+bufio 16, script 1, inner 7 0 0 5	read:1	1 "\n" <nil>	inner:
+bufio 16, script 1, inner 7 0 0 5	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: 5(14)=5,<nil> 5(9)=5,<nil> 5(4)=4,<nil> 5(16)=5,<nil> 5(11)=5,<nil> 5(6)=5,<nil> 5(1)=1,<nil> 5(16)=5,<nil> 5(11)=5,<nil> 5(6)=5,<nil> 5(1)=1,<nil> 5(16)=5,<nil> 5(11)=5,<nil> 5(6)=5,<nil>
+bufio 16, script 1, inner 7 0 0 5	bytes	"last é line with no end" EOF	inner: 5(13)=5,<nil> 5(8)=5,<nil> 5(3)=3,<nil> 5(16)=5,<nil> 5(11)=3,<nil> 5(8)=0,EOF
+bufio 16, script 1, inner 7 0 0 5	bytes	"" EOF	inner: 5(16)=0,EOF
+bufio 16, script 1, inner 7 0 0 5	bytes	"" EOF	inner: 5(16)=0,EOF
+bufio 16, script 1, inner 7 0 0 5	read:5	0 "" EOF	inner: 5(16)=0,EOF
+bufio 16, script 1, inner 20 fail all	peek:3	"fir" <nil>	inner: 20(16)=16,<nil>
+bufio 16, script 1, inner 20 fail all	slice	"first line\n" <nil>	inner:
+bufio 16, script 1, inner 20 fail all	bytes	"second\r" the inner reader failed	inner: fail(11)=2,the inner reader failed
+bufio 16, script 1, inner 20 fail all	read:1	1 "\n" <nil>	inner: all(16)=16,<nil>
+bufio 16, script 1, inner 20 fail all	bytes	"\n" <nil>	inner:
+bufio 16, script 1, inner 20 fail all	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(2)=2,<nil> all(16)=16,<nil> all(16)=16,<nil> all(16)=16,<nil>
+bufio 16, script 1, inner 20 fail all	bytes	"last é line with no end" EOF	inner: all(12)=12,<nil> all(16)=8,<nil> all(8)=0,EOF
+bufio 16, script 1, inner 20 fail all	bytes	"" EOF	inner: all(16)=0,EOF
+bufio 16, script 1, inner 20 fail all	read:5	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 1, inner 6 panic all	peek:3	"fir" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 1, inner 6 panic all	slice	panic: the inner reader panics
+bufio 16, script 1, inner 6 panic all	bytes	"first line\n" <nil>	inner: all(10)=10,<nil>
+bufio 16, script 1, inner 6 panic all	read:1	1 "s" <nil>	inner:
+bufio 16, script 1, inner 6 panic all	bytes	"econd\r\n" <nil>	inner: all(12)=12,<nil>
+bufio 16, script 1, inner 6 panic all	bytes	"\n" <nil>	inner:
+bufio 16, script 1, inner 6 panic all	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(8)=8,<nil> all(16)=16,<nil> all(16)=16,<nil> all(16)=16,<nil>
+bufio 16, script 1, inner 6 panic all	bytes	"last é line with no end" EOF	inner: all(12)=12,<nil> all(16)=8,<nil> all(8)=0,EOF
+bufio 16, script 1, inner 6 panic all	read:5	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 1, inner 6 negative all	peek:3	"fir" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 1, inner 6 negative all	slice	panic: bufio: reader returned negative count from Read
+bufio 16, script 1, inner 6 negative all	bytes	"first line\n" <nil>	inner: all(10)=10,<nil>
+bufio 16, script 1, inner 6 negative all	read:1	1 "s" <nil>	inner:
+bufio 16, script 1, inner 6 negative all	bytes	"econd\r\n" <nil>	inner: all(12)=12,<nil>
+bufio 16, script 1, inner 6 negative all	bytes	"\n" <nil>	inner:
+bufio 16, script 1, inner 6 negative all	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(8)=8,<nil> all(16)=16,<nil> all(16)=16,<nil> all(16)=16,<nil>
+bufio 16, script 1, inner 6 negative all	bytes	"last é line with no end" EOF	inner: all(12)=12,<nil> all(16)=8,<nil> all(8)=0,EOF
+bufio 16, script 1, inner 6 negative all	read:5	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 1, inner 6 over all	peek:3	"fir" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 1, inner 6 over all	slice	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 1, inner 6 over all	read:1	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 1, inner 6 over all	read:5	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 2, inner all	read:64	64 "first line\nsecond\r\n\nfourth line, which is longer than a buffer o" <nil>	inner: all(64)=64,<nil>
+bufio 16, script 2, inner all	read:64	40 "f sixteen bytes\nlast é line with no end" <nil>	inner: all(64)=40,<nil>
+bufio 16, script 2, inner all	discard:7	0 EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner all	read:3	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner all	writeto	0 "" <nil>	inner: all(512)=0,EOF
+bufio 16, script 2, inner all	read:3	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner all	byte	'\x00' EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner all	peek:1	"" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 3	read:64	3 "fir" <nil>	inner: 3(64)=3,<nil>
+bufio 16, script 2, inner 3	read:64	3 "st " <nil>	inner: 3(64)=3,<nil>
+bufio 16, script 2, inner 3	discard:7	7 <nil>	inner: 3(16)=3,<nil> 3(16)=3,<nil> 3(16)=3,<nil>
+bufio 16, script 2, inner 3	read:3	2 "co" <nil>	inner:
+bufio 16, script 2, inner 3	writeto	89 "nd\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: 3(512)=3,<nil> 3(1021)=3,<nil> 3(1018)=3,<nil> 3(1015)=3,<nil> 3(1012)=3,<nil> 3(1009)=3,<nil> 3(1006)=3,<nil> 3(1003)=3,<nil> 3(1000)=3,<nil> 3(997)=3,<nil> 3(994)=3,<nil> 3(991)=3,<nil> 3(988)=3,<nil> 3(985)=3,<nil> 3(982)=3,<nil> 3(979)=3,<nil> 3(976)=3,<nil> 3(973)=3,<nil> 3(970)=3,<nil> 3(967)=3,<nil> 3(964)=3,<nil> 3(961)=3,<nil> 3(958)=3,<nil> 3(955)=3,<nil> 3(952)=3,<nil> 3(949)=3,<nil> 3(946)=3,<nil> 3(943)=3,<nil> 3(940)=3,<nil> 3(937)=2,<nil> 3(935)=0,EOF
+bufio 16, script 2, inner 3	read:3	0 "" EOF	inner: 3(16)=0,EOF
+bufio 16, script 2, inner 3	byte	'\x00' EOF	inner: 3(16)=0,EOF
+bufio 16, script 2, inner 3	peek:1	"" EOF	inner: 3(16)=0,EOF
+bufio 16, script 2, inner 7 0 0 5	read:64	7 "first l" <nil>	inner: 7(64)=7,<nil>
+bufio 16, script 2, inner 7 0 0 5	read:64	0 "" <nil>	inner: 0(64)=0,<nil>
+bufio 16, script 2, inner 7 0 0 5	discard:7	7 <nil>	inner: 0(16)=0,<nil> 5(16)=5,<nil> 5(16)=5,<nil>
+bufio 16, script 2, inner 7 0 0 5	read:3	3 "ond" <nil>	inner:
+bufio 16, script 2, inner 7 0 0 5	writeto	87 "\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: 5(512)=5,<nil> 5(1019)=5,<nil> 5(1014)=5,<nil> 5(1009)=5,<nil> 5(1004)=5,<nil> 5(999)=5,<nil> 5(994)=5,<nil> 5(989)=5,<nil> 5(984)=5,<nil> 5(979)=5,<nil> 5(974)=5,<nil> 5(969)=5,<nil> 5(964)=5,<nil> 5(959)=5,<nil> 5(954)=5,<nil> 5(949)=5,<nil> 5(944)=5,<nil> 5(939)=2,<nil> 5(937)=0,EOF
+bufio 16, script 2, inner 7 0 0 5	read:3	0 "" EOF	inner: 5(16)=0,EOF
+bufio 16, script 2, inner 7 0 0 5	byte	'\x00' EOF	inner: 5(16)=0,EOF
+bufio 16, script 2, inner 7 0 0 5	peek:1	"" EOF	inner: 5(16)=0,EOF
+bufio 16, script 2, inner 20 fail all	read:64	20 "first line\nsecond\r\n\n" <nil>	inner: 20(64)=20,<nil>
+bufio 16, script 2, inner 20 fail all	read:64	2 "fo" the inner reader failed	inner: fail(64)=2,the inner reader failed
+bufio 16, script 2, inner 20 fail all	discard:7	7 <nil>	inner: all(16)=16,<nil>
+bufio 16, script 2, inner 20 fail all	read:3	3 "ne," <nil>	inner:
+bufio 16, script 2, inner 20 fail all	writeto	72 " which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: all(570)=66,<nil> all(1080)=0,EOF
+bufio 16, script 2, inner 20 fail all	read:3	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 20 fail all	byte	'\x00' EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 20 fail all	peek:1	"" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 6 panic all	read:64	6 "first " <nil>	inner: 6(64)=6,<nil>
+bufio 16, script 2, inner 6 panic all	read:64	panic: the inner reader panics
+bufio 16, script 2, inner 6 panic all	discard:7	7 <nil>	inner: all(16)=16,<nil>
+bufio 16, script 2, inner 6 panic all	read:3	3 "con" <nil>	inner:
+bufio 16, script 2, inner 6 panic all	writeto	88 "d\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: all(570)=82,<nil> all(1064)=0,EOF
+bufio 16, script 2, inner 6 panic all	read:3	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 6 panic all	byte	'\x00' EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 6 panic all	peek:1	"" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 6 negative all	read:64	6 "first " <nil>	inner: 6(64)=6,<nil>
+bufio 16, script 2, inner 6 negative all	read:64	panic: bufio: reader returned negative count from Read
+bufio 16, script 2, inner 6 negative all	discard:7	7 <nil>	inner: all(16)=16,<nil>
+bufio 16, script 2, inner 6 negative all	read:3	3 "con" <nil>	inner:
+bufio 16, script 2, inner 6 negative all	writeto	88 "d\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: all(570)=82,<nil> all(1064)=0,EOF
+bufio 16, script 2, inner 6 negative all	read:3	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 6 negative all	byte	'\x00' EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 6 negative all	peek:1	"" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 6 over all	read:64	6 "first " <nil>	inner: 6(64)=6,<nil>
+bufio 16, script 2, inner 6 over all	read:64	panic: runtime error: index out of range [64] with length 64
+bufio 16, script 2, inner 6 over all	discard:7	7 <nil>	inner: all(16)=16,<nil>
+bufio 16, script 2, inner 6 over all	read:3	3 "con" <nil>	inner:
+bufio 16, script 2, inner 6 over all	writeto	88 "d\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: all(570)=82,<nil> all(1064)=0,EOF
+bufio 16, script 2, inner 6 over all	read:3	0 "" EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 6 over all	byte	'\x00' EOF	inner: all(16)=0,EOF
+bufio 16, script 2, inner 6 over all	peek:1	"" EOF	inner: all(16)=0,EOF
+bufio 16, script 3, inner all	read:5	5 "first" <nil>	inner: all(16)=16,<nil>
+bufio 16, script 3, inner all	reset		inner:
+bufio 16, script 3, inner all	read:5	5 "first" <nil>	inner: all(16)=16,<nil>
+bufio 16, script 3, inner all	peek:40	" line\nsecond\r\n\nf" bufio: buffer full	inner: all(5)=5,<nil>
+bufio 16, script 3, inner all	bytes	" line\n" <nil>	inner:
+bufio 16, script 3, inner all	read:0	0 "" <nil>	inner:
+bufio 16, script 3, inner all	buffered	10 of 16	inner:
+bufio 16, script 3, inner 3	read:5	3 "fir" <nil>	inner: 3(16)=3,<nil>
+bufio 16, script 3, inner 3	reset		inner:
+bufio 16, script 3, inner 3	read:5	3 "fir" <nil>	inner: 3(16)=3,<nil>
+bufio 16, script 3, inner 3	peek:40	"st line\nsecond\r\n" bufio: buffer full	inner: 3(16)=3,<nil> 3(13)=3,<nil> 3(10)=3,<nil> 3(7)=3,<nil> 3(4)=3,<nil> 3(1)=1,<nil>
+bufio 16, script 3, inner 3	bytes	"st line\n" <nil>	inner:
+bufio 16, script 3, inner 3	read:0	0 "" <nil>	inner:
+bufio 16, script 3, inner 3	buffered	8 of 16	inner:
+bufio 16, script 3, inner 7 0 0 5	read:5	5 "first" <nil>	inner: 7(16)=7,<nil>
+bufio 16, script 3, inner 7 0 0 5	reset		inner:
+bufio 16, script 3, inner 7 0 0 5	read:5	5 "first" <nil>	inner: 7(16)=7,<nil>
+bufio 16, script 3, inner 7 0 0 5	peek:40	" line\nsecond\r\n\nf" bufio: buffer full	inner: 0(14)=0,<nil> 0(14)=0,<nil> 5(14)=5,<nil> 5(9)=5,<nil> 5(4)=4,<nil>
+bufio 16, script 3, inner 7 0 0 5	bytes	" line\n" <nil>	inner:
+bufio 16, script 3, inner 7 0 0 5	read:0	0 "" <nil>	inner:
+bufio 16, script 3, inner 7 0 0 5	buffered	10 of 16	inner:
+bufio 16, script 3, inner 20 fail all	read:5	5 "first" <nil>	inner: 20(16)=16,<nil>
+bufio 16, script 3, inner 20 fail all	reset		inner:
+bufio 16, script 3, inner 20 fail all	read:5	5 "first" <nil>	inner: 20(16)=16,<nil>
+bufio 16, script 3, inner 20 fail all	peek:40	" line\nsecond\r" bufio: buffer full	inner: fail(5)=2,the inner reader failed
+bufio 16, script 3, inner 20 fail all	bytes	" line\n" <nil>	inner:
+bufio 16, script 3, inner 20 fail all	read:0	0 "" <nil>	inner:
+bufio 16, script 3, inner 20 fail all	buffered	7 of 16	inner:
+bufio 16, script 3, inner 6 panic all	read:5	5 "first" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 3, inner 6 panic all	reset		inner:
+bufio 16, script 3, inner 6 panic all	read:5	5 "first" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 3, inner 6 panic all	peek:40	panic: the inner reader panics
+bufio 16, script 3, inner 6 panic all	bytes	" line\n" <nil>	inner: all(15)=15,<nil>
+bufio 16, script 3, inner 6 panic all	read:0	0 "" <nil>	inner:
+bufio 16, script 3, inner 6 panic all	buffered	10 of 16	inner:
+bufio 16, script 3, inner 6 negative all	read:5	5 "first" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 3, inner 6 negative all	reset		inner:
+bufio 16, script 3, inner 6 negative all	read:5	5 "first" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 3, inner 6 negative all	peek:40	panic: bufio: reader returned negative count from Read
+bufio 16, script 3, inner 6 negative all	bytes	" line\n" <nil>	inner: all(15)=15,<nil>
+bufio 16, script 3, inner 6 negative all	read:0	0 "" <nil>	inner:
+bufio 16, script 3, inner 6 negative all	buffered	10 of 16	inner:
+bufio 16, script 3, inner 6 over all	read:5	5 "first" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 3, inner 6 over all	reset		inner:
+bufio 16, script 3, inner 6 over all	read:5	5 "first" <nil>	inner: 6(16)=6,<nil>
+bufio 16, script 3, inner 6 over all	peek:40	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 3, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:17] with capacity 16
+bufio 16, script 3, inner 6 over all	read:0	0 "" <nil>	inner:
+bufio 16, script 3, inner 6 over all	buffered	17 of 16	inner:
+bufio 64, script 0, inner all	read:4	4 "firs" <nil>	inner: all(64)=64,<nil>
+bufio 64, script 0, inner all	read:4	4 "t li" <nil>	inner:
+bufio 64, script 0, inner all	peek:9	"ne\nsecond" <nil>	inner:
+bufio 64, script 0, inner all	read:20	20 "ne\nsecond\r\n\nfourth l" <nil>	inner:
+bufio 64, script 0, inner all	read:64	36 "ine, which is longer than a buffer o" <nil>	inner:
+bufio 64, script 0, inner all	byte	'f' <nil>	inner: all(64)=40,<nil>
+bufio 64, script 0, inner all	unbyte	<nil>	inner:
+bufio 64, script 0, inner all	rune	'f' 1 <nil>	inner:
+bufio 64, script 0, inner all	unrune	<nil>	inner:
+bufio 64, script 0, inner all	line	"f sixteen bytes" false <nil>	inner:
+bufio 64, script 0, inner all	line	"last é line with no end" false <nil>	inner: all(40)=0,EOF
+bufio 64, script 0, inner all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner all	read:8	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 3	read:4	3 "fir" <nil>	inner: 3(64)=3,<nil>
+bufio 64, script 0, inner 3	read:4	3 "st " <nil>	inner: 3(64)=3,<nil>
+bufio 64, script 0, inner 3	peek:9	"line\nseco" <nil>	inner: 3(64)=3,<nil> 3(61)=3,<nil> 3(58)=3,<nil>
+bufio 64, script 0, inner 3	read:20	9 "line\nseco" <nil>	inner:
+bufio 64, script 0, inner 3	read:64	3 "nd\r" <nil>	inner: 3(64)=3,<nil>
+bufio 64, script 0, inner 3	byte	'\n' <nil>	inner: 3(64)=3,<nil>
+bufio 64, script 0, inner 3	unbyte	<nil>	inner:
+bufio 64, script 0, inner 3	rune	'\n' 1 <nil>	inner:
+bufio 64, script 0, inner 3	unrune	<nil>	inner:
+bufio 64, script 0, inner 3	line	"" false <nil>	inner:
+bufio 64, script 0, inner 3	line	"" false <nil>	inner:
+bufio 64, script 0, inner 3	line	"fourth line, which is longer than a buffer of sixteen bytes" false <nil>	inner: 3(63)=3,<nil> 3(60)=3,<nil> 3(57)=3,<nil> 3(54)=3,<nil> 3(51)=3,<nil> 3(48)=3,<nil> 3(45)=3,<nil> 3(42)=3,<nil> 3(39)=3,<nil> 3(36)=3,<nil> 3(33)=3,<nil> 3(30)=3,<nil> 3(27)=3,<nil> 3(24)=3,<nil> 3(21)=3,<nil> 3(18)=3,<nil> 3(15)=3,<nil> 3(12)=3,<nil> 3(9)=3,<nil> 3(6)=3,<nil>
+bufio 64, script 0, inner 3	line	"last é line with no end" false <nil>	inner: 3(63)=3,<nil> 3(60)=3,<nil> 3(57)=3,<nil> 3(54)=3,<nil> 3(51)=3,<nil> 3(48)=3,<nil> 3(45)=3,<nil> 3(42)=2,<nil> 3(40)=0,EOF
+bufio 64, script 0, inner 3	line	"" false EOF	inner: 3(64)=0,EOF
+bufio 64, script 0, inner 3	line	"" false EOF	inner: 3(64)=0,EOF
+bufio 64, script 0, inner 3	read:8	0 "" EOF	inner: 3(64)=0,EOF
+bufio 64, script 0, inner 7 0 0 5	read:4	4 "firs" <nil>	inner: 7(64)=7,<nil>
+bufio 64, script 0, inner 7 0 0 5	read:4	3 "t l" <nil>	inner:
+bufio 64, script 0, inner 7 0 0 5	peek:9	"ine\nsecon" <nil>	inner: 0(64)=0,<nil> 0(64)=0,<nil> 5(64)=5,<nil> 5(59)=5,<nil>
+bufio 64, script 0, inner 7 0 0 5	read:20	10 "ine\nsecond" <nil>	inner:
+bufio 64, script 0, inner 7 0 0 5	read:64	5 "\r\n\nfo" <nil>	inner: 5(64)=5,<nil>
+bufio 64, script 0, inner 7 0 0 5	byte	'u' <nil>	inner: 5(64)=5,<nil>
+bufio 64, script 0, inner 7 0 0 5	unbyte	<nil>	inner:
+bufio 64, script 0, inner 7 0 0 5	rune	'u' 1 <nil>	inner:
+bufio 64, script 0, inner 7 0 0 5	unrune	<nil>	inner:
+bufio 64, script 0, inner 7 0 0 5	line	"urth line, which is longer than a buffer of sixteen bytes" false <nil>	inner: 5(59)=5,<nil> 5(54)=5,<nil> 5(49)=5,<nil> 5(44)=5,<nil> 5(39)=5,<nil> 5(34)=5,<nil> 5(29)=5,<nil> 5(24)=5,<nil> 5(19)=5,<nil> 5(14)=5,<nil> 5(9)=5,<nil>
+bufio 64, script 0, inner 7 0 0 5	line	"last é line with no end" false <nil>	inner: 5(62)=5,<nil> 5(57)=5,<nil> 5(52)=5,<nil> 5(47)=5,<nil> 5(42)=2,<nil> 5(40)=0,EOF
+bufio 64, script 0, inner 7 0 0 5	line	"" false EOF	inner: 5(64)=0,EOF
+bufio 64, script 0, inner 7 0 0 5	line	"" false EOF	inner: 5(64)=0,EOF
+bufio 64, script 0, inner 7 0 0 5	line	"" false EOF	inner: 5(64)=0,EOF
+bufio 64, script 0, inner 7 0 0 5	line	"" false EOF	inner: 5(64)=0,EOF
+bufio 64, script 0, inner 7 0 0 5	read:8	0 "" EOF	inner: 5(64)=0,EOF
+bufio 64, script 0, inner 20 fail all	read:4	4 "firs" <nil>	inner: 20(64)=20,<nil>
+bufio 64, script 0, inner 20 fail all	read:4	4 "t li" <nil>	inner:
+bufio 64, script 0, inner 20 fail all	peek:9	"ne\nsecond" <nil>	inner:
+bufio 64, script 0, inner 20 fail all	read:20	12 "ne\nsecond\r\n\n" <nil>	inner:
+bufio 64, script 0, inner 20 fail all	read:64	2 "fo" the inner reader failed	inner: fail(64)=2,the inner reader failed
+bufio 64, script 0, inner 20 fail all	byte	'u' <nil>	inner: all(64)=64,<nil>
+bufio 64, script 0, inner 20 fail all	unbyte	<nil>	inner:
+bufio 64, script 0, inner 20 fail all	rune	'u' 1 <nil>	inner:
+bufio 64, script 0, inner 20 fail all	unrune	<nil>	inner:
+bufio 64, script 0, inner 20 fail all	line	"urth line, which is longer than a buffer of sixteen bytes" false <nil>	inner:
+bufio 64, script 0, inner 20 fail all	line	"last é line with no end" false <nil>	inner: all(58)=18,<nil> all(40)=0,EOF
+bufio 64, script 0, inner 20 fail all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 20 fail all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 20 fail all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 20 fail all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 20 fail all	read:8	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 panic all	read:4	4 "firs" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 0, inner 6 panic all	read:4	2 "t " <nil>	inner:
+bufio 64, script 0, inner 6 panic all	peek:9	panic: the inner reader panics
+bufio 64, script 0, inner 6 panic all	read:20	20 "line\nsecond\r\n\nfourth" <nil>	inner: all(64)=64,<nil>
+bufio 64, script 0, inner 6 panic all	read:64	44 " line, which is longer than a buffer of sixt" <nil>	inner:
+bufio 64, script 0, inner 6 panic all	byte	'e' <nil>	inner: all(64)=34,<nil>
+bufio 64, script 0, inner 6 panic all	unbyte	<nil>	inner:
+bufio 64, script 0, inner 6 panic all	rune	'e' 1 <nil>	inner:
+bufio 64, script 0, inner 6 panic all	unrune	<nil>	inner:
+bufio 64, script 0, inner 6 panic all	line	"een bytes" false <nil>	inner:
+bufio 64, script 0, inner 6 panic all	line	"last é line with no end" false <nil>	inner: all(40)=0,EOF
+bufio 64, script 0, inner 6 panic all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 panic all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 panic all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 panic all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 panic all	read:8	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 negative all	read:4	4 "firs" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 0, inner 6 negative all	read:4	2 "t " <nil>	inner:
+bufio 64, script 0, inner 6 negative all	peek:9	panic: bufio: reader returned negative count from Read
+bufio 64, script 0, inner 6 negative all	read:20	20 "line\nsecond\r\n\nfourth" <nil>	inner: all(64)=64,<nil>
+bufio 64, script 0, inner 6 negative all	read:64	44 " line, which is longer than a buffer of sixt" <nil>	inner:
+bufio 64, script 0, inner 6 negative all	byte	'e' <nil>	inner: all(64)=34,<nil>
+bufio 64, script 0, inner 6 negative all	unbyte	<nil>	inner:
+bufio 64, script 0, inner 6 negative all	rune	'e' 1 <nil>	inner:
+bufio 64, script 0, inner 6 negative all	unrune	<nil>	inner:
+bufio 64, script 0, inner 6 negative all	line	"een bytes" false <nil>	inner:
+bufio 64, script 0, inner 6 negative all	line	"last é line with no end" false <nil>	inner: all(40)=0,EOF
+bufio 64, script 0, inner 6 negative all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 negative all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 negative all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 negative all	line	"" false EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 negative all	read:8	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 0, inner 6 over all	read:4	4 "firs" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 0, inner 6 over all	read:4	2 "t " <nil>	inner:
+bufio 64, script 0, inner 6 over all	peek:9	"first \x00\x00\x00" <nil>	inner: over(64)=65,<nil>
+bufio 64, script 0, inner 6 over all	read:20	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 0, inner 6 over all	read:64	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 0, inner 6 over all	byte	'f' <nil>	inner:
+bufio 64, script 0, inner 6 over all	unbyte	<nil>	inner:
+bufio 64, script 0, inner 6 over all	rune	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 0, inner 6 over all	unrune	bufio: invalid use of UnreadRune	inner:
+bufio 64, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 0, inner 6 over all	line	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 0, inner 6 over all	read:8	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 1, inner all	peek:3	"fir" <nil>	inner: all(64)=64,<nil>
+bufio 64, script 1, inner all	slice	"first line\n" <nil>	inner:
+bufio 64, script 1, inner all	bytes	"second\r\n" <nil>	inner:
+bufio 64, script 1, inner all	read:1	1 "\n" <nil>	inner:
+bufio 64, script 1, inner all	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(20)=20,<nil>
+bufio 64, script 1, inner all	bytes	"last é line with no end" EOF	inner: all(60)=20,<nil> all(40)=0,EOF
+bufio 64, script 1, inner all	bytes	"" EOF	inner: all(64)=0,EOF
+bufio 64, script 1, inner all	bytes	"" EOF	inner: all(64)=0,EOF
+bufio 64, script 1, inner all	read:5	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 1, inner 3	peek:3	"fir" <nil>	inner: 3(64)=3,<nil>
+bufio 64, script 1, inner 3	slice	"first line\n" <nil>	inner: 3(61)=3,<nil> 3(58)=3,<nil> 3(55)=3,<nil>
+bufio 64, script 1, inner 3	bytes	"second\r\n" <nil>	inner: 3(63)=3,<nil> 3(60)=3,<nil> 3(57)=3,<nil>
+bufio 64, script 1, inner 3	read:1	1 "\n" <nil>	inner:
+bufio 64, script 1, inner 3	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: 3(63)=3,<nil> 3(60)=3,<nil> 3(57)=3,<nil> 3(54)=3,<nil> 3(51)=3,<nil> 3(48)=3,<nil> 3(45)=3,<nil> 3(42)=3,<nil> 3(39)=3,<nil> 3(36)=3,<nil> 3(33)=3,<nil> 3(30)=3,<nil> 3(27)=3,<nil> 3(24)=3,<nil> 3(21)=3,<nil> 3(18)=3,<nil> 3(15)=3,<nil> 3(12)=3,<nil> 3(9)=3,<nil> 3(6)=3,<nil>
+bufio 64, script 1, inner 3	bytes	"last é line with no end" EOF	inner: 3(63)=3,<nil> 3(60)=3,<nil> 3(57)=3,<nil> 3(54)=3,<nil> 3(51)=3,<nil> 3(48)=3,<nil> 3(45)=3,<nil> 3(42)=2,<nil> 3(40)=0,EOF
+bufio 64, script 1, inner 3	bytes	"" EOF	inner: 3(64)=0,EOF
+bufio 64, script 1, inner 3	bytes	"" EOF	inner: 3(64)=0,EOF
+bufio 64, script 1, inner 3	read:5	0 "" EOF	inner: 3(64)=0,EOF
+bufio 64, script 1, inner 7 0 0 5	peek:3	"fir" <nil>	inner: 7(64)=7,<nil>
+bufio 64, script 1, inner 7 0 0 5	slice	"first line\n" <nil>	inner: 0(57)=0,<nil> 0(57)=0,<nil> 5(57)=5,<nil>
+bufio 64, script 1, inner 7 0 0 5	bytes	"second\r\n" <nil>	inner: 5(63)=5,<nil> 5(58)=5,<nil>
+bufio 64, script 1, inner 7 0 0 5	read:1	1 "\n" <nil>	inner:
+bufio 64, script 1, inner 7 0 0 5	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: 5(62)=5,<nil> 5(57)=5,<nil> 5(52)=5,<nil> 5(47)=5,<nil> 5(42)=5,<nil> 5(37)=5,<nil> 5(32)=5,<nil> 5(27)=5,<nil> 5(22)=5,<nil> 5(17)=5,<nil> 5(12)=5,<nil> 5(7)=5,<nil>
+bufio 64, script 1, inner 7 0 0 5	bytes	"last é line with no end" EOF	inner: 5(62)=5,<nil> 5(57)=5,<nil> 5(52)=5,<nil> 5(47)=5,<nil> 5(42)=2,<nil> 5(40)=0,EOF
+bufio 64, script 1, inner 7 0 0 5	bytes	"" EOF	inner: 5(64)=0,EOF
+bufio 64, script 1, inner 7 0 0 5	bytes	"" EOF	inner: 5(64)=0,EOF
+bufio 64, script 1, inner 7 0 0 5	read:5	0 "" EOF	inner: 5(64)=0,EOF
+bufio 64, script 1, inner 20 fail all	peek:3	"fir" <nil>	inner: 20(64)=20,<nil>
+bufio 64, script 1, inner 20 fail all	slice	"first line\n" <nil>	inner:
+bufio 64, script 1, inner 20 fail all	bytes	"second\r\n" <nil>	inner:
+bufio 64, script 1, inner 20 fail all	read:1	1 "\n" <nil>	inner:
+bufio 64, script 1, inner 20 fail all	bytes	"fo" the inner reader failed	inner: fail(64)=2,the inner reader failed
+bufio 64, script 1, inner 20 fail all	bytes	"urth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(64)=64,<nil>
+bufio 64, script 1, inner 20 fail all	bytes	"last é line with no end" EOF	inner: all(58)=18,<nil> all(40)=0,EOF
+bufio 64, script 1, inner 20 fail all	bytes	"" EOF	inner: all(64)=0,EOF
+bufio 64, script 1, inner 20 fail all	read:5	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 1, inner 6 panic all	peek:3	"fir" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 1, inner 6 panic all	slice	panic: the inner reader panics
+bufio 64, script 1, inner 6 panic all	bytes	"first line\n" <nil>	inner: all(58)=58,<nil>
+bufio 64, script 1, inner 6 panic all	read:1	1 "s" <nil>	inner:
+bufio 64, script 1, inner 6 panic all	bytes	"econd\r\n" <nil>	inner:
+bufio 64, script 1, inner 6 panic all	bytes	"\n" <nil>	inner:
+bufio 64, script 1, inner 6 panic all	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(20)=20,<nil>
+bufio 64, script 1, inner 6 panic all	bytes	"last é line with no end" EOF	inner: all(60)=20,<nil> all(40)=0,EOF
+bufio 64, script 1, inner 6 panic all	read:5	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 1, inner 6 negative all	peek:3	"fir" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 1, inner 6 negative all	slice	panic: bufio: reader returned negative count from Read
+bufio 64, script 1, inner 6 negative all	bytes	"first line\n" <nil>	inner: all(58)=58,<nil>
+bufio 64, script 1, inner 6 negative all	read:1	1 "s" <nil>	inner:
+bufio 64, script 1, inner 6 negative all	bytes	"econd\r\n" <nil>	inner:
+bufio 64, script 1, inner 6 negative all	bytes	"\n" <nil>	inner:
+bufio 64, script 1, inner 6 negative all	bytes	"fourth line, which is longer than a buffer of sixteen bytes\n" <nil>	inner: all(20)=20,<nil>
+bufio 64, script 1, inner 6 negative all	bytes	"last é line with no end" EOF	inner: all(60)=20,<nil> all(40)=0,EOF
+bufio 64, script 1, inner 6 negative all	read:5	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 1, inner 6 over all	peek:3	"fir" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 1, inner 6 over all	slice	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 1, inner 6 over all	read:1	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 1, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 1, inner 6 over all	read:5	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 2, inner all	read:64	64 "first line\nsecond\r\n\nfourth line, which is longer than a buffer o" <nil>	inner: all(64)=64,<nil>
+bufio 64, script 2, inner all	read:64	40 "f sixteen bytes\nlast é line with no end" <nil>	inner: all(64)=40,<nil>
+bufio 64, script 2, inner all	discard:7	0 EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner all	read:3	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner all	writeto	0 "" <nil>	inner: all(512)=0,EOF
+bufio 64, script 2, inner all	read:3	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner all	byte	'\x00' EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner all	peek:1	"" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 3	read:64	3 "fir" <nil>	inner: 3(64)=3,<nil>
+bufio 64, script 2, inner 3	read:64	3 "st " <nil>	inner: 3(64)=3,<nil>
+bufio 64, script 2, inner 3	discard:7	7 <nil>	inner: 3(64)=3,<nil> 3(64)=3,<nil> 3(64)=3,<nil>
+bufio 64, script 2, inner 3	read:3	2 "co" <nil>	inner:
+bufio 64, script 2, inner 3	writeto	89 "nd\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: 3(512)=3,<nil> 3(1021)=3,<nil> 3(1018)=3,<nil> 3(1015)=3,<nil> 3(1012)=3,<nil> 3(1009)=3,<nil> 3(1006)=3,<nil> 3(1003)=3,<nil> 3(1000)=3,<nil> 3(997)=3,<nil> 3(994)=3,<nil> 3(991)=3,<nil> 3(988)=3,<nil> 3(985)=3,<nil> 3(982)=3,<nil> 3(979)=3,<nil> 3(976)=3,<nil> 3(973)=3,<nil> 3(970)=3,<nil> 3(967)=3,<nil> 3(964)=3,<nil> 3(961)=3,<nil> 3(958)=3,<nil> 3(955)=3,<nil> 3(952)=3,<nil> 3(949)=3,<nil> 3(946)=3,<nil> 3(943)=3,<nil> 3(940)=3,<nil> 3(937)=2,<nil> 3(935)=0,EOF
+bufio 64, script 2, inner 3	read:3	0 "" EOF	inner: 3(64)=0,EOF
+bufio 64, script 2, inner 3	byte	'\x00' EOF	inner: 3(64)=0,EOF
+bufio 64, script 2, inner 3	peek:1	"" EOF	inner: 3(64)=0,EOF
+bufio 64, script 2, inner 7 0 0 5	read:64	7 "first l" <nil>	inner: 7(64)=7,<nil>
+bufio 64, script 2, inner 7 0 0 5	read:64	0 "" <nil>	inner: 0(64)=0,<nil>
+bufio 64, script 2, inner 7 0 0 5	discard:7	7 <nil>	inner: 0(64)=0,<nil> 5(64)=5,<nil> 5(64)=5,<nil>
+bufio 64, script 2, inner 7 0 0 5	read:3	3 "ond" <nil>	inner:
+bufio 64, script 2, inner 7 0 0 5	writeto	87 "\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: 5(512)=5,<nil> 5(1019)=5,<nil> 5(1014)=5,<nil> 5(1009)=5,<nil> 5(1004)=5,<nil> 5(999)=5,<nil> 5(994)=5,<nil> 5(989)=5,<nil> 5(984)=5,<nil> 5(979)=5,<nil> 5(974)=5,<nil> 5(969)=5,<nil> 5(964)=5,<nil> 5(959)=5,<nil> 5(954)=5,<nil> 5(949)=5,<nil> 5(944)=5,<nil> 5(939)=2,<nil> 5(937)=0,EOF
+bufio 64, script 2, inner 7 0 0 5	read:3	0 "" EOF	inner: 5(64)=0,EOF
+bufio 64, script 2, inner 7 0 0 5	byte	'\x00' EOF	inner: 5(64)=0,EOF
+bufio 64, script 2, inner 7 0 0 5	peek:1	"" EOF	inner: 5(64)=0,EOF
+bufio 64, script 2, inner 20 fail all	read:64	20 "first line\nsecond\r\n\n" <nil>	inner: 20(64)=20,<nil>
+bufio 64, script 2, inner 20 fail all	read:64	2 "fo" the inner reader failed	inner: fail(64)=2,the inner reader failed
+bufio 64, script 2, inner 20 fail all	discard:7	7 <nil>	inner: all(64)=64,<nil>
+bufio 64, script 2, inner 20 fail all	read:3	3 "ne," <nil>	inner:
+bufio 64, script 2, inner 20 fail all	writeto	72 " which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: all(522)=18,<nil> all(1080)=0,EOF
+bufio 64, script 2, inner 20 fail all	read:3	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 20 fail all	byte	'\x00' EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 20 fail all	peek:1	"" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 6 panic all	read:64	6 "first " <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 2, inner 6 panic all	read:64	panic: the inner reader panics
+bufio 64, script 2, inner 6 panic all	discard:7	7 <nil>	inner: all(64)=64,<nil>
+bufio 64, script 2, inner 6 panic all	read:3	3 "con" <nil>	inner:
+bufio 64, script 2, inner 6 panic all	writeto	88 "d\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: all(522)=34,<nil> all(1064)=0,EOF
+bufio 64, script 2, inner 6 panic all	read:3	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 6 panic all	byte	'\x00' EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 6 panic all	peek:1	"" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 6 negative all	read:64	6 "first " <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 2, inner 6 negative all	read:64	panic: bufio: reader returned negative count from Read
+bufio 64, script 2, inner 6 negative all	discard:7	7 <nil>	inner: all(64)=64,<nil>
+bufio 64, script 2, inner 6 negative all	read:3	3 "con" <nil>	inner:
+bufio 64, script 2, inner 6 negative all	writeto	88 "d\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: all(522)=34,<nil> all(1064)=0,EOF
+bufio 64, script 2, inner 6 negative all	read:3	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 6 negative all	byte	'\x00' EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 6 negative all	peek:1	"" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 6 over all	read:64	6 "first " <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 2, inner 6 over all	read:64	panic: runtime error: index out of range [64] with length 64
+bufio 64, script 2, inner 6 over all	discard:7	7 <nil>	inner: all(64)=64,<nil>
+bufio 64, script 2, inner 6 over all	read:3	3 "con" <nil>	inner:
+bufio 64, script 2, inner 6 over all	writeto	88 "d\r\n\nfourth line, which is longer than a buffer of sixteen bytes\nlast é line with no end" <nil>	inner: all(522)=34,<nil> all(1064)=0,EOF
+bufio 64, script 2, inner 6 over all	read:3	0 "" EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 6 over all	byte	'\x00' EOF	inner: all(64)=0,EOF
+bufio 64, script 2, inner 6 over all	peek:1	"" EOF	inner: all(64)=0,EOF
+bufio 64, script 3, inner all	read:5	5 "first" <nil>	inner: all(64)=64,<nil>
+bufio 64, script 3, inner all	reset		inner:
+bufio 64, script 3, inner all	read:5	5 "first" <nil>	inner: all(64)=64,<nil>
+bufio 64, script 3, inner all	peek:40	" line\nsecond\r\n\nfourth line, which is lon" <nil>	inner:
+bufio 64, script 3, inner all	bytes	" line\n" <nil>	inner:
+bufio 64, script 3, inner all	read:0	0 "" <nil>	inner:
+bufio 64, script 3, inner all	buffered	53 of 64	inner:
+bufio 64, script 3, inner 3	read:5	3 "fir" <nil>	inner: 3(64)=3,<nil>
+bufio 64, script 3, inner 3	reset		inner:
+bufio 64, script 3, inner 3	read:5	3 "fir" <nil>	inner: 3(64)=3,<nil>
+bufio 64, script 3, inner 3	peek:40	"st line\nsecond\r\n\nfourth line, which is l" <nil>	inner: 3(64)=3,<nil> 3(61)=3,<nil> 3(58)=3,<nil> 3(55)=3,<nil> 3(52)=3,<nil> 3(49)=3,<nil> 3(46)=3,<nil> 3(43)=3,<nil> 3(40)=3,<nil> 3(37)=3,<nil> 3(34)=3,<nil> 3(31)=3,<nil> 3(28)=3,<nil> 3(25)=3,<nil>
+bufio 64, script 3, inner 3	bytes	"st line\n" <nil>	inner:
+bufio 64, script 3, inner 3	read:0	0 "" <nil>	inner:
+bufio 64, script 3, inner 3	buffered	34 of 64	inner:
+bufio 64, script 3, inner 7 0 0 5	read:5	5 "first" <nil>	inner: 7(64)=7,<nil>
+bufio 64, script 3, inner 7 0 0 5	reset		inner:
+bufio 64, script 3, inner 7 0 0 5	read:5	5 "first" <nil>	inner: 7(64)=7,<nil>
+bufio 64, script 3, inner 7 0 0 5	peek:40	" line\nsecond\r\n\nfourth line, which is lon" <nil>	inner: 0(62)=0,<nil> 0(62)=0,<nil> 5(62)=5,<nil> 5(57)=5,<nil> 5(52)=5,<nil> 5(47)=5,<nil> 5(42)=5,<nil> 5(37)=5,<nil> 5(32)=5,<nil> 5(27)=5,<nil>
+bufio 64, script 3, inner 7 0 0 5	bytes	" line\n" <nil>	inner:
+bufio 64, script 3, inner 7 0 0 5	read:0	0 "" <nil>	inner:
+bufio 64, script 3, inner 7 0 0 5	buffered	36 of 64	inner:
+bufio 64, script 3, inner 20 fail all	read:5	5 "first" <nil>	inner: 20(64)=20,<nil>
+bufio 64, script 3, inner 20 fail all	reset		inner:
+bufio 64, script 3, inner 20 fail all	read:5	5 "first" <nil>	inner: 20(64)=20,<nil>
+bufio 64, script 3, inner 20 fail all	peek:40	" line\nsecond\r\n\nfo" the inner reader failed	inner: fail(49)=2,the inner reader failed
+bufio 64, script 3, inner 20 fail all	bytes	" line\n" <nil>	inner:
+bufio 64, script 3, inner 20 fail all	read:0	0 "" <nil>	inner:
+bufio 64, script 3, inner 20 fail all	buffered	11 of 64	inner:
+bufio 64, script 3, inner 6 panic all	read:5	5 "first" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 3, inner 6 panic all	reset		inner:
+bufio 64, script 3, inner 6 panic all	read:5	5 "first" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 3, inner 6 panic all	peek:40	panic: the inner reader panics
+bufio 64, script 3, inner 6 panic all	bytes	" line\n" <nil>	inner: all(63)=63,<nil>
+bufio 64, script 3, inner 6 panic all	read:0	0 "" <nil>	inner:
+bufio 64, script 3, inner 6 panic all	buffered	58 of 64	inner:
+bufio 64, script 3, inner 6 negative all	read:5	5 "first" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 3, inner 6 negative all	reset		inner:
+bufio 64, script 3, inner 6 negative all	read:5	5 "first" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 3, inner 6 negative all	peek:40	panic: bufio: reader returned negative count from Read
+bufio 64, script 3, inner 6 negative all	bytes	" line\n" <nil>	inner: all(63)=63,<nil>
+bufio 64, script 3, inner 6 negative all	read:0	0 "" <nil>	inner:
+bufio 64, script 3, inner 6 negative all	buffered	58 of 64	inner:
+bufio 64, script 3, inner 6 over all	read:5	5 "first" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 3, inner 6 over all	reset		inner:
+bufio 64, script 3, inner 6 over all	read:5	5 "first" <nil>	inner: 6(64)=6,<nil>
+bufio 64, script 3, inner 6 over all	peek:40	" irst \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00" <nil>	inner: over(63)=64,<nil>
+bufio 64, script 3, inner 6 over all	bytes	panic: runtime error: slice bounds out of range [:65] with capacity 64
+bufio 64, script 3, inner 6 over all	read:0	0 "" <nil>	inner:
+bufio 64, script 3, inner 6 over all	buffered	65 of 64	inner:
+bytes.Reader	read:4	4 "a\"é" <nil>, 7 left
+bytes.Reader	read:0	0 "" <nil>, 7 left
+bytes.Reader	at:3	8 "\xa9\n\x00😀z" <nil>, 7 left
+bytes.Reader	read:7	7 "\n\x00😀z" <nil>, 0 left
+bytes.Reader	at:-1	0 "" bytes.Reader.ReadAt: negative offset, 0 left
+bytes.Reader	at:1000	0 "" EOF, 0 left
+bytes.Reader	at:9	2 "\x80z" EOF, 0 left
+bytes.Reader	seek:2	2 <nil>
+bytes.Reader	read:96	9 "é\n\x00😀z" <nil>, 0 left
+bytes.Reader	read:1	0 "" EOF, 0 left
+bytes.Reader	at:0	8 "a\"é\n\x00\xf0\x9f" <nil>, 0 left
+strings.Reader	read:4	4 "a\"é" <nil>, 7 left
+strings.Reader	read:0	0 "" <nil>, 7 left
+strings.Reader	at:3	8 "\xa9\n\x00😀z" <nil>, 7 left
+strings.Reader	read:7	7 "\n\x00😀z" <nil>, 0 left
+strings.Reader	at:-1	0 "" strings.Reader.ReadAt: negative offset, 0 left
+strings.Reader	at:1000	0 "" EOF, 0 left
+strings.Reader	at:9	2 "\x80z" EOF, 0 left
+strings.Reader	seek:2	2 <nil>
+strings.Reader	read:96	9 "é\n\x00😀z" <nil>, 0 left
+strings.Reader	read:1	0 "" EOF, 0 left
+strings.Reader	at:0	8 "a\"é\n\x00\xf0\x9f" <nil>, 0 left
+nil reader	bytes.ReadAt:-1	0 bytes.Reader.ReadAt: negative offset
+nil reader	strings.ReadAt:-1	0 strings.Reader.ReadAt: negative offset
+nil reader	bytes.ReadAt:0	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	strings.ReadAt:0	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	bytes.Read	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	strings.Read	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	bufio.Read	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	bufio.ReadBytes	panic: runtime error: invalid memory address or nil pointer dereference
+nil reader	bufio.Peek	panic: runtime error: invalid memory address or nil pointer dereference

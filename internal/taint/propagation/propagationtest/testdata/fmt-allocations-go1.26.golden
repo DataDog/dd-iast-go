@@ -10,3 +10,9 @@ Sprint	3
 Sprintln	2
 Errorf	3
 Fprintf	3
+strings.Reader	0
+bytes.Reader	0
+bufio.Reader, small reads	2
+bufio.Reader, large read	2
+bufio.Reader, ReadBytes	7
+bufio.Reader, ReadLine	2
