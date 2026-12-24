@@ -15,6 +15,9 @@ import (
 //go:linkname testHookWord
 func testHookWord(uint64, bool) uint64
 
+//go:linkname testGoroutineSize
+func testGoroutineSize() (uintptr, uintptr)
+
 //go:linkname testSetHookOwner
 func testSetHookOwner(uint64)
 
@@ -230,6 +233,15 @@ func wovenSetGoroutinePrivateRead()
 
 //go:linkname wovenTakeGoroutinePrivateRead
 func wovenTakeGoroutinePrivateRead() bool
+
+//go:linkname wovenSetJSONV2Ready
+func wovenSetJSONV2Ready(bool)
+
+//go:linkname wovenSetGoroutineDecoderMark
+func wovenSetGoroutineDecoderMark(bool)
+
+//go:linkname wovenGoroutineDecoderMark
+func wovenGoroutineDecoderMark() bool
 
 //go:linkname testRecord
 func testRecord(uint32, uint32, uint32) uint32
@@ -478,6 +490,7 @@ var _ = func() bool {
 	initEpoch()
 	runtimeReadMemoryCounters = readMemoryCounters
 	ddheapknobs.HookWord = testHookWord
+	ddheapknobs.GoroutineSize = testGoroutineSize
 	ddheapknobs.SetHookOwner = testSetHookOwner
 	ddheapknobs.OnStack = testOnStack
 	ddheapknobs.StackConcat = testStackConcat
@@ -580,6 +593,9 @@ var _ = func() bool {
 	runtimeSetJSONReady = wovenSetJSONReady
 	runtimeSetPrivateRead = wovenSetGoroutinePrivateRead
 	runtimeTakePrivateRead = wovenTakeGoroutinePrivateRead
+	runtimeSetJSONV2Ready = wovenSetJSONV2Ready
+	runtimeSetDecoderMark = wovenSetGoroutineDecoderMark
+	runtimeDecoderMark = wovenGoroutineDecoderMark
 	runtimeGoroutineOwner = wovenGoroutineOwner
 	runtimeSetGoroutineOwner = wovenSetGoroutineOwner
 	runtimeSetGoroutineToken = wovenSetGoroutineToken

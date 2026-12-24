@@ -471,3 +471,101 @@ json_unmarshal:
   do:
     - inject_code:
         raw: if __dd_iast_json_ready() { __dd_iast_json_before_unmarshal(d, v) }
+
+# The hook of Decode is in each build of encoding/json: the other hooks of the second implementation are in
+# packages, or on functions, that the first implementation does not have.
+json_decode_declarations:
+  target: encoding/json
+  do:
+    - add_file:
+        file: otelc_decl_json_decode.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+json_decoder_decode:
+  target: encoding/json
+  where:
+    func: Decode
+    recv: "*Decoder"
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_decode_ready() { if saved, ok := __dd_iast_json_decode(dec); ok { defer __dd_iast_json_decode_end(saved) } }
+
+jsontext_declarations:
+  target: encoding/json/jsontext
+  do:
+    - add_file:
+        file: otelc_decl_jsontext.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+jsontext_decoder_fetch:
+  target: encoding/json/jsontext
+  where:
+    func: fetch
+    recv: "*decoderState"
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { if err, ok := __dd_iast_json_fetch(134, d); ok { return err } }
+
+jsontext_decoder_read_value:
+  target: encoding/json/jsontext
+  where:
+    func: ReadValue
+    recv: "*Decoder"
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() && __dd_iast_json_read_value(d) { defer __dd_iast_json_read_value_done(d) }
+
+jsontext_decoder_unread_buffer:
+  target: encoding/json/jsontext
+  where:
+    func: UnreadBuffer
+    recv: "*Decoder"
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { __dd_iast_json_before_unread_buffer(d) }
+
+jsonwire_declarations:
+  target: encoding/json/internal/jsonwire
+  do:
+    - add_file:
+        file: otelc_decl_jsonwire.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+jsonwire_append_unquote:
+  target: encoding/json/internal/jsonwire
+  where:
+    func: AppendUnquote
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { if v, err, ok := __dd_iast_json_append_unquote(135, dst, []byte(src)); ok { return v, err } }
+
+jsonv2_declarations:
+  target: encoding/json/v2
+  do:
+    - add_file:
+        file: otelc_decl_jsonv2.go
+        path: github.com/DataDog/dd-iast-go/instrumentation/stdlib
+
+jsonv2_make_string:
+  target: encoding/json/v2
+  where:
+    func: makeString
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { if s, ok := __dd_iast_json_make_string(136, c, b); ok { return s } }
+
+jsonv2_unmarshal:
+  target: encoding/json/v2
+  where:
+    func: Unmarshal
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() { __dd_iast_json_before_unmarshal(in, out, opts) }
+
+jsonv2_unmarshal_object_any:
+  target: encoding/json/v2
+  where:
+    func: unmarshalObjectAny
+  do:
+    - inject_code:
+        raw: if __dd_iast_json_ready() && __dd_iast_json_enter_object(137) { object, err := unmarshalObjectAny(dec, uo); __dd_iast_json_object_keys(object); return object, err }

@@ -1375,3 +1375,290 @@ aspects:
     advice:
       - prepend-statements:
           template: if __dd_iast_json_ready() { __dd_iast_json_before_unmarshal(d, v) }
+
+  # The hook of Decode is in each build of encoding/json: the other hooks of the second implementation are in
+  # packages, or on functions, that the first implementation does not have.
+  - id: json-decoder-decode
+    join-point:
+      all-of:
+        - import-path: encoding/json
+        - function-body:
+            function:
+              - receiver: "*encoding/json.Decoder"
+              - name: Decode
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          imports:
+            ddiastunsafe: unsafe
+          template: |-
+            // The hook of (*Decoder).Decode is in each build of encoding/json. Its flag is on only in a build that has
+            // the second implementation.
+            //
+            //go:linkname __dd_iast_json_decode_ready runtime.ddiastJSONV2IsReady
+            func __dd_iast_json_decode_ready() bool
+
+            //go:linkname __dd_iast_json_decode_begin github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2DecodeBegin
+            //go:noescape
+            func __dd_iast_json_decode_begin(ddiastunsafe.Pointer) (uintptr, bool)
+
+            //go:linkname __dd_iast_json_decode_end github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2DecodeEnd
+            func __dd_iast_json_decode_end(uintptr)
+
+            func __dd_iast_json_decode(dec *Decoder) (uintptr, bool) {
+            	return __dd_iast_json_decode_begin(ddiastunsafe.Pointer(dec))
+            }
+      - prepend-statements:
+          template: if __dd_iast_json_decode_ready() { if saved, ok := __dd_iast_json_decode(dec); ok { defer __dd_iast_json_decode_end(saved) } }
+
+  - id: jsontext-decoder-fetch
+    join-point:
+      all-of:
+        - import-path: encoding/json/jsontext
+        - function-body:
+            function:
+              - receiver: "*encoding/json/jsontext.decoderState"
+              - name: fetch
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          imports:
+            ddiastunsafe: unsafe
+          template: |-
+            //go:linkname __dd_iast_json_ready runtime.ddiastJSONV2IsReady
+            func __dd_iast_json_ready() bool
+
+            //go:linkname __dd_iast_json_woven github.com/DataDog/dd-iast-go/internal/taint/propagation.jsonV2Woven
+            var __dd_iast_json_woven bool
+
+            func init() { __dd_iast_json_woven = true }
+
+            //go:linkname __dd_iast_json_enter_fetch github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterJSONV2Fetch
+            //go:noescape
+            func __dd_iast_json_enter_fetch(uint8, ddiastunsafe.Pointer) bool
+
+            //go:linkname __dd_iast_json_fetch_before github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2FetchBefore
+            //go:noescape
+            func __dd_iast_json_fetch_before(ddiastunsafe.Pointer, ddiastunsafe.Pointer, uintptr) (int, uint8)
+
+            //go:linkname __dd_iast_json_fetch_end github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONRefillEnd
+            func __dd_iast_json_fetch_end(uint8)
+
+            //go:linkname __dd_iast_json_fetch_after github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2FetchAfter
+            //go:noescape
+            func __dd_iast_json_fetch_after(ddiastunsafe.Pointer, ddiastunsafe.Pointer, int, uint8)
+
+            //go:linkname __dd_iast_json_read_value_begin github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2ReadValueBegin
+            //go:noescape
+            func __dd_iast_json_read_value_begin(ddiastunsafe.Pointer) bool
+
+            //go:linkname __dd_iast_json_read_value_end github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2ReadValueEnd
+            //go:noescape
+            func __dd_iast_json_read_value_end(ddiastunsafe.Pointer)
+
+            //go:linkname __dd_iast_json_unread_buffer github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2UnreadBuffer
+            //go:noescape
+            func __dd_iast_json_unread_buffer(ddiastunsafe.Pointer)
+
+            //go:noinline
+            func __dd_iast_json_fetch(token uint8, d *decoderState) (error, bool) {
+            	if !__dd_iast_json_enter_fetch(token, ddiastunsafe.Pointer(d)) {
+            		return nil, false
+            	}
+            	return __dd_iast_json_fetch_wrapped(d), true
+            }
+
+            // The saved ranges are on the stack of this function: a call that is not wrapped does not pay for them. The
+            // deferred call runs also when the reader of the decoder panics; it does not stop the panic.
+            //
+            //go:noinline
+            func __dd_iast_json_fetch_wrapped(d *decoderState) error {
+            	var logs [405]uint64
+            	unread, flags := __dd_iast_json_fetch_before(ddiastunsafe.Pointer(d), ddiastunsafe.Pointer(&logs), ddiastunsafe.Sizeof(logs))
+            	defer __dd_iast_json_fetch_end(flags)
+            	err := d.fetch()
+            	__dd_iast_json_fetch_after(ddiastunsafe.Pointer(d), ddiastunsafe.Pointer(&logs), unread, flags)
+            	return err
+            }
+
+            func __dd_iast_json_read_value(d *Decoder) bool {
+            	return __dd_iast_json_read_value_begin(ddiastunsafe.Pointer(d))
+            }
+
+            func __dd_iast_json_read_value_done(d *Decoder) {
+            	__dd_iast_json_read_value_end(ddiastunsafe.Pointer(d))
+            }
+
+            func __dd_iast_json_before_unread_buffer(d *Decoder) {
+            	__dd_iast_json_unread_buffer(ddiastunsafe.Pointer(d))
+            }
+      - prepend-statements:
+          template: if __dd_iast_json_ready() { if err, ok := __dd_iast_json_fetch(134, d); ok { return err } }
+
+  - id: jsontext-decoder-read-value
+    join-point:
+      all-of:
+        - import-path: encoding/json/jsontext
+        - function-body:
+            function:
+              - receiver: "*encoding/json/jsontext.Decoder"
+              - name: ReadValue
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_json_ready() && __dd_iast_json_read_value(d) { defer __dd_iast_json_read_value_done(d) }
+
+  - id: jsontext-decoder-unread-buffer
+    join-point:
+      all-of:
+        - import-path: encoding/json/jsontext
+        - function-body:
+            function:
+              - receiver: "*encoding/json/jsontext.Decoder"
+              - name: UnreadBuffer
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_json_ready() { __dd_iast_json_before_unread_buffer(d) }
+
+  - id: jsonwire-append-unquote
+    join-point:
+      all-of:
+        - import-path: encoding/json/internal/jsonwire
+        - function-body:
+            function:
+              - name: AppendUnquote
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          imports:
+            ddiastunsafe: unsafe
+          template: |-
+            //go:linkname __dd_iast_json_ready runtime.ddiastJSONV2IsReady
+            func __dd_iast_json_ready() bool
+
+            //go:linkname __dd_iast_json_enter_unquote github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterJSONV2Unquote
+            //go:noescape
+            func __dd_iast_json_enter_unquote(uint8, ddiastunsafe.Pointer, int, ddiastunsafe.Pointer, int) bool
+
+            //go:linkname __dd_iast_json_unquoted github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2Unquoted
+            //go:noescape
+            func __dd_iast_json_unquoted(ddiastunsafe.Pointer, int, ddiastunsafe.Pointer, int, bool)
+
+            //go:noinline
+            func __dd_iast_json_append_unquote(token uint8, dst, src []byte) ([]byte, error, bool) {
+            	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(src))
+            	var room ddiastunsafe.Pointer
+            	if cap(dst) > len(dst) {
+            		room = ddiastunsafe.Add(ddiastunsafe.Pointer(ddiastunsafe.SliceData(dst)), len(dst))
+            	}
+            	if !__dd_iast_json_enter_unquote(token, data, len(src), room, cap(dst)-len(dst)) {
+            		return nil, nil, false
+            	}
+            	v, err := AppendUnquote(dst, src)
+            	if len(v) > len(dst) {
+            		fresh := cap(dst) == 0 || ddiastunsafe.SliceData(v) != ddiastunsafe.SliceData(dst)
+            		__dd_iast_json_unquoted(data, len(src), ddiastunsafe.Add(ddiastunsafe.Pointer(ddiastunsafe.SliceData(v)), len(dst)), len(v)-len(dst), fresh)
+            	}
+            	return v, err, true
+            }
+      - prepend-statements:
+          template: if __dd_iast_json_ready() { if v, err, ok := __dd_iast_json_append_unquote(135, dst, []byte(src)); ok { return v, err } }
+
+  - id: jsonv2-make-string
+    join-point:
+      all-of:
+        - import-path: encoding/json/v2
+        - function-body:
+            function:
+              - name: makeString
+    advice:
+      - inject-declarations:
+          links:
+            - github.com/DataDog/dd-iast-go/internal/taint/propagation
+          imports:
+            ddiastunsafe: unsafe
+          template: |-
+            //go:linkname __dd_iast_json_ready runtime.ddiastJSONV2IsReady
+            func __dd_iast_json_ready() bool
+
+            //go:linkname __dd_iast_json_enter_string github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterJSONV2String
+            //go:noescape
+            func __dd_iast_json_enter_string(uint8, ddiastunsafe.Pointer, int) bool
+
+            //go:linkname __dd_iast_json_string github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2String
+            //go:noescape
+            func __dd_iast_json_string(ddiastunsafe.Pointer, int, string) string
+
+            //go:linkname __dd_iast_json_unmarshal github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2Unmarshal
+            //go:noescape
+            func __dd_iast_json_unmarshal(ddiastunsafe.Pointer, int, any) bool
+
+            //go:linkname __dd_iast_json_expose github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2Expose
+            //go:noescape
+            func __dd_iast_json_expose(ddiastunsafe.Pointer)
+
+            //go:linkname __dd_iast_json_enter_object github.com/DataDog/dd-iast-go/internal/taint/propagation.EnterJSONV2Object
+            func __dd_iast_json_enter_object(uint8) bool
+
+            //go:linkname __dd_iast_json_object_key github.com/DataDog/dd-iast-go/internal/taint/propagation.JSONV2ObjectKey
+            func __dd_iast_json_object_key(string) (string, bool)
+
+            //go:noinline
+            func __dd_iast_json_make_string(token uint8, c *stringCache, b []byte) (string, bool) {
+            	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(b))
+            	if !__dd_iast_json_enter_string(token, data, len(b)) {
+            		return "", false
+            	}
+            	return __dd_iast_json_string(data, len(b), makeString(c, b)), true
+            }
+
+            // The unmarshal functions of the options are code of the application, like the unmarshal methods of the
+            // destination type.
+            func __dd_iast_json_before_unmarshal(in []byte, out any, opts []Options) {
+            	data := ddiastunsafe.Pointer(ddiastunsafe.SliceData(in))
+            	if !__dd_iast_json_unmarshal(data, len(in), out) {
+            		return
+            	}
+            	for _, option := range opts {
+            		if functions, _ := GetOption(option, WithUnmarshalers); functions != nil {
+            			__dd_iast_json_expose(data)
+            			return
+            		}
+            	}
+            }
+
+            // A key that the loop adds has no range: the loop does not replace it again.
+            func __dd_iast_json_object_keys(object map[string]any) {
+            	for name, value := range object {
+            		if key, replace := __dd_iast_json_object_key(name); replace {
+            			delete(object, name)
+            			object[key] = value
+            		}
+            	}
+            }
+      - prepend-statements:
+          template: if __dd_iast_json_ready() { if s, ok := __dd_iast_json_make_string(136, c, b); ok { return s } }
+
+  - id: jsonv2-unmarshal
+    join-point:
+      all-of:
+        - import-path: encoding/json/v2
+        - function-body:
+            function:
+              - name: Unmarshal
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_json_ready() { __dd_iast_json_before_unmarshal(in, out, opts) }
+
+  - id: jsonv2-unmarshal-object-any
+    join-point:
+      all-of:
+        - import-path: encoding/json/v2
+        - function-body:
+            function:
+              - name: unmarshalObjectAny
+    advice:
+      - prepend-statements:
+          template: if __dd_iast_json_ready() && __dd_iast_json_enter_object(137) { object, err := unmarshalObjectAny(dec, uo); __dd_iast_json_object_keys(object); return object, err }

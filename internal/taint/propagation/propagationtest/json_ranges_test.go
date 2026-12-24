@@ -81,14 +81,15 @@ func moreJSONRanges(c *readerCase) {
 		// Code of the application can be in a value of the map: the buffer of the decoder is memory that the
 		// application can write.
 		// With observed writes only, a value that the decoder stores through the type of the map has no range.
-		// A value inside a list or an inner map is a copy of bytes with the unknown origin.
+		// A value inside a list or an inner map is a copy of bytes with the unknown origin with the first
+		// implementation of encoding/json; the second one makes each string with 1 function.
 		for what, got := range map[string]any{"value of a map": object["name"], "element of a list": list[0], "value of an inner map": deep["key"]} {
 			text, _ := got.(string)
 			if text != name {
 				t.Fatalf("%s: %q", what, got)
 			}
 			other := "?"
-			if what == "value of a map" {
+			if what == "value of a map" || !firstJSON() {
 				other = "."
 			}
 			c.expectString(what, text, c.trusted(len(name), other))
@@ -162,7 +163,13 @@ func moreJSONRanges(c *readerCase) {
 		if err := json.NewDecoder(&bodyReader{data: []byte(document), label: c.b}).Decode(&plain); err != nil || plain.Number != "12345" || string(plain.Raw) != "request" {
 			t.Fatalf("decoded %+v: %v", plain, err)
 		}
-		c.expectString("number kept as text", string(plain.Number), "BBBBB")
+		// In the second implementation of encoding/json, json.Number has an unmarshal method that gets the
+		// decoder: the buffer is then memory that the application can write.
+		number := "BBBBB"
+		if !firstJSON() {
+			number = c.trusted(5, "?")
+		}
+		c.expectString("number kept as text", string(plain.Number), number)
 		c.expect("bytes of a base64 string", plain.Raw, repeat(".", 7))
 
 		withMethod := struct {
@@ -172,7 +179,11 @@ func moreJSONRanges(c *readerCase) {
 			t.Fatalf("decoded %+v: %v", withMethod.Text, err)
 		}
 		// The method gets a part of the buffer of the decoder, which is then memory that the application can write.
-		if want := c.trusted(len(name), "."); withMethod.Text.mask != want {
+		other := "."
+		if !firstJSON() {
+			other = "?"
+		}
+		if want := c.trusted(len(name), other); withMethod.Text.mask != want {
 			t.Errorf("%s: bytes that a method of the application gets: mask %s, want %s", c.name, withMethod.Text.mask, want)
 		}
 	})

@@ -506,7 +506,7 @@ func exposeInput(p unsafe.Pointer) {
 }
 
 func init() {
-	knobs.JSONReady = jsonReady.Load
+	knobs.JSONReady = func() bool { return jsonReady.Load() || jsonV2Ready.Load() }
 	knobs.RestartJSON = func(failure string) {
 		layoutFailure = failure == "layout"
 		goVersion = runtimeVersion
@@ -518,6 +518,7 @@ func init() {
 			probeFailure = failure
 		}
 		startJSON()
+		startJSONV2()
 	}
 	knobs.FailJSONAnalysis = jsonAnalysisFailure.Store
 	knobs.PendingJSONFailure = jsonAnalysisFailure.Load

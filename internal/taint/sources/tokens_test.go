@@ -51,6 +51,8 @@ var bypassTokens = map[int]string{
 	110: "Reader.Read", 111: "Reader.ReadAt", 112: "Reader.Read", 113: "Reader.ReadAt",
 	// The first implementation of encoding/json.
 	130: "Decoder.refill", 131: "unquoteBytes", 132: "decodeState.valueQuoted", 133: "decodeState.literalStore",
+	// The second implementation of encoding/json.
+	134: "decoderState.fetch", 135: "AppendUnquote", 136: "makeString", 137: "unmarshalObjectAny",
 }
 
 var (
