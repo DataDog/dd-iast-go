@@ -108,6 +108,8 @@ func nestedProgram(t *testing.T, name, failure string) string {
 				}
 				args = append(args, "-cover", "-covermode=atomic", "-coverpkg="+packages+",github.com/DataDog/dd-iast-go/internal/taint/heapranges/heaprangestest/internal/initprog")
 			}
+		}
+		if name == "initprog" || name == "lowerprog" {
 			settings := buildSettings()
 			for _, flag := range []string{"-race", "-asan", "-msan"} {
 				if settings[flag] == "true" {
@@ -123,7 +125,11 @@ func nestedProgram(t *testing.T, name, failure string) string {
 		}
 		args = append(args, "-o", entry.path, "./internal/"+name)
 		cmd := toolCommand(context.Background(), strings.TrimSpace(string(output)), args...)
-		cache := filepath.Join(dir, "cache")
+		// All the builds share 1 cache: it is new for each test process, and each tool puts its rules in the cache key.
+		cache := filepath.Join(binaryDir, "build-cache")
+		if name == "initprog" && os.Getenv("DD_IAST_TEST_GOCOVERDIR") != "" {
+			cache = filepath.Join(binaryDir, "build-cache-covered")
+		}
 		if err := os.MkdirAll(cache, 0o750); err != nil {
 			entry.err = err
 			return

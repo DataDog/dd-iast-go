@@ -269,6 +269,7 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 		t.Fatalf("find %s: %v: %s", tool, err, output)
 	}
 	toolPath := strings.TrimSpace(string(output))
+	goroot := goRoot(t)
 	cache := t.TempDir()
 	cases := []struct {
 		name, goos, goarch string
@@ -288,7 +289,8 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 			if tc.freegc {
 				experiment = "runtimefreegc"
 			}
-			cmd.Env = append(os.Environ(), "GOOS="+tc.goos, "GOARCH="+tc.goarch, "CGO_ENABLED=0", "GOTOOLCHAIN=local", "GOEXPERIMENT="+experiment, "GOCACHE="+cache)
+			cmd.Env = append(os.Environ(), "GOOS="+tc.goos, "GOARCH="+tc.goarch, "CGO_ENABLED=0", "GOTOOLCHAIN=local", "GOEXPERIMENT="+experiment, "GOCACHE="+cache,
+				"GOROOT="+goroot, "PATH="+filepath.Join(goroot, "bin")+string(os.PathListSeparator)+os.Getenv("PATH"))
 			if tool == build.ToolOtelc {
 				rules, err := filepath.Abs("../otelc.yml")
 				if err != nil {
@@ -305,6 +307,9 @@ func TestCompileTimeLayoutChecks(t *testing.T) {
 				t.Fatal(err)
 			}
 			if err := checkAssembly(functions, tc.freegc, tc.goarch); err != nil {
+				t.Fatal(err)
+			}
+			if err := checkLoweringAssembly(functions, tc.goarch); err != nil {
 				t.Fatal(err)
 			}
 		})

@@ -8,6 +8,73 @@ span_field:
         new_field:
           - name: ddiastTaint
             type: atomic.Uint64
+goroutine_field:
+  target: runtime
+  where:
+    struct: g
+  do:
+    - add_struct_fields:
+        new_field:
+          - name: ddiastOwner
+            type: uint64
+lowering_concatstrings:
+  target: runtime
+  where:
+    func: concatstrings
+  do:
+    - inject_code:
+        raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(1) && ddiastTaintedStrings(a) { return ddiastHeapConcatstrings(a) }
+lowering_concatbytes:
+  target: runtime
+  where:
+    func: concatbytes
+  do:
+    - inject_code:
+        raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(2) && ddiastTaintedStrings(a) { return ddiastHeapConcatbytes(a) }
+lowering_slicebytetostring:
+  target: runtime
+  where:
+    func: slicebytetostring
+  do:
+    - inject_code:
+        raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(3) && ddiastTaintedBytes(ptr, n) { return ddiastHeapSlicebytetostring(ptr, n) }
+lowering_stringtoslicebyte:
+  target: runtime
+  where:
+    func: stringtoslicebyte
+  do:
+    - inject_code:
+        raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(4) && ddiastTaintedString(s) { return ddiastHeapStringtoslicebyte(s) }
+lowering_stringtoslicerune:
+  target: runtime
+  where:
+    func: stringtoslicerune
+  do:
+    - inject_code:
+        raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(5) && ddiastTaintedString(s) { return ddiastHeapStringtoslicerune(s) }
+lowering_slicerunetostring:
+  target: runtime
+  where:
+    func: slicerunetostring
+  do:
+    - inject_code:
+        raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(6) && ddiastTaintedRunes(a) { return ddiastHeapSlicerunetostring(a) }
+lowering_growslice:
+  target: runtime
+  where:
+    func: growslice
+  do:
+    - inject_code:
+        raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(7) && ddiastTaintedGrow(oldPtr, newLen, num, et) { return ddiastHeapGrowslice(oldPtr, newLen, oldCap, num, et) }
+# Token 8 is never set. This checks context before the heap grow path;
+# that path calls growslice with token 7 to prevent re-entry.
+lowering_growsliceBuf:
+  target: runtime
+  where:
+    func: growsliceBuf
+  do:
+    - inject_code:
+        raw: if ddiastHeapGate.Load() == 1 && ddiastHookReady(8) && ddiastTaintedGrow(oldPtr, newLen, num, et) { return ddiastHeapGrowslice(oldPtr, newLen, oldCap, num, et) }
 runtime_code:
   target: runtime
   do:
