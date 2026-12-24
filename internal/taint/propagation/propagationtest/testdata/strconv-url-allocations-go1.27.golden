@@ -1,0 +1,14 @@
+Quote	2
+QuoteToASCII	2
+QuoteToGraphic	2
+AppendQuote	0
+AppendQuoteToASCII	0
+AppendQuoteToGraphic that grows	1
+Unquote	2
+Unquote with no escape	0
+QueryUnescape	1
+PathUnescape with no escape	0
+QueryEscape	1
+PathEscape	1
+PathEscape with no escape	0
+ParseQuery	3

@@ -16,6 +16,9 @@ type fmtLayout struct {
 	// printerBuf is in the printer; the other fields are in the formatter.
 	printerBuf, buf, wid, prec                               uintptr
 	widPresent, precPresent, minus, plus, sharp, space, zero uintptr
+	// printerFmt is the offset of the formatter in the printer. intbuf is the offset of the scratch array of the
+	// formatter, and intbufSize is its size.
+	printerFmt, intbuf, intbufSize uintptr
 }
 
 // layoutFailure forces a layout difference, for tests.
@@ -77,9 +80,11 @@ func probeFmtLayout() (layout fmtLayout, ok bool) {
 		return layout, false
 	}
 	layout.buf = pointer.Offset
-	if scratch, found := fieldOf(formatter.Type, "intbuf", reflect.Array); !found || scratch.Type.Elem().Kind() != reflect.Uint8 {
+	scratch, found := fieldOf(formatter.Type, "intbuf", reflect.Array)
+	if !found || scratch.Type.Elem().Kind() != reflect.Uint8 {
 		return layout, false
 	}
+	layout.printerFmt, layout.intbuf, layout.intbufSize = formatter.Offset, scratch.Offset, scratch.Type.Size()
 	for _, field := range []struct {
 		name   string
 		kind   reflect.Kind

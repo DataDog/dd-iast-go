@@ -14,6 +14,7 @@ import (
 	"github.com/DataDog/dd-iast-go/internal/instrumentation"
 	"github.com/DataDog/dd-iast-go/internal/instrumentation/telemetry"
 	"github.com/DataDog/dd-iast-go/internal/taint/heapranges"
+	"github.com/DataDog/dd-iast-go/internal/taint/propagation/internal/knobs"
 )
 
 // stringsHookPoints and bytesHookPoints are the numbers of functions of each package that the rules hook.
@@ -30,6 +31,7 @@ func init() {
 	if bytesWoven {
 		telemetry.InstrumentedPropagation.Add(bytesHookPoints)
 	}
+	knobs.StringsHookPoints, knobs.BytesHookPoints = stringsHookPoints, bytesHookPoints
 	startBytes()
 	startStrings()
 }

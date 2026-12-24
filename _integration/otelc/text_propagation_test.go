@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -44,6 +45,11 @@ func TestStandardLibraryTextPropagationInReport(t *testing.T) {
 	if childMode(t) == "" {
 		// The evidence shows every range in full: no query of this test has more characters or more parts.
 		runChild(t, "on", "DD_IAST_REDACTION_ENABLED=false", "DD_IAST_TRUNCATION_MAX_VALUE=4096", "DD_IAST_MAX_RANGE_COUNT=100")
+		runChild(t, contributorsMode, "DD_IAST_REDACTION_ENABLED=true", "DD_IAST_TRUNCATION_MAX_VALUE=4096", "DD_IAST_MAX_RANGE_COUNT=100")
+		return
+	}
+	if childMode(t) == contributorsMode {
+		transformContributorsInReport(t)
 		return
 	}
 	const v, w = reportQueryValue, reportHeaderValue
@@ -137,6 +143,30 @@ func TestStandardLibraryTextPropagationInReport(t *testing.T) {
 		// other value.
 		{"strings-replacer", func(v, w string) string { return strings.NewReplacer("a", "<a>", "z", "<z>").Replace(v) + "|" + w },
 			"|" + w, []taintedPart{fromHeader(w)}},
+
+		{"strconv-quote", func(_, w string) string { return strconv.Quote(w) }, quoted, []taintedPart{fromHeader(quoted[1 : len(quoted)-1])}},
+		{"strconv-quote-ascii", func(_, w string) string { return strconv.QuoteToASCII(w) }, ascii, []taintedPart{fromHeader(ascii[1 : len(ascii)-1])}},
+		{"strconv-append-quote", func(v, w string) string { return string(strconv.AppendQuote([]byte(v[:4]+"="), w)) },
+			v[:4] + "=" + quoted, []taintedPart{fromQuery(v[:4]), fromHeader(quoted[1 : len(quoted)-1])}},
+		{"strconv-unquote", func(v, w string) string { return unquoteText(`"` + v[:3] + `\t-\x41-` + w + `"`) },
+			v[:3] + "\t-A-" + w, []taintedPart{fromQuery(v[:3]), fromHeader(w)}},
+		{"strconv-unquote-no-escape", func(v, w string) string { return unquoteText(`"` + v[:3] + `-clean-` + w + `"`) },
+			v[:3] + "-clean-" + w, []taintedPart{fromQuery(v[:3]), fromHeader(w)}},
+		// The digits of the escape are the digits 4 and 5 of the header value.
+		{"url-query-unescape", func(v, w string) string { return unescapeQuery(v[:4] + "+%" + w[digitsAt+4:digitsAt+6] + "+" + v[4:8]) },
+			v[:4] + " E " + v[4:8], []taintedPart{fromQuery(v[:4]), fromHeader("E"), fromQuery(v[4:8])}},
+		// The escape has its first digit, 4, in the header value, and its second digit, A, in the query value: the
+		// byte that it gives has the first of the 2 sources.
+		{"url-escape-of-2-sources", func(v, w string) string { return unescapeQuery("%" + w[digitsAt+4:digitsAt+5] + v[26:27] + v[:3]) },
+			"J" + v[:3], []taintedPart{fromHeader("J"), fromQuery(v[:3])}},
+		// A text with no escape is the input itself: the clean bytes between the 2 values stay clean.
+		{"url-path-unescape-no-escape", func(v, w string) string { return unescapePath(v[:6] + "-clean-" + w) },
+			v[:6] + "-clean-" + w, []taintedPart{fromQuery(v[:6]), fromHeader(w)}},
+		{"url-wrong-escape", func(v, _ string) string { return "<" + unescapeQuery(v+"%zz") + ">" + v[:2] }, "<>" + v[:2], []taintedPart{fromQuery(v[:2])}},
+		{"url-path-escape", func(v, w string) string { return url.PathEscape(v[:3] + " /" + w[:6]) },
+			v[:3] + "%20%2Fh%C3%A9llo", []taintedPart{fromQuery(v[:3]), fromHeader("h%C3%A9llo")}},
+		{"url-query-escape", func(v, w string) string { return url.QueryEscape(w[:6] + " " + v[:3]) },
+			"h%C3%A9llo+" + v[:3], []taintedPart{fromHeader("h%C3%A9llo"), fromQuery(v[:3])}},
 	}
 	db := sourcesDB(t)
 	mux := http.NewServeMux()

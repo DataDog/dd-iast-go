@@ -289,6 +289,10 @@ func checkMatchedRules(t *testing.T, cfg Config) {
 		"inject_code:github.com/DataDog/dd-trace-go/v2/ddtrace/tracer:span_finish",
 		"add_file:github.com/DataDog/dd-trace-go/v2/ddtrace/tracer:span_finish_declarations=otelc_decl_finish.go",
 	}
+	// instrumentation/stdlib/otelc.yml (core): the rules that keep taint through net/url. net/url also has a rule
+	// of the request sources.
+	expected = append(expected, "add_file:net/url:url_text_declarations=otelc_decl_url_text.go",
+		"inject_code:net/url:url_unescape", "inject_code:net/url:url_escape")
 	hash, cipher := cfg.packages()
 	packages := append(append([]sinkPackage(nil), hash...), cipher...)
 	if cfg.Cipher {
