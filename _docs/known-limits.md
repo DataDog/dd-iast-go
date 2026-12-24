@@ -312,7 +312,15 @@ Other limits of the readers:
 - `executed.propagation` (verbosity `DEBUG` only) does not count a `Write` or
   a `WriteString` call on a nil `*strings.Builder`: Go panics, as in a build
   with no hook.
-- `executed.tainted` is never sent, and `request.tainted` is always 0.
+- `request.tainted` counts the memory objects that got their first taint in a
+  request that is analyzed. It includes the request values that the
+  application does not read (they get their taint when the request starts),
+  and the objects that are freed before the request ends. A request is in the
+  count after it ends.
+- `executed.tainted` (verbosity `DEBUG` only) has the same value as
+  `request.tainted`.
+- Tainted data that is copied in a goroutine with no request is not in these
+  2 counts.
 
 ## Cost
 
