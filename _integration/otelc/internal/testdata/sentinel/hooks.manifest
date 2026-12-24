@@ -15,6 +15,7 @@
 * linux/amd64 http_request_accessors
 * linux/amd64 io_readall_chunks
 * linux/amd64 http_request_sql_finding
+* linux/amd64 chi_route_parameters
 * linux/arm64 heap_concat_copy
 * linux/arm64 heap_set_any_clear
 * linux/arm64 heap_sweep_reuse
@@ -24,6 +25,7 @@
 * linux/arm64 http_request_accessors
 * linux/arm64 io_readall_chunks
 * linux/arm64 http_request_sql_finding
+* linux/arm64 chi_route_parameters
 * darwin/amd64 heap_concat_copy
 * darwin/amd64 heap_set_any_clear
 * darwin/amd64 heap_sweep_reuse
@@ -33,6 +35,7 @@
 * darwin/amd64 http_request_accessors
 * darwin/amd64 io_readall_chunks
 * darwin/amd64 http_request_sql_finding
+* darwin/amd64 chi_route_parameters
 * darwin/arm64 heap_concat_copy
 * darwin/arm64 heap_set_any_clear
 * darwin/arm64 heap_sweep_reuse
@@ -42,6 +45,7 @@
 * darwin/arm64 http_request_accessors
 * darwin/arm64 io_readall_chunks
 * darwin/arm64 http_request_sql_finding
+* darwin/arm64 chi_route_parameters
 1.26 linux/amd64 http2_body_read_bundled
 1.27 linux/amd64 http2_body_read_internal
 tip linux/amd64 http2_body_read_internal
