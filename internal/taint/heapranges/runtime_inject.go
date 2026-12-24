@@ -2567,6 +2567,13 @@ func ddiastSet(p ddheapunsafe.Pointer, n uintptr, origin uint64, requestedKind u
 			fail = ddiastKnobFailSet(uint32(attempt))
 		}
 		if !fail && ddiastPublishEntry(span, index, old, next, processor, knobs) {
+			owner := origin & (1<<46 - 1)
+			// The origin 0 is the label of a request value that has no source record. Each other origin
+			// with no owner is a label that a hook sets for a moment: it is not a value of a request.
+			if origin == 0 {
+				owner = ddiastGoroutineOwner()
+			}
+			ddiastCountFirstTaint(old, next, owner)
 			result = 2
 			if ctx.complete {
 				result = 1
@@ -3004,6 +3011,7 @@ func ddiastCopy(dst, src ddheapunsafe.Pointer, n uintptr, requestedKind uint8, s
 			next = ddiastEntryPrivate
 		}
 		if !fail && ddiastPublishEntry(span, index, old, next, processor, knobs) {
+			ddiastCountFirstTaint(old, next, self)
 			result = true
 			break
 		}
@@ -3258,6 +3266,7 @@ func ddiastApplySlow(log *ddiastRangeLog, dst ddheapunsafe.Pointer, n uintptr, r
 			next = ddiastEntryPrivate
 		}
 		if !fail && ddiastPublishEntry(span, index, old, next, processor, knobs) {
+			ddiastCountFirstTaint(old, next, self)
 			result = true
 			break
 		}
@@ -3608,6 +3617,7 @@ func ddiastMapPublish(dst ddheapunsafe.Pointer, dstLen uintptr, srcs []ddiastMap
 			next = ddiastEntryPrivate
 		}
 		if !fail && ddiastPublishEntry(span, index, old, next, processor, knobs) {
+			ddiastCountFirstTaint(old, next, self)
 			result = true
 			break
 		}
@@ -3628,7 +3638,50 @@ func ddiastStartOwner(slot uint32, generation uint64) bool {
 	}
 	owner := &ddiastOwners[slot]
 	old := owner.Load()
-	return old&1 == 0 && old>>1 < generation && owner.CompareAndSwap(old, generation<<1|1)
+	if old&1 != 0 || old>>1 >= generation || !owner.CompareAndSwap(old, generation<<1|1) {
+		return false
+	}
+	// A write of the last request of the slot can add to the cell after that request ended.
+	ddiastOwnerTainted[slot].count.Store(0)
+	return true
+}
+
+// ddiastTaintedCell counts the objects that got their first taint range in the request of 1 owner slot.
+// The padding keeps the counters of 2 slots on different cache lines, for cache lines of 128 bytes at most.
+type ddiastTaintedCell struct {
+	count ddheapatomic.Uint64
+	_     [120]byte
+}
+
+var ddiastOwnerTainted [64]ddiastTaintedCell
+
+var (
+	_ [128 - ddheapunsafe.Sizeof(ddiastTaintedCell{})]byte
+	_ [ddheapunsafe.Sizeof(ddiastTaintedCell{}) - 128]byte
+)
+
+// ddiastCountFirstTaint counts 1 for the request owner when a write gave an object its first taint range.
+// The caller calls it after the publish, so a write that is tried again is counted 1 time.
+//
+//go:nosplit
+func ddiastCountFirstTaint(old, next uint32, owner uint64) {
+	if ddiastRecordEntry(old) || !ddiastRecordEntry(next) {
+		return
+	}
+	owner &= 1<<46 - 1
+	slot := uint32(owner >> ddiastOriginSlotShift & 63)
+	if owner == 0 || !ddiastOwnerLive(slot, owner&ddiastOriginGenerationMask) {
+		return
+	}
+	ddiastOwnerTainted[slot].count.Add(1)
+}
+
+//go:linkname ddiastTakeOwnerTainted github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenTakeOwnerTainted
+func ddiastTakeOwnerTainted(slot uint32) uint64 {
+	if slot >= uint32(len(ddiastOwnerTainted)) {
+		return 0
+	}
+	return ddiastOwnerTainted[slot].count.Swap(0)
 }
 
 //go:linkname ddiastEndOwner github.com/DataDog/dd-iast-go/internal/taint/heapranges.wovenEndOwner

@@ -114,6 +114,9 @@ func checkSwitchMode(t *testing.T, mode switchMode) {
 		if sql, command, bound := telemetry.ExecutedSink.SqlInjection.Load(), telemetry.ExecutedSink.CommandInjection.Load(), telemetry.TaintedRequests.Load(); sql != 0 || command != 0 || bound != 0 {
 			t.Errorf("%d SQL sinks and %d command sinks ran, and %d requests got an owner", sql, command, bound)
 		}
+		if tainted := telemetry.RequestTainted.Load(); tainted != 0 {
+			t.Errorf("RequestTainted is %d, want 0", tainted)
+		}
 	}
 
 	sent := a.finishedSpans(t)

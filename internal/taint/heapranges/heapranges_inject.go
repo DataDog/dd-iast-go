@@ -279,6 +279,9 @@ func wovenEndOwner(uint32, uint64) bool
 //go:linkname wovenOwnerLive
 func wovenOwnerLive(uint32, uint64) bool
 
+//go:linkname wovenTakeOwnerTainted
+func wovenTakeOwnerTainted(uint32) uint64
+
 //go:linkname wovenAttachSnapshot
 func wovenAttachSnapshot(uint32, uint64) bool
 
@@ -612,6 +615,7 @@ var _ = func() bool {
 	runtimeStartOwner = wovenStartOwner
 	runtimeEndOwner = wovenEndOwner
 	runtimeOwnerLive = wovenOwnerLive
+	runtimeTakeOwnerTainted = wovenTakeOwnerTainted
 	runtimeAttachSnapshot = wovenAttachSnapshot
 	runtimeRetireSnapshot = wovenRetireSnapshot
 	ddheapknobs.MakeRecord = testRecord

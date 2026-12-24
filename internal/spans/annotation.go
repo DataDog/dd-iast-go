@@ -96,9 +96,6 @@ type Annotation struct {
 	// finishOnce runs the work of [Finished] one time. A second call to
 	// [Finished] for the same root waits until the first one is done.
 	finishOnce sync.Once
-
-	// RequestTainted is the number of tainted elemets at the end of the request.
-	RequestTainted atomic.Uint64
 }
 
 // Closed returns true when the root span of the annotation finished. A
@@ -316,14 +313,6 @@ func reserveUnit(counter *atomic.Int64, limit int64) bool {
 			return true
 		}
 	}
-}
-
-func (a *Annotation) submitTelemetry() {
-	if config.TelemetryVerbosity == config.LogLevelOff {
-		return
-	}
-	client := instrumentation.Instance.TelemetryMetrics()
-	client.Count(instrumentation.TelemetryNamespaceIAST, "request.tainted", nil).Submit(float64(a.RequestTainted.Load()))
 }
 
 // trimStore removes the entries where the [weak.Pointer] has turned nil, and
